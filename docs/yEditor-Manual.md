@@ -52,13 +52,12 @@ Text colors indicate how each specific plugin version relates to others:
 
 Records with no conflict (only one plugin defines them) show with no background color and black text.
 
-The tree has two columns: ID and Name, showing the record identifier and its display name. For a global variable, the Name column shows its value type — Short, Long, or Float. On a plugin row, a single role icon appears before the plugin filename in the ID column. When a plugin fits more than one role, the highest-priority one is shown, in the order guard, then merged patch, then overwrite copy, then file type. The active plugin additionally shows an [Active] label after its role icon — for example an active guard patch reads 🛡 [Active] before its name.
+The tree has two columns: ID and Name, showing the record identifier and its display name. For a global variable, the Name column shows its value type — Short, Long, or Float. On a plugin row, a single role icon appears before the plugin filename in the ID column. When a plugin fits more than one role, the highest-priority one is shown, in the order merged patch, then overwrite copy, then file type. The active plugin additionally shows an [Active] label after its role icon.
 
 - 📜 — a master file that other plugins depend on.
 - 📄 — a regular plugin loaded from a mod folder or game data directory.
 - ⚙ — the merged patch produced by the auto-merge operation.
 - ⚡ — the plugin is loaded from MO2's overwrite folder, meaning a second (cleaned or patched) copy of the file exists and is being used instead of the original mod version.
-- 🛡 — a guard patch that acts as a priority barrier during auto-merge.
 - [Active] — the active plugin: the one that currently receives copied records.
 
 Content excluded from the merged patch is not marked in any special way. Whether a plugin, record, or sub-record is left out of the merge, it still appears and is colored by its conflict status exactly like everything else. Exclusion only affects what the auto-merge writes, not how content is shown.
@@ -108,7 +107,6 @@ The same menu offers **Remove Record from Plugin**. After a confirmation prompt,
 Right-click a plugin node in the navigation tree for plugin-level options:
 
 - **Exclude from Merged Patch** / **Include in Merged Patch** — excluded plugins are completely ignored during auto-merge. Their records will not appear in the merged patch regardless of conflicts.
-- **Mark as Guard Patch** — the guard patch acts as a priority barrier during auto-merge. Plugins loaded before the guard that modify the same records are ignored. Only the guard's version and later plugins are considered. If the final plugin's version matches master (reverting a change), the guard's version is used instead of letting the revert through.
 
 ## View Menu
 

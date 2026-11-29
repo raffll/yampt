@@ -3,6 +3,7 @@
 ## [XXX]
 
 ### yEditor
+- [REMOVE] Mark as Guard Patch is hidden for now, and guard patches no longer affect the merged patch. It ignored every earlier plugin for the guard plugin's records, even where the guard agreed with them, and a later plugin that only restored the original value could undo the guard's fix. It will come back once it follows the guard only where it disagrees with the plugins before it. Plugins you marked as guard patches stay marked and are used again when the feature returns
 - [FIX] Leveled list and container items are lined up by item again when comparing plugins. Since 0.1303 the rows were matched by position, so when a plugin added, removed, or reordered items, every row after that point compared different items. The same item now sits on the same row in every plugin, and an item listed more than once gets one row per copy, so the second copy lines up with the second copy in the other plugins
 - [FIX] Dialogue response conditions are now compared by position, the way the game reads them: the first condition of each plugin sits on Condition #0, the second on Condition #1, and so on. Previously they were matched by their text, so the same condition in a different slot got its own row and a response could show more than its six conditions
 - [FIX] The merged patch now takes a dialogue response's conditions together from the winning plugin. Previously conditions were merged one by one, so conditions from a lower-priority plugin could be mixed into the winning plugin's list, changing when the response appears in game

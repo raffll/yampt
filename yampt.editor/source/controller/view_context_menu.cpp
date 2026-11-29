@@ -139,6 +139,9 @@ void view_context_menu_t::build_source_file_menu(QMenu & menu, const nav_tree_mo
 	             : QCoreApplication::translate("yEditor", "Exclude from Merged Patch"),
 	    [this, file_rule, excluded]() { apply_record_exclusion(file_rule, !excluded); });
 
+	if (!plugin_session_t::guard_patch_enabled)
+		return;
+
 	menu.addAction(
 	    is_patch ? QCoreApplication::translate("yEditor", "Unmark as Guard Patch")
 	             : QCoreApplication::translate("yEditor", "Mark as Guard Patch"),
