@@ -4,6 +4,7 @@
 
 ### yEditor
 - [FIX] Leveled list and container items are lined up by item again when comparing plugins. Since 0.1303 the rows were matched by position, so when a plugin added, removed, or reordered items, every row after that point compared different items. The same item now sits on the same row in every plugin, and an item listed more than once gets one row per copy, so the second copy lines up with the second copy in the other plugins
+- [FIX] The merged patch no longer gets land texture records whose only difference is the texture index. That index is ignored when comparing plugins and shown greyed out, but the merge still carried a changed index over from a lower-priority plugin and wrote the record. The winning plugin's index is now kept, so these records are only merged when the texture file itself changes
 - [FIX] The Locked Only filter in Advanced Filters now shows every record with a lock in the merged patch. Previously it showed only records locked as a whole, and records with only a sub-record, field, bit, or group lock were left out
 - [FIX] The character-level difference highlight in the comparison panel now falls on the changed characters in texts with line breaks. Previously it moved one character further right after every line break, so in longer texts such as dialogue responses, books, and scripts it marked the wrong characters
 
@@ -34,7 +35,6 @@
 
 ### Both Apps
 - [NEW] Everything shown in the Log tab is also written to yEditor.log or yTranslator.log in your temporary folder, started fresh each time the app opens and with the time on every line, so it can be read after the window is closed or attached to a bug report. Starting either app from a command prompt with `--console` also prints each line there as it happens, and `--debug` adds extra diagnostic lines marked [debug]
-- [FIX] The Locked Only filter in Advanced Filters now shows every record with a lock in the merged patch. Previously it showed only records locked as a whole, and records with only a sub-record, field, bit, or group lock were left out
 - [FIX] The character-level difference highlight now lines up correctly on text with accented or non-Latin characters. Previously, when a value contained letters such as Polish ł or ę, Cyrillic letters, or punctuation like an en-dash, the highlight marking what changed could be shifted by a couple of characters; it now falls exactly on the characters that differ
 
 ## [0.1264] - 2026-10-13

@@ -16,7 +16,7 @@ static constexpr sub_record_rule_t cell_sub_rules[] = {
 static constexpr frmr_group_merge_rule_t cell_frmr_group_merge = { "FRMR", "ANAM" };
 
 static constexpr sub_record_rule_t ltex_sub_rules[] = {
-	{ "INTV", 0, ignore_conflict },
+	{ "INTV", 0, ignore_conflict | skip_merge },
 };
 
 static constexpr field_pair_rule_t crea_npdt_attack_pairs[] = {
