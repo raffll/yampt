@@ -1,5 +1,11 @@
 # Changelog
 
+## [XXX]
+
+### yEditor
+- [FIX] Leveled list and container items are lined up by item again when comparing plugins. Since 0.1303 the rows were matched by position, so when a plugin added, removed, or reordered items, every row after that point compared different items. The same item now sits on the same row in every plugin. An item listed more than once in one plugin is again shown as a single row
+- [FIX] The character-level difference highlight in the comparison panel now falls on the changed characters in texts with line breaks. Previously it moved one character further right after every line break, so in longer texts such as dialogue responses, books, and scripts it marked the wrong characters
+
 ## [0.1303] - 2026-11-15
 
 ### yTranslator
