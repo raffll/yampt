@@ -79,6 +79,11 @@ void nav_tree_filter_t::set_excluded_resolver(record_predicate_t resolver)
 	m_excluded_resolver = std::move(resolver);
 }
 
+bool nav_tree_filter_t::matches_locked_only(bool is_merged_patch_active, const std::vector<merge_lock_t> & record_locks)
+{
+	return is_merged_patch_active && !record_locks.empty();
+}
+
 bool nav_tree_filter_t::has_active_filter() const
 {
 	return m_has_filter;

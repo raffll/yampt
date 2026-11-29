@@ -375,3 +375,20 @@ TEST_CASE("nav_tree_filter_t::passes, locked-only and excluded-only restrictions
 		REQUIRE(filter.passes(plain_book, 0));
 	}
 }
+
+TEST_CASE("nav_tree_filter_t::matches_locked_only, any lock scope counts", "[u]")
+{
+	for (const auto scope : { lock_scope_t::whole_record, lock_scope_t::sub_record, lock_scope_t::field, lock_scope_t::bit,
+	                          lock_scope_t::group })
+	{
+		merge_lock_t lock;
+		lock.rec_type = "NPC_";
+		lock.record_id = "fargoth";
+		lock.scope = scope;
+
+		CHECK(nav_tree_filter_t::matches_locked_only(true, { lock }));
+		CHECK_FALSE(nav_tree_filter_t::matches_locked_only(false, { lock }));
+	}
+
+	CHECK_FALSE(nav_tree_filter_t::matches_locked_only(true, {}));
+}

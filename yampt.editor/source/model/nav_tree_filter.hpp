@@ -46,6 +46,9 @@ public:
 	void set_locked_resolver(locked_predicate_t resolver);
 	void set_excluded_resolver(record_predicate_t resolver);
 
+	// Whether a record counts as locked for the Locked Only filter, given its locks in the merged patch.
+	static bool matches_locked_only(bool is_merged_patch_active, const std::vector<merge_lock_t> & record_locks);
+
 	bool passes(const conflict_entry_t & entry, int plugin_idx) const;
 	bool passes_lua_conflict(const handler_conflict_t & conflict) const;
 	bool has_active_filter() const;

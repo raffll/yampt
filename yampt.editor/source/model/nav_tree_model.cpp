@@ -85,7 +85,8 @@ void nav_tree_model_t::install_filter_resolvers()
 		const bool is_merged_patch_active =
 		    m_scan.is_active_plugin(plugin_idx) && m_scan.plugin_filename(plugin_idx) == merged_patch::filename;
 
-		return is_merged_patch_active && has_whole_record_lock(rec_type, record_id);
+		return nav_tree_filter_t::matches_locked_only(
+		    is_merged_patch_active, m_scan.active_locks_for(rec_type, record_id));
 	});
 
 	m_filter.set_excluded_resolver(
