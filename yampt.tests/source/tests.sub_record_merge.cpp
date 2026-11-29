@@ -3029,3 +3029,49 @@ TEST_CASE("sub_record_merge_t::merge, LTEX keeps winner texture index when the t
 	CHECK(read_sub_string(result.content, "DATA") == "changed.dds");
 	CHECK(result.content == make_ltex_version(142, "changed.dds"));
 }
+
+static std::string make_info_with_conditions(
+    const std::string & response,
+    const std::vector<std::pair<std::string, uint32_t>> & conditions)
+{
+	std::string subs = make_sub("INAM", make_string("info_id")) + make_sub("PNAM", make_string("A")) +
+	                   make_sub("NNAM", make_string("C")) + make_sub("NAME", make_string(response));
+	for (const auto & [scvr, value] : conditions)
+		subs += make_sub("SCVR", scvr) + make_sub("INTV", make_uint32(value));
+
+	return make_record("INFO", subs);
+}
+
+TEST_CASE("sub_record_merge_t::merge, INFO conditions come from the winner as one unit", "[u]")
+{
+	const auto first = make_info_with_conditions("Hello", { { "04JX4BM_Rumors", 50 }, { "1Cs0XNoLore", 0 } });
+	const auto inter = make_info_with_conditions(
+	    "Hello", { { "04JX4Other", 10 }, { "14JX4BM_Rumors", 50 }, { "2Cs0XNoLore", 0 } });
+	const auto winner = make_info_with_conditions("Hello", { { "04JX4BM_Rumors", 50 }, { "1Cs0XNoLore", 0 } });
+
+	merge_input_t input;
+	input.rec_type = "INFO";
+	input.record_id = "info_id";
+	input.version_contents = { first, inter, winner };
+
+	const auto result = sub_record_merge_t::merge(input);
+
+	CHECK_FALSE(result.changed);
+}
+
+TEST_CASE("sub_record_merge_t::merge, INFO winner conditions kept when other fields merge", "[u]")
+{
+	const auto first = make_info_with_conditions("Hello", { { "04JX4BM_Rumors", 50 } });
+	const auto inter = make_info_with_conditions("Changed", { { "04JX4BM_Rumors", 10 }, { "14JX4Other", 1 } });
+	const auto winner = make_info_with_conditions("Hello", { { "04JX4BM_Rumors", 30 } });
+
+	merge_input_t input;
+	input.rec_type = "INFO";
+	input.record_id = "info_id";
+	input.version_contents = { first, inter, winner };
+
+	const auto result = sub_record_merge_t::merge(input);
+
+	REQUIRE(result.changed);
+	CHECK(result.content == make_info_with_conditions("Changed", { { "04JX4BM_Rumors", 30 } }));
+}

@@ -122,6 +122,7 @@ void content_alignment_t::scan_groups(
 
 		std::unordered_map<std::string, int> key_count;
 		size_t insert_pos = 0;
+		int anchor_position = 0;
 
 		const auto & subs = all_subs[col];
 		for (size_t i = 0; i < subs.size(); ++i)
@@ -132,7 +133,8 @@ void content_alignment_t::scan_groups(
 			if (rule.anchor_size > 0 && subs[i].size != rule.anchor_size)
 				continue;
 
-			auto key = extract_key(subs[i], subs, i, rule);
+			auto key = rule.key_source == alignment_rule_t::key_from_t::position ? std::to_string(anchor_position++)
+			                                                                      : extract_key(subs[i], subs, i, rule);
 			if (rule.key_per_occurrence)
 			{
 				key += '\x1F' + std::to_string(key_count[key]++);

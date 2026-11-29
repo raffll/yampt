@@ -17,7 +17,9 @@ struct alignment_rule_t
 	{
 		anchor,
 		next,
-		offset
+		offset,
+		// The n-th anchor of every column shares a row (no content matching).
+		position
 	};
 	key_from_t key_source = key_from_t::anchor;
 	std::string key_neighbor_type;

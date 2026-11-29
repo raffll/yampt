@@ -278,7 +278,7 @@ void view_tree_model_t::set_record_info(record_context_t & context, const confli
 	rule.anchor_type = "SCVR";
 	rule.anchor_size = 0;
 	rule.trailing_types = { "INTV", "FLTV" };
-	rule.key_source = alignment_rule_t::key_from_t::anchor;
+	rule.key_source = alignment_rule_t::key_from_t::position;
 
 	alignment_context_t align_ctx { all_subs, col_count, unified_slots, col_type_indices };
 	content_alignment_t::align(align_ctx, { rule });

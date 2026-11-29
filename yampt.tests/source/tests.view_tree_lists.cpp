@@ -225,3 +225,62 @@ TEST_CASE("view_tree_model_t::set_record, container item listed twice in one plu
 	std::filesystem::remove(master_path);
 	std::filesystem::remove(plugin_path);
 }
+
+namespace {
+
+std::string make_condition(char slot, const std::string & variable, uint32_t value)
+{
+	return make_sub("SCVR", std::string(1, slot) + "4JX4" + variable) + make_sub("INTV", make_uint32(value));
+}
+
+std::string make_info_plugin(const std::vector<std::string> & conditions)
+{
+	const auto dial = make_record("DIAL", make_sub("NAME", make_string_field("test topic")) + make_sub("DATA", std::string(1, '\0')));
+	std::string subs = make_sub("INAM", make_string_field("1234567890")) + make_sub("PNAM", std::string(1, '\0')) +
+	                   make_sub("NNAM", std::string(1, '\0')) + make_sub("NAME", make_string_field("Hello."));
+	for (const auto & condition : conditions)
+		subs += condition;
+
+	return make_tes3_header_record() + dial + make_record("INFO", subs);
+}
+
+std::vector<std::vector<std::string>> condition_values(const view_tree_model_t & model)
+{
+	std::vector<std::vector<std::string>> result;
+	for (const auto & row : model.rows())
+	{
+		if (row.label.rfind("Condition #", 0) == 0)
+			result.push_back(row.values);
+	}
+
+	return result;
+}
+
+} // namespace
+
+TEST_CASE("view_tree_model_t::set_record, dialogue conditions are shown by position", "[u]")
+{
+	const auto master_path = write_plugin_file(
+	    "yampt_info_cond.esm", make_info_plugin({ make_condition('0', "BM_Rumors", 50), make_condition('1', "NoLore", 0) }));
+	const auto plugin_path = write_plugin_file(
+	    "yampt_info_cond.esp",
+	    make_info_plugin({ make_condition('0', "Other_Quest", 10), make_condition('1', "BM_Rumors", 50),
+	                       make_condition('2', "NoLore", 0) }));
+
+	plugin_scan_t scan;
+	view_tree_model_t model;
+	load_record(scan, model, master_path, plugin_path, "INFO", "test topic|1234567890");
+
+	const auto conditions = condition_values(model);
+
+	REQUIRE(conditions.size() == 3);
+	CHECK(conditions[0][0].find("BM_Rumors") != std::string::npos);
+	CHECK(conditions[0][1].find("Other_Quest") != std::string::npos);
+	CHECK(conditions[1][0].find("NoLore") != std::string::npos);
+	CHECK(conditions[1][1].find("BM_Rumors") != std::string::npos);
+	CHECK(conditions[2][0].find("NoLore") == std::string::npos);
+	CHECK(conditions[2][1].find("NoLore") != std::string::npos);
+
+	std::filesystem::remove(master_path);
+	std::filesystem::remove(plugin_path);
+}
