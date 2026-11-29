@@ -385,6 +385,7 @@ void view_tree_model_t::collect_leveled_entries(record_context_t & context, slot
 	rule.anchor_size = 0;
 	rule.trailing_types = { "INTV" };
 	rule.key_source = alignment_rule_t::key_from_t::anchor;
+	rule.key_per_occurrence = true;
 
 	alignment_context_t align_ctx {
 		context.all_sub_records, context.col_count, build_ctx.unified_slots, build_ctx.col_type_indices
@@ -414,6 +415,7 @@ void view_tree_model_t::collect_container_entries(record_context_t & context, sl
 	npco_rule.key_source = alignment_rule_t::key_from_t::offset;
 	npco_rule.key_offset = 4;
 	npco_rule.key_length = 32;
+	npco_rule.key_per_occurrence = true;
 
 	alignment_rule_t npcs_rule;
 	npcs_rule.anchor_type = "NPCS";

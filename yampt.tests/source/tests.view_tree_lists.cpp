@@ -169,3 +169,59 @@ TEST_CASE("view_tree_model_t::set_record, container items align by item id acros
 	std::filesystem::remove(master_path);
 	std::filesystem::remove(plugin_path);
 }
+
+TEST_CASE("view_tree_model_t::set_record, leveled list item listed twice in one plugin shows twice", "[u]")
+{
+	const auto master_path = write_plugin_file("yampt_dup_levi.esm", make_levi({ "l_item_a", "l_item_b" }));
+	const auto plugin_path =
+	    write_plugin_file("yampt_dup_levi.esp", make_levi({ "l_item_a", "l_item_a", "l_item_b" }));
+
+	plugin_scan_t scan;
+	view_tree_model_t model;
+	load_record(scan, model, master_path, plugin_path, "LEVI", "l_test_list");
+
+	std::vector<std::vector<std::string>> item_values;
+	for (const auto & row : model.rows())
+	{
+		if (row.label.rfind("Item #", 0) == 0)
+			item_values.push_back(row.values);
+	}
+
+	REQUIRE(item_values.size() == 3);
+	CHECK(item_values[0][0] == "l_item_a");
+	CHECK(item_values[0][1] == "l_item_a");
+	CHECK(item_values[1][0] != "l_item_a");
+	CHECK(item_values[1][1] == "l_item_a");
+	CHECK(item_values[2][0] == "l_item_b");
+	CHECK(item_values[2][1] == "l_item_b");
+
+	std::filesystem::remove(master_path);
+	std::filesystem::remove(plugin_path);
+}
+
+TEST_CASE("view_tree_model_t::set_record, container item listed twice in one plugin shows twice", "[u]")
+{
+	const auto master_path =
+	    write_plugin_file("yampt_dup_cont.esm", make_cont({ "misc_com_bottle_01", "misc_com_bottle_02" }));
+	const auto plugin_path = write_plugin_file(
+	    "yampt_dup_cont.esp", make_cont({ "misc_com_bottle_01", "misc_com_bottle_01", "misc_com_bottle_02" }));
+
+	plugin_scan_t scan;
+	view_tree_model_t model;
+	load_record(scan, model, master_path, plugin_path, "CONT", "test_barrel");
+
+	std::vector<bool> npco_identical;
+	for (const auto & row : model.rows())
+	{
+		if (row.type == "NPCO")
+			npco_identical.push_back(row.all_identical);
+	}
+
+	REQUIRE(npco_identical.size() == 3);
+	CHECK(npco_identical[0]);
+	CHECK_FALSE(npco_identical[1]);
+	CHECK(npco_identical[2]);
+
+	std::filesystem::remove(master_path);
+	std::filesystem::remove(plugin_path);
+}

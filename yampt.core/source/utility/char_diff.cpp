@@ -81,7 +81,9 @@ std::vector<diff_segment_t> compute_char_diff(std::string_view old_text, std::st
 	return build_lcs_matrix_over_units(old_units, new_units);
 }
 
-std::vector<diff_range_t> compute_document_ranges(const std::vector<diff_segment_t> & segments, diff_op_t pane_operation)
+std::vector<diff_range_t> compute_document_ranges(
+    const std::vector<diff_segment_t> & segments,
+    diff_op_t pane_operation)
 {
 	std::vector<diff_range_t> ranges;
 	int position = 0;

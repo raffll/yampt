@@ -28,4 +28,6 @@ struct diff_range_t
 // Ranges of the pane_operation segments within the text a pane shows (unchanged + pane_operation
 // segments, in order), as positions of a text document holding that text: UTF-16 units, with a
 // "\r\n" line break counted as one position.
-std::vector<diff_range_t> compute_document_ranges(const std::vector<diff_segment_t> & segments, diff_op_t pane_operation);
+std::vector<diff_range_t> compute_document_ranges(
+    const std::vector<diff_segment_t> & segments,
+    diff_op_t pane_operation);

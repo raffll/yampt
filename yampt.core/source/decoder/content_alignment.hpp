@@ -23,6 +23,9 @@ struct alignment_rule_t
 	std::string key_neighbor_type;
 	size_t key_offset = 0;
 	size_t key_length = 0;
+	// Each repeat of a key within one column gets its own row (the 2nd copy aligns with the 2nd copy in
+	// other columns), placed right after the previous row of that column.
+	bool key_per_occurrence = false;
 };
 
 struct sub_slot_t
