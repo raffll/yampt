@@ -445,3 +445,91 @@ TEST_CASE("char_diff::compute_changed_highlights, no highlights when texts ident
 		RC_ASSERT(ranges.empty());
 	});
 }
+
+namespace {
+
+// Pane text as a text document holds it: a "\r\n" line break is one position.
+std::string document_text(std::string text)
+{
+	std::string result;
+	for (size_t i = 0; i < text.size(); ++i)
+	{
+		if (text[i] == '\r' && i + 1 < text.size() && text[i + 1] == '\n')
+			continue;
+
+		result += text[i];
+	}
+
+	return result;
+}
+
+std::string pane_text(const std::vector<diff_segment_t> & segments, diff_op_t pane_operation)
+{
+	std::string text;
+	for (const auto & segment : segments)
+	{
+		if (segment.operation == diff_op_t::unchanged || segment.operation == pane_operation)
+			text += segment.text;
+	}
+
+	return text;
+}
+
+} // namespace
+
+TEST_CASE("char_diff::compute_document_ranges, single line change", "[u]")
+{
+	const auto segments = compute_char_diff("The quick brown fox.", "The quick brown cat.");
+	const auto added = compute_document_ranges(segments, diff_op_t::inserted);
+
+	REQUIRE(added.size() == 1);
+	CHECK(added[0].start == 16);
+	CHECK(added[0].length == 3);
+}
+
+TEST_CASE("char_diff::compute_document_ranges, line breaks count as one position", "[u]")
+{
+	const std::string left = "First line.\r\nSecond line.\r\nThe quick brown fox.";
+	const std::string right = "First line.\r\nSecond line.\r\nThe quick brown cat.";
+	const auto segments = compute_char_diff(left, right);
+	const auto added = compute_document_ranges(segments, diff_op_t::inserted);
+
+	REQUIRE(added.size() == 1);
+	CHECK(added[0].start == 41);
+	CHECK(added[0].length == 3);
+}
+
+TEST_CASE("char_diff::compute_document_ranges, long english text ranges cover the changed words", "[u]")
+{
+	const std::string left = "I have heard of the Nerevarine prophecies, outlander.\r\n"
+	                         "The Ashlanders say the Incarnate will unite the Great Houses.\r\n"
+	                         "\r\n"
+	                         "Seek out the Urshilaku camp in the north of Vvardenfell.\r\n"
+	                         "Speak with Sul-Matuul, their ashkhan, and with the wise woman Nibani Maesa.";
+	const std::string right = "I have heard of the Nerevarine prophecies, stranger.\r\n"
+	                          "The Ashlanders say the Incarnate will unite the four Great Houses.\r\n"
+	                          "\r\n"
+	                          "Seek out the Urshilaku camp in the far north of Vvardenfell.\r\n"
+	                          "Speak with Sul-Matuul, their ashkhan, and with the wise woman Nibani Maesa.";
+	const auto segments = compute_char_diff(left, right);
+
+	for (const auto operation : { diff_op_t::inserted, diff_op_t::deleted })
+	{
+		const auto shown = document_text(pane_text(segments, operation));
+		const auto ranges = compute_document_ranges(segments, operation);
+
+		std::vector<std::string> expected;
+		for (const auto & segment : segments)
+		{
+			if (segment.operation == operation)
+				expected.push_back(document_text(segment.text));
+		}
+
+		REQUIRE(ranges.size() == expected.size());
+		for (size_t i = 0; i < ranges.size(); ++i)
+		{
+			REQUIRE(ranges[i].start + ranges[i].length <= static_cast<int>(shown.size()));
+			CHECK(shown.substr(ranges[i].start, ranges[i].length) == expected[i]);
+		}
+	}
+}

@@ -46,25 +46,14 @@ QList<QTextEdit::ExtraSelection> build_diff_selections(
 	QTextCharFormat diff_format;
 	diff_format.setBackground(theme_system_t::instance().get_color(color));
 
-	int char_position = 0;
-	for (const auto & segment : segments)
+	for (const auto & range : compute_document_ranges(segments, pane_operation))
 	{
-		if (segment.operation != diff_op_t::unchanged && segment.operation != pane_operation)
-			continue;
-
-		const int char_length = static_cast<int>(QString::fromStdString(segment.text).size());
-
-		if (segment.operation == pane_operation)
-		{
-			QTextEdit::ExtraSelection selection;
-			selection.format = diff_format;
-			selection.cursor = edit->textCursor();
-			selection.cursor.setPosition(char_position);
-			selection.cursor.setPosition(char_position + char_length, QTextCursor::KeepAnchor);
-			selections.append(selection);
-		}
-
-		char_position += char_length;
+		QTextEdit::ExtraSelection selection;
+		selection.format = diff_format;
+		selection.cursor = edit->textCursor();
+		selection.cursor.setPosition(range.start);
+		selection.cursor.setPosition(range.start + range.length, QTextCursor::KeepAnchor);
+		selections.append(selection);
 	}
 
 	return selections;

@@ -97,7 +97,7 @@ TEST_CASE("plugin_session_t::save, persistence round-trip", "[pbt]")
 		std::error_code remove_error;
 		fs::remove(temp_path, remove_error);
 
-		RC_ASSERT(restored.patch_plugins() == patch);
+		RC_ASSERT(restored.stored_patch_plugins() == patch);
 	});
 }
 
@@ -131,7 +131,7 @@ TEST_CASE("plugin_session_t::patch_plugins, round-trip", "[u][qt]")
 	std::set<std::string> patch = { "patch_one.esp", "patch_two.esp" };
 	session.set_patch_plugins(patch);
 
-	REQUIRE(session.patch_plugins() == patch);
+	REQUIRE(session.stored_patch_plugins() == patch);
 }
 
 TEST_CASE("plugin_session_t::patch_builder, accessible and empty", "[u][qt]")
@@ -171,4 +171,14 @@ TEST_CASE("plugin_session_t::load_from_folder, unloads previous folder before lo
 	std::error_code remove_error;
 	fs::remove_all(folder_a, remove_error);
 	fs::remove_all(folder_b, remove_error);
+}
+
+TEST_CASE("plugin_session_t::patch_plugins, empty while guard patch is hidden", "[u][qt]")
+{
+	plugin_session_t session;
+	session.set_patch_plugins({ "Patch for Purists.esm" });
+
+	REQUIRE(session.stored_patch_plugins().size() == 1);
+	if (!plugin_session_t::guard_patch_enabled)
+		CHECK(session.patch_plugins().empty());
 }

@@ -2992,3 +2992,86 @@ TEST_CASE("sub_record_merge_t::merge, INFO PNAM/NNAM winner value survives 4-ver
 	REQUIRE(read_sub_string(result.content, "PNAM") == "A");
 	REQUIRE(read_sub_string(result.content, "NNAM") == "C");
 }
+
+static std::string make_ltex_version(uint32_t index, const std::string & texture)
+{
+	return make_record(
+	    "LTEX",
+	    make_sub("NAME", make_string("T_Cyr_TerrDirtCH_01")) + make_sub("INTV", make_uint32(index)) +
+	        make_sub("DATA", make_string(texture)));
+}
+
+TEST_CASE("sub_record_merge_t::merge, LTEX texture index change alone produces no merge", "[u]")
+{
+	merge_input_t input;
+	input.rec_type = "LTEX";
+	input.record_id = "T_Cyr_TerrDirtCH_01";
+	input.version_contents = { make_ltex_version(142, "pc_tx_ch_dirt_01.dds"),
+	                           make_ltex_version(232, "pc_tx_ch_dirt_01.dds"),
+	                           make_ltex_version(142, "pc_tx_ch_dirt_01.dds") };
+
+	const auto result = sub_record_merge_t::merge(input);
+
+	CHECK_FALSE(result.changed);
+}
+
+TEST_CASE("sub_record_merge_t::merge, LTEX keeps winner texture index when the texture file merges", "[u]")
+{
+	merge_input_t input;
+	input.rec_type = "LTEX";
+	input.record_id = "T_Cyr_TerrDirtCH_01";
+	input.version_contents = { make_ltex_version(142, "base.dds"), make_ltex_version(232, "changed.dds"),
+	                           make_ltex_version(142, "base.dds") };
+
+	const auto result = sub_record_merge_t::merge(input);
+
+	REQUIRE(result.changed);
+	CHECK(read_sub_string(result.content, "DATA") == "changed.dds");
+	CHECK(result.content == make_ltex_version(142, "changed.dds"));
+}
+
+static std::string make_info_with_conditions(
+    const std::string & response,
+    const std::vector<std::pair<std::string, uint32_t>> & conditions)
+{
+	std::string subs = make_sub("INAM", make_string("info_id")) + make_sub("PNAM", make_string("A")) +
+	                   make_sub("NNAM", make_string("C")) + make_sub("NAME", make_string(response));
+	for (const auto & [scvr, value] : conditions)
+		subs += make_sub("SCVR", scvr) + make_sub("INTV", make_uint32(value));
+
+	return make_record("INFO", subs);
+}
+
+TEST_CASE("sub_record_merge_t::merge, INFO conditions come from the winner as one unit", "[u]")
+{
+	const auto first = make_info_with_conditions("Hello", { { "04JX4BM_Rumors", 50 }, { "1Cs0XNoLore", 0 } });
+	const auto inter = make_info_with_conditions(
+	    "Hello", { { "04JX4Other", 10 }, { "14JX4BM_Rumors", 50 }, { "2Cs0XNoLore", 0 } });
+	const auto winner = make_info_with_conditions("Hello", { { "04JX4BM_Rumors", 50 }, { "1Cs0XNoLore", 0 } });
+
+	merge_input_t input;
+	input.rec_type = "INFO";
+	input.record_id = "info_id";
+	input.version_contents = { first, inter, winner };
+
+	const auto result = sub_record_merge_t::merge(input);
+
+	CHECK_FALSE(result.changed);
+}
+
+TEST_CASE("sub_record_merge_t::merge, INFO winner conditions kept when other fields merge", "[u]")
+{
+	const auto first = make_info_with_conditions("Hello", { { "04JX4BM_Rumors", 50 } });
+	const auto inter = make_info_with_conditions("Changed", { { "04JX4BM_Rumors", 10 }, { "14JX4Other", 1 } });
+	const auto winner = make_info_with_conditions("Hello", { { "04JX4BM_Rumors", 30 } });
+
+	merge_input_t input;
+	input.rec_type = "INFO";
+	input.record_id = "info_id";
+	input.version_contents = { first, inter, winner };
+
+	const auto result = sub_record_merge_t::merge(input);
+
+	REQUIRE(result.changed);
+	CHECK(result.content == make_info_with_conditions("Changed", { { "04JX4BM_Rumors", 30 } }));
+}

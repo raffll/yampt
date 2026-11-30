@@ -1,6 +1,7 @@
 #include "record_behavior.hpp"
 #include "../decoder/sub_record_schema.hpp"
 #include <cstring>
+#include <iterator>
 #include <map>
 #include <set>
 
@@ -16,7 +17,7 @@ static constexpr sub_record_rule_t cell_sub_rules[] = {
 static constexpr frmr_group_merge_rule_t cell_frmr_group_merge = { "FRMR", "ANAM" };
 
 static constexpr sub_record_rule_t ltex_sub_rules[] = {
-	{ "INTV", 0, ignore_conflict },
+	{ "INTV", 0, ignore_conflict | skip_merge },
 };
 
 static constexpr field_pair_rule_t crea_npdt_attack_pairs[] = {
@@ -107,6 +108,10 @@ static constexpr sub_record_rule_t race_sub_rules[] = {
 static constexpr sub_record_rule_t info_sub_rules[] = {
 	{ "PNAM", 0, skip_merge },
 	{ "NNAM", 0, skip_merge },
+	// Conditions are one unit, taken from the winner: SCVR and its INTV/FLTV comparison value.
+	{ "SCVR", 0, skip_merge },
+	{ "INTV", 0, skip_merge },
+	{ "FLTV", 0, skip_merge },
 };
 
 static constexpr sub_record_rule_t generic_sub_rules[] = {
@@ -197,7 +202,7 @@ static constexpr record_behavior_t behavior_table[] = {
 	{ .record_type = "INFO",
 	  .decode_mode = decode_mode_t::info,
 	  .sub_rules = info_sub_rules,
-	  .sub_rule_count = 2,
+	  .sub_rule_count = std::size(info_sub_rules),
 	  .record_id_sub_type = "INAM" },
 };
 

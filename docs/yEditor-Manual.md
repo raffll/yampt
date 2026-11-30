@@ -52,13 +52,12 @@ Text colors indicate how each specific plugin version relates to others:
 
 Records with no conflict (only one plugin defines them) show with no background color and black text.
 
-The tree has two columns: ID and Name, showing the record identifier and its display name. For a global variable, the Name column shows its value type — Short, Long, or Float. On a plugin row, a single role icon appears before the plugin filename in the ID column. When a plugin fits more than one role, the highest-priority one is shown, in the order guard, then merged patch, then overwrite copy, then file type. The active plugin additionally shows an [Active] label after its role icon — for example an active guard patch reads 🛡 [Active] before its name.
+The tree has two columns: ID and Name, showing the record identifier and its display name. For a global variable, the Name column shows its value type — Short, Long, or Float. On a plugin row, a single role icon appears before the plugin filename in the ID column. When a plugin fits more than one role, the highest-priority one is shown, in the order merged patch, then overwrite copy, then file type. The active plugin additionally shows an [Active] label after its role icon.
 
 - 📜 — a master file that other plugins depend on.
 - 📄 — a regular plugin loaded from a mod folder or game data directory.
 - ⚙ — the merged patch produced by the auto-merge operation.
 - ⚡ — the plugin is loaded from MO2's overwrite folder, meaning a second (cleaned or patched) copy of the file exists and is being used instead of the original mod version.
-- 🛡 — a guard patch that acts as a priority barrier during auto-merge.
 - [Active] — the active plugin: the one that currently receives copied records.
 
 Content excluded from the merged patch is not marked in any special way. Whether a plugin, record, or sub-record is left out of the merge, it still appears and is colored by its conflict status exactly like everything else. Exclusion only affects what the auto-merge writes, not how content is shown.
@@ -108,7 +107,6 @@ The same menu offers **Remove Record from Plugin**. After a confirmation prompt,
 Right-click a plugin node in the navigation tree for plugin-level options:
 
 - **Exclude from Merged Patch** / **Include in Merged Patch** — excluded plugins are completely ignored during auto-merge. Their records will not appear in the merged patch regardless of conflicts.
-- **Mark as Guard Patch** — the guard patch acts as a priority barrier during auto-merge. Plugins loaded before the guard that modify the same records are ignored. Only the guard's version and later plugins are considered. If the final plugin's version matches master (reverting a change), the guard's version is used instead of letting the revert through.
 
 ## View Menu
 
@@ -134,7 +132,7 @@ The toolbar search field filters the navigation tree by record ID or display nam
 - **.\*** — interpret the query as a regular expression.
 - **ID** — search in the record's internal ID (e.g. "iron_dagger", "balmora_guild").
 - **Name** — search in the record's display name (e.g. "Iron Dagger", "Balmora Mages Guild").
-- **Advanced Filters...** — opens the advanced filter dialog for filtering by conflict severity, per-plugin conflict status, record type, deleted status, and Lua handler criteria. The record type list uses the same readable names as the navigation tree (for example Cell, Creature, Dialogue Response), not the raw four-letter codes. OpenMW's Lua configuration records, which appear in content files made for OpenMW, are shown as "Lua Config". The Special group also offers Locked Only and Excluded Only. Locked Only restricts the tree to records you have locked in the merged patch, so you can review everything the next auto-merge will leave untouched. Excluded Only restricts it to records that your exclusion rules keep out of the merge, matched by record type or record ID; it does not include sub-records left out by a sub-record ignore rule. Both start off, and like every other criterion in the dialog they narrow the result together: turning on both shows only the records that are at once locked and excluded. The dialog opens pre-populated with the advanced criteria currently in effect, so adjustments build on the existing selection rather than starting from scratch.
+- **Advanced Filters...** — opens the advanced filter dialog for filtering by conflict severity, per-plugin conflict status, record type, deleted status, and Lua handler criteria. The record type list uses the same readable names as the navigation tree (for example Cell, Creature, Dialogue Response), not the raw four-letter codes. OpenMW's Lua configuration records, which appear in content files made for OpenMW, are shown as "Lua Config". The Special group also offers Locked Only and Excluded Only. Locked Only restricts the tree to records that have any lock in the merged patch, whether the whole record or only a sub-record, field, bit or group is locked, so you can review everything the next auto-merge will leave untouched. Excluded Only restricts it to records that your exclusion rules keep out of the merge, matched by record type or record ID; it does not include sub-records left out by a sub-record ignore rule. Both start off, and like every other criterion in the dialog they narrow the result together: turning on both shows only the records that are at once locked and excluded. The dialog opens pre-populated with the advanced criteria currently in effect, so adjustments build on the existing selection rather than starting from scratch.
 - **No Filters** — a checkable toggle that shows whether any filters are active. When unchecked (filters are active), clicking it clears Conflicts Only, the search field, and the advanced filter in one action, returning the navigation tree to showing every record. When already checked, clicking it does nothing.
 
 Press Escape to clear the search field and remove the text filter.

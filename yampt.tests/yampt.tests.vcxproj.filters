@@ -110,6 +110,7 @@
     <ClCompile Include="source\tests.field_encoder.cpp" />
     <ClCompile Include="source\tests.patch_sub_record.cpp" />
     <ClCompile Include="source\tests.view_tree_model_lua.cpp" />
+    <ClCompile Include="source\tests.view_tree_lists.cpp" />
     <ClCompile Include="source\tests.nav_tree_filter_lua.cpp" />
     <ClCompile Include="source\tests.nav_tree_model_lua.cpp" />
     <ClCompile Include="source\tests.lua_tree_model.cpp" />

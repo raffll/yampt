@@ -41,7 +41,12 @@ public:
 	void register_created_plugin(const std::string & filename);
 	const std::set<std::string> & created_plugins() const;
 
+	// Guard patch is hidden until it follows its requirements (.kiro/docs/reference/guard-patch-requirements.md).
+	// While off, patch_plugins() is empty everywhere (merge, icons, menu); saved marks are kept untouched.
+	static constexpr bool guard_patch_enabled = false;
+
 	const std::set<std::string> & patch_plugins() const;
+	const std::set<std::string> & stored_patch_plugins() const;
 	void set_patch_plugins(const std::set<std::string> & patch);
 
 	load_source_t load_source() const;

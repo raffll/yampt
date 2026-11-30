@@ -101,6 +101,12 @@ const std::set<std::string> & plugin_session_t::created_plugins() const
 
 const std::set<std::string> & plugin_session_t::patch_plugins() const
 {
+	static const std::set<std::string> none;
+	return guard_patch_enabled ? m_patch_plugins : none;
+}
+
+const std::set<std::string> & plugin_session_t::stored_patch_plugins() const
+{
 	return m_patch_plugins;
 }
 

@@ -120,6 +120,10 @@ void content_alignment_t::scan_groups(
 		if (col >= all_subs.size())
 			continue;
 
+		std::unordered_map<std::string, int> key_count;
+		size_t insert_pos = 0;
+		int anchor_position = 0;
+
 		const auto & subs = all_subs[col];
 		for (size_t i = 0; i < subs.size(); ++i)
 		{
@@ -129,7 +133,20 @@ void content_alignment_t::scan_groups(
 			if (rule.anchor_size > 0 && subs[i].size != rule.anchor_size)
 				continue;
 
-			const auto key = extract_key(subs[i], subs, i, rule);
+			auto key = rule.key_source == alignment_rule_t::key_from_t::position ? std::to_string(anchor_position++)
+			                                                                      : extract_key(subs[i], subs, i, rule);
+			if (rule.key_per_occurrence)
+			{
+				key += '\x1F' + std::to_string(key_count[key]++);
+				if (static_cast<int>(col) != merge_column)
+				{
+					auto found = std::find(all_keys.begin(), all_keys.end(), key);
+					if (found == all_keys.end())
+						found = all_keys.insert(all_keys.begin() + static_cast<std::ptrdiff_t>(insert_pos), key);
+
+					insert_pos = static_cast<size_t>(found - all_keys.begin()) + 1;
+				}
+			}
 
 			aligned_group_t group;
 			group.content_key = key;

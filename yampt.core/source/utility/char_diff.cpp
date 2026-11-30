@@ -80,3 +80,38 @@ std::vector<diff_segment_t> compute_char_diff(std::string_view old_text, std::st
 
 	return build_lcs_matrix_over_units(old_units, new_units);
 }
+
+std::vector<diff_range_t> compute_document_ranges(
+    const std::vector<diff_segment_t> & segments,
+    diff_op_t pane_operation)
+{
+	std::vector<diff_range_t> ranges;
+	int position = 0;
+	bool previous_was_cr = false;
+
+	for (const auto & segment : segments)
+	{
+		if (segment.operation != diff_op_t::unchanged && segment.operation != pane_operation)
+			continue;
+
+		int length = 0;
+		for (const char byte : segment.text)
+		{
+			const auto unit = static_cast<unsigned char>(byte);
+			const bool is_lf_after_cr = previous_was_cr && byte == '\n';
+			previous_was_cr = byte == '\r';
+
+			if (is_lf_after_cr || (unit & 0xC0) == 0x80)
+				continue;
+
+			length += unit >= 0xF0 ? 2 : 1;
+		}
+
+		if (segment.operation == pane_operation)
+			ranges.push_back({ position, length });
+
+		position += length;
+	}
+
+	return ranges;
+}
