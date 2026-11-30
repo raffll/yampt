@@ -1,6 +1,6 @@
 # Changelog
 
-## [XXX]
+## [0.1321] - 2026-11-30
 
 ### yEditor
 - [REMOVE] Mark as Guard Patch is hidden for now, and guard patches no longer affect the merged patch. It ignored every earlier plugin for the guard plugin's records, even where the guard agreed with them, and a later plugin that only restored the original value could undo the guard's fix. It will come back once it follows the guard only where it disagrees with the plugins before it. Plugins you marked as guard patches stay marked and are used again when the feature returns
