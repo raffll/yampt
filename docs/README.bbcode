@@ -1,122 +1,84 @@
-[center][size=5][b]Yet Another Morrowind Plugin Toolkit[/b][/size][/center]
+[center][size=6][b][color=#e8c26a]Yet Another Morrowind Plugin Toolkit[/color][/b][/size][/center]
 
 A suite of tools for working with Morrowind plugins: a plugin conflict editor and merger, a translation workbench, and a command-line tool for batch translation work.
 
-[size=4][b]yEditor.exe — Plugin Editor[/b][/size]
-
+[size=5][b][color=#6fb7e8]yEditor.exe — Plugin Editor[/color][/b][/size]
 Views, compares, edits, and merges plugins, in the spirit of xEdit.
 
-[b]Merging[/b]
+[size=4][b][color=#8fd18a]Merging[/color][/b][/size]
+• Automatic merged patch: leveled lists plus three-way merging of individual fields
+• Locks records or fields so later merges leave your manual changes alone
+• One exclusion list for plugins, record IDs, record types, and sub-records
+• Optional automatic fixes for fog density, summon persistence, and reverted cell names
 
-[list]
-[*]Automatic merged patch: leveled lists plus three-way merging of individual fields
-[*]Locks records or fields so later merges leave your manual changes alone
-[*]One exclusion list for plugins, record IDs, record types, and sub-records
-[*]Optional automatic fixes for fog density, summon persistence, and reverted cell names
-[/list]
+[size=4][b][color=#8fd18a]Viewing[/color][/b][/size]
+• Compares any number of plugins at once, with no plugin limit
+• Loads plugins and OpenMW content files from a folder, a Mod Organizer 2 profile, or an OpenMW configuration
+• Shows each record's decoded fields side by side, lined up by content across plugins
+• Shows a topic's dialogue responses in their final in-game order, resolved the way OpenMW does it
+• Navigation tree with xEdit-style conflict colors that carry up to each plugin
+• Combinable filters: conflicts only, ID and name search, record type, deleted, locked, and excluded records
+• Finds conflicting OpenMW Lua handler registrations across mods
+• Side-by-side text comparison with character-level difference highlighting
 
-[b]Viewing[/b]
+[size=4][b][color=#8fd18a]Editing[/color][/b][/size]
+• Edits decoded fields directly
+• Copies or removes whole records, groups, or single fields between plugins
+• Works on the merged patch or on a plugin you create yourself
 
-[list]
-[*]Compares any number of plugins at once, with no plugin limit
-[*]Loads plugins and OpenMW content files from a folder, a Mod Organizer 2 profile, or an OpenMW configuration
-[*]Shows each record's decoded fields side by side, lined up by content across plugins
-[*]Shows a topic's dialogue responses in their final in-game order, resolved the way OpenMW does it
-[*]Navigation tree with xEdit-style conflict colors that carry up to each plugin
-[*]Combinable filters: conflicts only, ID and name search, record type, deleted, locked, and excluded records
-[*]Finds conflicting OpenMW Lua handler registrations across mods
-[*]Side-by-side text comparison with character-level difference highlighting
-[/list]
+[size=4][b][color=#8fd18a]Maintenance[/color][/b][/size]
+• Plugin cleaning: removes evil GMSTs and junk cells in bulk
+• Header repair: corrects master file sizes and updates the plugin version to 1.3
 
-[b]Editing[/b]
-
-[list]
-[*]Edits decoded fields directly
-[*]Copies or removes whole records, groups, or single fields between plugins
-[*]Works on the merged patch or on a plugin you create yourself
-[/list]
-
-[b]Maintenance[/b]
-
-[list]
-[*]Plugin cleaning: removes evil GMSTs and junk cells in bulk
-[*]Header repair: corrects master file sizes and updates the plugin version to 1.3
-[/list]
-
-[size=4][b]yTranslator.exe — Translation Workbench[/b][/size]
-
+[size=5][b][color=#6fb7e8]yTranslator.exe — Translation Workbench[/color][/b][/size]
 An interactive workbench for translating plugins.
 
-[b]Translation[/b]
+[size=4][b][color=#8fd18a]Translation[/color][/b][/size]
+• Built-in offline translation engine, no API key required
+• Web translation providers: DeepL, Google Translate, ChatGPT, Claude
+• Curated example records that guide the AI's translation style
 
-[list]
-[*]Built-in offline translation engine, no API key required
-[*]Web translation providers: DeepL, Google Translate, ChatGPT, Claude
-[*]Curated example records that guide the AI's translation style
-[/list]
+[size=4][b][color=#8fd18a]Editing[/color][/b][/size]
+• Three-panel editor: original text, adapted text, and your translation
+• Record table filtered by type, sub-type, and translation status
+• Entry validation, status tracking, and history with undo and revert
+• Find and replace across the dictionary
 
-[b]Editing[/b]
+[size=4][b][color=#8fd18a]Workflows[/color][/b][/size]
+• Topic tags: marks dialogue topics, including inflected forms, as clickable links in translated responses, and removes them again
+• Inserts dialogue hyperlinks while converting plugins
+• EET import: turns an ESP-ESM Translator file into a complete, applicable dictionary using its source plugin, or into a plain reference dictionary
+• Lua localization: creates a translation file from an OpenMW YAML localization file and edits it side by side with the original
+• Generates localization files (.cel, .mrk, .top) from a dictionary
 
-[list]
-[*]Three-panel editor: original text, adapted text, and your translation
-[*]Record table filtered by type, sub-type, and translation status
-[*]Entry validation, status tracking, and history with undo and revert
-[*]Find and replace across the dictionary
-[/list]
+[size=4][b][color=#8fd18a]Analysis[/color][/b][/size]
+• Spell checking per language
+• Syntax highlighting for MWScript keywords, hyperlinks, glossary terms, and forbidden characters, each switchable
+• Annotations: hyperlinks, speaker gender, glossary matches, and inflected topic forms
+• Full script preview with synchronized scrolling between original and translation
+• Live book preview
 
-[b]Workflows[/b]
-
-[list]
-[*]Topic tags: marks dialogue topics, including inflected forms, as clickable links in translated responses, and removes them again
-[*]Inserts dialogue hyperlinks while converting plugins
-[*]EET import: turns an ESP-ESM Translator file into a complete, applicable dictionary using its source plugin, or into a plain reference dictionary
-[*]Lua localization: creates a translation file from an OpenMW YAML localization file and edits it side by side with the original
-[*]Generates localization files (.cel, .mrk, .top) from a dictionary
-[/list]
-
-[b]Analysis[/b]
-
-[list]
-[*]Spell checking per language
-[*]Syntax highlighting for MWScript keywords, hyperlinks, glossary terms, and forbidden characters, each switchable
-[*]Annotations: hyperlinks, speaker gender, glossary matches, and inflected topic forms
-[*]Full script preview with synchronized scrolling between original and translation
-[*]Live book preview
-[/list]
-
-[size=4][b]yampt.exe — Command Line[/b][/size]
-
+[size=5][b][color=#6fb7e8]yampt.exe — Command Line[/color][/b][/size]
 Batch dictionary and conversion work for scripted workflows.
 
-[b]Conversion[/b]
+[size=4][b][color=#8fd18a]Conversion[/color][/b][/size]
+• Converts plugins using dictionary translations
+• Converts compiled script data without recompiling in the Construction Set
+• Creates patch plugins that contain only the changed records
 
-[list]
-[*]Converts plugins using dictionary translations
-[*]Converts compiled script data without recompiling in the Construction Set
-[*]Creates patch plugins that contain only the changed records
-[/list]
+[size=4][b][color=#8fd18a]Dictionary[/color][/b][/size]
+• Creates base dictionaries by pairing two language versions of a master file
+• Creates plugin dictionaries from a base dictionary
+• Merges dictionaries in priority order
+• Adds dialogue topic tags to translated text
 
-[b]Dictionary[/b]
+[size=5][b][color=#6fb7e8]General[/color][/b][/size]
+• Windows and Linux
+• Dark mode
+• Remembers window layout and session between runs
 
-[list]
-[*]Creates base dictionaries by pairing two language versions of a master file
-[*]Creates plugin dictionaries from a base dictionary
-[*]Merges dictionaries in priority order
-[*]Adds dialogue topic tags to translated text
-[/list]
-
-[size=4][b]General[/b][/size]
-
-[list]
-[*]Windows and Linux
-[*]Dark mode
-[*]Remembers window layout and session between runs
-[/list]
-
-[size=4][b]Changelog[/b][/size]
-
+[size=5][b][color=#6fb7e8]Changelog[/color][/b][/size]
 See the [url=https://github.com/raffll/yampt/blob/master/CHANGELOG.md]full changelog[/url] for version history.
 
-[size=4][b]Bug Reports[/b][/size]
-
+[size=5][b][color=#6fb7e8]Bug Reports[/color][/b][/size]
 Report bugs and feature requests on [url=https://github.com/raffll/yampt/issues]GitHub[/url] or in the Nexus Mods comments section.
