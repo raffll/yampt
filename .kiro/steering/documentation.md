@@ -13,7 +13,7 @@ When a change adds, alters, or removes anything a user can see or do (features, 
 - `CHANGELOG.md` — tagged entry per the changelog-categories rule below
 - `README.md` and `docs/README.bbcode` — when the change is feature-level (keep the two mirrored)
 - `docs/yTranslator-Manual.md`, `docs/yEditor-Manual.md`, `docs/yampt-CLI-Manual.md` — the manual(s) for the affected app
-- `docs/yTranslator-Manual-PL.md` ? whenever `docs/yTranslator-Manual.md` changes (see "Polish Manual Sync Rule")
+- `docs/yTranslator-Manual-PL.md`, `docs/yEditor-Manual-PL.md`, `docs/yampt-CLI-Manual-PL.md` — whenever the matching English manual changes (see "Polish Manual Sync Rule")
 
 Only touch the documents relevant to the change (a yEditor-only change does not touch the yTranslator manual). Follow the manual-style rule for prose and the changelog-categories rule for tags, ordering, and the full "update docs" definition.
 
@@ -90,15 +90,17 @@ When asked to "update documents" or "update docs", update all of the following:
 - `CHANGELOG.md` — version history
 - `docs/README.bbcode` — BBCode version of the README for Nexus Mods
 - `docs/yTranslator-Manual.md` — yTranslator user manual
-- `docs/yTranslator-Manual-PL.md` ? Polish translation of the yTranslator manual
+- `docs/yTranslator-Manual-PL.md` — Polish translation of the yTranslator manual
 - `docs/yEditor-Manual.md` — yEditor user manual
+- `docs/yEditor-Manual-PL.md` — Polish translation of the yEditor manual
 - `docs/yampt-CLI-Manual.md` — CLI user manual
+- `docs/yampt-CLI-Manual-PL.md` — Polish translation of the CLI manual
 
 Only update files relevant to the change. A yEditor-only feature does not touch the yTranslator manual.
 
 ### Polish Manual Sync Rule
 
-`docs/yTranslator-Manual-PL.md` must always mirror `docs/yTranslator-Manual.md`: same sections, same order, same facts. When the English manual changes, translate the changed part into Polish in the same task. Menu names, button labels, tab names, setting names and statuses stay in English, exactly as the application shows them (it has no Polish interface).
+Each Polish manual must always mirror its English source: `docs/yTranslator-Manual-PL.md` mirrors `docs/yTranslator-Manual.md`, `docs/yEditor-Manual-PL.md` mirrors `docs/yEditor-Manual.md`, and `docs/yampt-CLI-Manual-PL.md` mirrors `docs/yampt-CLI-Manual.md`. Same sections, same order, same facts. When the English manual changes, translate the changed part into Polish in the same task. Menu names, button labels, tab names, setting names and statuses stay in English, exactly as the application shows them (it has no Polish interface).
 
 ### BBCode Sync Rule
 
