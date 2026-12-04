@@ -14,7 +14,7 @@ Usage:
   py scripts/e2e/run_suite.py --regression        run every scenario
   py scripts/e2e/run_suite.py --list              list scenarios and tags
 
-Prerequisite: py scripts/snapshot_build.py (the suite drives %TEMP%\\yampt_snapshot_release).
+Prerequisite: py scripts/build/snapshot_build.py (the suite drives %TEMP%\\yampt_snapshot_release).
 Report: %TEMP%\\e2e\\suite\\report.json; one summary line per scenario is printed.
 """
 

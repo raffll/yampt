@@ -1,7 +1,7 @@
 """Build a merged patch from an MO2 profile with one yEditor build and save a copy.
 
 Run it once per build (for example a baseline commit and the current one), then
-compare the copies with scripts/compare_merged_patches.py. Each build should run
+compare the copies with scripts/analysis/compare_merged_patches.py. Each build should run
 from its own folder with its own yEditor.ini, so both use the same settings.
 
 Usage:

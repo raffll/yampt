@@ -59,7 +59,14 @@ yampt/
 │   └── yampt.tests.vcxproj
 ├── external/               # Third-party submodules (CTranslate2, dictionaries) + local-only build artifacts/models
 ├── models/                 # CTranslate2 translation models
-├── scripts/                # PowerShell/Python automation scripts
+├── scripts/                # automation scripts, by purpose:
+│   ├── analysis/           #   read-only plugin and corpus analysis (esp_inspect, find_*, catalog)
+│   ├── build/              #   build, test runs, formatting, version, icons
+│   ├── e2e/                #   yEditor end-to-end scenario suite
+│   ├── model/              #   translation model build, fine-tune, packing
+│   ├── release/            #   release packing and publishing, README writer
+│   └── ui/                 #   Windows UI Automation driver and its reports
+├── data/finetune/          # base dictionaries used to fine-tune the translation model
 ├── docs/dictionaries/      # Holds only LICENSE; .aff/.dic generated at build from external/dictionaries submodule
 ├── x64/Debug/              # Build output
 ├── yampt.sln               # VS 2026 solution
@@ -126,10 +133,10 @@ Catch2 header-only, self-contained.
 
 ## Integration Test Output Structure
 
-Integration tests live in `scripts/run_integration.ps1` (PowerShell). Run from repo root:
+Integration tests live in `scripts/build/run_integration.ps1` (PowerShell). Run from repo root:
 
 ```powershell
-.\scripts\run_integration.ps1
+.\scripts\build\run_integration.ps1
 ```
 
 Output goes to `tests/` relative to the working directory:
@@ -230,7 +237,7 @@ Python is available on this system. Use it for JSON parsing, data analysis, and 
 
 ## yampt CLI Usage (Batch Workflow Templates)
 
-The `scripts/` folder contains `.bat` templates showing how end-users invoke yampt. These are **not** Kiro automation — they are documentation of the tool's intended usage.
+The `.bat` templates below show how end-users invoke yampt. These are **not** Kiro automation — they are documentation of the tool's intended usage.
 
 ### Make base dictionary (two language ESMs → translation pairs)
 ```
@@ -435,7 +442,7 @@ The merged patch filename is always `Merged Patch.esp` — only the output direc
 
 All auxiliary files live in the solution root (`yampt/`), not inside project subfolders.
 
-- `scripts/` — PowerShell and Python scripts (pack_model.ps1, download_models.py, finetune_model.py, pack_release.ps1)
+- `scripts/` — PowerShell and Python scripts, grouped by purpose (`build/`, `release/`, `model/`, `analysis/`, `ui/`, `e2e/`)
 - `models/` — CTranslate2 translation models (nllb-600M/, etc.)
 - `docs/dictionaries/` — holds only `LICENSE`; the `.aff`/`.dic` files are generated at build time from the `external/dictionaries` submodule and are gitignored
 - `external/` — git submodules for third-party sources: `external/CTranslate2` (`OpenNMT/CTranslate2`, pinned release tag) and `external/dictionaries` (`wooorm/dictionaries`, source of all Hunspell spellcheck dictionaries). Also holds local-only, gitignored content (built CTranslate2 artifacts, translation models, `7za.exe`).

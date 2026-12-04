@@ -26,7 +26,7 @@ import re
 import struct
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "analysis"))
 from esp_inspect import decode_text, iter_records, read_header  # noqa: E402
 
 leveled_item_sub = {"LEVI": "INAM", "LEVC": "CNAM"}

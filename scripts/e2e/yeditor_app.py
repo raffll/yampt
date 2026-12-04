@@ -20,7 +20,7 @@ import sys
 import time
 from argparse import Namespace
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ui"))
 import ui_driver  # noqa: E402
 
 main_window = r"^yEditor($| - )"

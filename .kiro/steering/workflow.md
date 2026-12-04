@@ -16,3 +16,16 @@ Use these as reference when implementing similar functionality (merge algorithms
 
 This repository keeps its helper scripts in `scripts/` (not `tools/`): many scripts and docs
 already live there, and yampt has no OpenMW Lua folder to clash with.
+
+Put each script in the subfolder for its purpose, never in `scripts/` itself:
+
+- `analysis/` — read-only plugin, corpus and file analysis
+- `build/` — build, test runs, formatting, version and icons
+- `e2e/` — yEditor end-to-end scenarios
+- `model/` — translation model build, fine-tune and packing
+- `release/` — release packing, publishing, README writer
+- `ui/` — UI Automation driver and its reports
+
+Data files are not scripts: they go in `data/` (fine-tune dictionaries in `data/finetune/`).
+Scripts import siblings from their own folder and other groups through `sys.path`, and find
+the repo root two folders up.

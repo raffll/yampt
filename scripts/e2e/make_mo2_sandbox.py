@@ -9,7 +9,7 @@ The sandbox gets:
 WARNING: the junction is not write-protected. Only use the sandbox for operations
 that write to overwrite/ (building the merged patch). Never edit a loaded corpus
 plugin through it — edits save back to the plugin's original file. Always pair a
-sandbox run with scripts/dir_fingerprint.py before/after on the real install.
+sandbox run with scripts/analysis/dir_fingerprint.py before/after on the real install.
 
 Usage:
   py scripts/e2e/make_mo2_sandbox.py <real_mo2_root> <profile> <sandbox_dir>

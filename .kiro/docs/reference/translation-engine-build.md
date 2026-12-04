@@ -124,20 +124,20 @@ py -3.12 -m pip install transformers peft datasets sentencepiece accelerate ctra
 
 ```powershell
 cd C:\OMEN\Morrowind\yampt
-py -3.12 scripts/finetune_model.py
+py -3.12 scripts/model/finetune_model.py
 ```
 
 The script:
-1. Reads EN→PL pairs from `scripts/base/*.json` (Windows-1250 encoded)
+1. Reads EN→PL pairs from `data/finetune/*.json` (Windows-1250 encoded)
 2. Trains a LoRA adapter on NLLB-600M (~10-15 min on RTX 4070)
 3. Merges adapter into base model
 4. Converts to CTranslate2 int8 → overwrites `models/nllb-600M/model/`
-5. Cleans up temp files from `scripts/finetune_tmp/`
+5. Cleans up temp files from `scripts/model/finetune_tmp/`
 
 After completion, restart yampt.translator to use the updated model.
 
 ### Notes
 - Training data: all entries from base dicts where `old != new` and `len(old) >= 5`
-- Intermediate files go to `scripts/finetune_tmp/` (auto-cleaned)
+- Intermediate files go to `scripts/model/finetune_tmp/` (auto-cleaned)
 - Re-run any time after accumulating more translations in base dicts
 - The script auto-detects GPU; falls back to CPU if unavailable (hours instead of minutes)

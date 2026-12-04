@@ -13,7 +13,7 @@ external/*
 !external/dictionaries
 # CTranslate2 build artifacts live inside its submodule tree; never track them.
 external/CTranslate2/build/
-/scripts/finetune_tmp
+/scripts/model/finetune_tmp
 /vcpkg_installed
 /enc_temp_folder
 
