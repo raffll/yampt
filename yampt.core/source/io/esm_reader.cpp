@@ -59,8 +59,8 @@ static record_validation_result_t validate_record_at(std::string_view content, s
 	{
 		const auto & sanitized_tag = string_utils::replace_non_printable_with_dot(record_tag);
 		app_logger_t::add_log(
-		    "[error] record at offset " + std::to_string(record_begin) + " has an invalid type tag \"" +
-		    sanitized_tag + "\", stopping (possibly broken file or record)\r\n");
+		    "[error] record at offset " + std::to_string(record_begin) + " has an invalid type tag \"" + sanitized_tag +
+		    "\", stopping (possibly broken file or record)\r\n");
 		return {};
 	}
 
@@ -95,8 +95,8 @@ static record_validation_result_t validate_record_at(std::string_view content, s
 	}
 
 	app_logger_t::add_log(
-	    "[debug] tiling ok record_begin=" + std::to_string(record_begin) + " size=" +
-	        std::to_string(record_size) + "\r\n",
+	    "[debug] tiling ok record_begin=" + std::to_string(record_begin) + " size=" + std::to_string(record_size) +
+	        "\r\n",
 	    true);
 
 	return { true, record_size };

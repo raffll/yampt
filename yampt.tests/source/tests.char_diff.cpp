@@ -226,8 +226,10 @@ TEST_CASE("char_diff::compute_char_diff, cyrillic single letter change", "[u]")
 
 TEST_CASE("char_diff::compute_char_diff, three byte en-dash segments as one unit", "[u]")
 {
-	const std::string old_text = "ab\xE2\x80\x93""cd";
-	const std::string new_text = "ab\xE2\x80\x93""ce";
+	const std::string old_text = "ab\xE2\x80\x93"
+	                             "cd";
+	const std::string new_text = "ab\xE2\x80\x93"
+	                             "ce";
 
 	const auto segments = compute_char_diff(old_text, new_text);
 

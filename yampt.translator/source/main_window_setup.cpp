@@ -566,17 +566,13 @@ void main_window_t::connect_sidebar_signals()
 	connect(m_sidebar, &sidebar_view_t::unload_requested, this, &main_window_t::on_unload_requested);
 	connect(m_sidebar, &sidebar_view_t::delete_requested, this, &main_window_t::on_delete_requested);
 
-	connect(
-	    m_sidebar,
-	    &sidebar_view_t::export_native_requested,
-	    this,
-	    [this](const std::string & path) { m_sidebar_controller->on_export_native_requested(path); });
+	connect(m_sidebar, &sidebar_view_t::export_native_requested, this, [this](const std::string & path) {
+		m_sidebar_controller->on_export_native_requested(path);
+	});
 
-	connect(
-	    m_sidebar,
-	    &sidebar_view_t::generate_loc_requested,
-	    this,
-	    [this](const std::string & path) { m_sidebar_controller->on_generate_loc_requested(path); });
+	connect(m_sidebar, &sidebar_view_t::generate_loc_requested, this, [this](const std::string & path) {
+		m_sidebar_controller->on_generate_loc_requested(path);
+	});
 
 	connect(
 	    m_sidebar,
@@ -610,24 +606,17 @@ void main_window_t::connect_sidebar_signals()
 			m_dict_ops_controller->on_remove_tags(dict_doc);
 	});
 
-	connect(
-	    m_sidebar,
-	    &sidebar_view_t::import_eet_requested,
-	    this,
-	    [this](const std::string & path) { m_sidebar_controller->on_import_eet_requested(path); });
+	connect(m_sidebar, &sidebar_view_t::import_eet_requested, this, [this](const std::string & path) {
+		m_sidebar_controller->on_import_eet_requested(path);
+	});
 
+	connect(m_sidebar, &sidebar_view_t::remove_folder_requested, this, [this](const std::string & root_path) {
+		m_sidebar_controller->on_remove_folder_requested(root_path);
+	});
 
-	connect(
-	    m_sidebar,
-	    &sidebar_view_t::remove_folder_requested,
-	    this,
-	    [this](const std::string & root_path) { m_sidebar_controller->on_remove_folder_requested(root_path); });
-
-	connect(
-	    m_sidebar,
-	    &sidebar_view_t::delete_folder_requested,
-	    this,
-	    [this](const std::string & folder_path) { m_sidebar_controller->on_delete_folder_requested(folder_path); });
+	connect(m_sidebar, &sidebar_view_t::delete_folder_requested, this, [this](const std::string & folder_path) {
+		m_sidebar_controller->on_delete_folder_requested(folder_path);
+	});
 
 	connect(
 	    m_history_view,
@@ -849,11 +838,9 @@ void main_window_t::connect_editor_signals()
 
 	connect(m_editor_view, &editor_view_t::apply_clicked, this, [this]() { advance_to_next_row(); });
 
-	connect(
-	    m_editor_view->translation_editor(),
-	    &translation_edit_view_t::navigate_next,
-	    this,
-	    [this]() { advance_to_next_row(); });
+	connect(m_editor_view->translation_editor(), &translation_edit_view_t::navigate_next, this, [this]() {
+		advance_to_next_row();
+	});
 
 	connect(
 	    m_editor_view->translation_editor(),
@@ -877,11 +864,9 @@ void main_window_t::connect_editor_signals()
 		m_editor_view->translation_editor()->setFocus();
 	});
 
-	connect(
-	    m_translation_tab,
-	    &translation_suggestion_view_t::translate_all_requested,
-	    this,
-	    [this]() { m_translation_request_controller->translate_current_entry(m_active_doc); });
+	connect(m_translation_tab, &translation_suggestion_view_t::translate_all_requested, this, [this]() {
+		m_translation_request_controller->translate_current_entry(m_active_doc);
+	});
 
 	connect(
 	    m_translation_tab,

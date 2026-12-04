@@ -50,6 +50,4 @@ public:
 	    const std::vector<std::pair<int, int>> & misspelled_ranges);
 };
 
-std::set<highlight_kind_t> scope_kinds_for_record(
-    const std::set<highlight_kind_t> & enabled_kinds,
-    rec_type_t type);
+std::set<highlight_kind_t> scope_kinds_for_record(const std::set<highlight_kind_t> & enabled_kinds, rec_type_t type);

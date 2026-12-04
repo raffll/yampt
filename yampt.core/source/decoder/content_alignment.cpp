@@ -134,7 +134,7 @@ void content_alignment_t::scan_groups(
 				continue;
 
 			auto key = rule.key_source == alignment_rule_t::key_from_t::position ? std::to_string(anchor_position++)
-			                                                                      : extract_key(subs[i], subs, i, rule);
+			                                                                     : extract_key(subs[i], subs, i, rule);
 			if (rule.key_per_occurrence)
 			{
 				key += '\x1F' + std::to_string(key_count[key]++);

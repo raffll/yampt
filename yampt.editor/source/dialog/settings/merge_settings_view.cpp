@@ -179,11 +179,9 @@ void merge_settings_view_t::setup_excludes_tab()
 
 	page_layout->addLayout(input_row);
 
-	connect(
-	    m_kind_combo,
-	    &QComboBox::currentIndexChanged,
-	    this,
-	    [this](int index) { m_target_input->setPlaceholderText(placeholder_for_index(index)); });
+	connect(m_kind_combo, &QComboBox::currentIndexChanged, this, [this](int index) {
+		m_target_input->setPlaceholderText(placeholder_for_index(index));
+	});
 	connect(m_exclude_add_button, &QPushButton::clicked, this, &merge_settings_view_t::on_exclude_add);
 	connect(m_exclude_remove_button, &QPushButton::clicked, this, &merge_settings_view_t::on_exclude_remove);
 	connect(m_target_input, &QLineEdit::returnPressed, this, &merge_settings_view_t::on_exclude_add);

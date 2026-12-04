@@ -13,11 +13,9 @@ QByteArray qt_plugins_dir()
 	const auto solution_dir = QString(QStringLiteral(YAMPT_SOLUTION_DIR));
 
 #ifdef _DEBUG
-	const auto relative_plugins =
-	    QStringLiteral("vcpkg_installed/x64-windows/x64-windows/debug/Qt6/plugins");
+	const auto relative_plugins = QStringLiteral("vcpkg_installed/x64-windows/x64-windows/debug/Qt6/plugins");
 #else
-	const auto relative_plugins =
-	    QStringLiteral("vcpkg_installed/x64-windows/x64-windows/Qt6/plugins");
+	const auto relative_plugins = QStringLiteral("vcpkg_installed/x64-windows/x64-windows/Qt6/plugins");
 #endif
 
 	const auto joined = QDir(solution_dir).filePath(relative_plugins);

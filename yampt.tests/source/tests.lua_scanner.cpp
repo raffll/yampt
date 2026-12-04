@@ -32,10 +32,9 @@ struct temp_data_dir_t
 
 bool any_warning_mentions(const std::vector<std::string> & warnings, const std::string & filename)
 {
-	return std::any_of(
-	    warnings.begin(),
-	    warnings.end(),
-	    [&filename](const std::string & warning) { return warning.find(filename) != std::string::npos; });
+	return std::any_of(warnings.begin(), warnings.end(), [&filename](const std::string & warning) {
+		return warning.find(filename) != std::string::npos;
+	});
 }
 
 } // namespace
@@ -62,9 +61,9 @@ TEST_CASE("lua_scanner_t::scan, root stub resolves to its real omwscripts file o
 	lua_scanner_t scanner;
 	const auto result = scanner.scan({ data_dir.root.string() }, { "test mod" });
 
-	const auto mentions = std::count_if(
-	    result.warnings.begin(),
-	    result.warnings.end(),
-	    [](const std::string & warning) { return warning.find("stubbed.omwscripts\"") != std::string::npos; });
+	const auto mentions =
+	    std::count_if(result.warnings.begin(), result.warnings.end(), [](const std::string & warning) {
+		return warning.find("stubbed.omwscripts\"") != std::string::npos;
+	});
 	REQUIRE(mentions == 1);
 }

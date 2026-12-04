@@ -121,10 +121,9 @@ topic_tag_result_t topic_tagger_t::tag_line(const std::string & line) const
 	collect_matches(m_topic_trie.find_matches(stripped), accepted);
 	collect_matches(m_inflection_trie.find_matches(stripped), accepted);
 
-	std::sort(
-	    accepted.begin(),
-	    accepted.end(),
-	    [](const accepted_span_t & first, const accepted_span_t & second) { return first.start < second.start; });
+	std::sort(accepted.begin(), accepted.end(), [](const accepted_span_t & first, const accepted_span_t & second) {
+		return first.start < second.start;
+	});
 
 	std::string result;
 	result.reserve(stripped.size() + accepted.size() * 2);

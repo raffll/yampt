@@ -171,16 +171,14 @@ std::vector<reference_match_t> ref_highlight_keywords(std::string_view text, con
 		const auto chosen_start = chosen.start;
 		const auto chosen_end = chosen_start + chosen.length;
 
-		std::erase_if(
-		    candidates,
-		    [chosen_start, chosen_end](const reference_match_t & match)
-		{ return match.start < chosen_end && (match.start + match.length) > chosen_start; });
+		std::erase_if(candidates, [chosen_start, chosen_end](const reference_match_t & match) {
+			return match.start < chosen_end && (match.start + match.length) > chosen_start;
+		});
 	}
 
-	std::sort(
-	    output.begin(),
-	    output.end(),
-	    [](const reference_match_t & left, const reference_match_t & right) { return left.start < right.start; });
+	std::sort(output.begin(), output.end(), [](const reference_match_t & left, const reference_match_t & right) {
+		return left.start < right.start;
+	});
 
 	return output;
 }

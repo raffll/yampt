@@ -4,7 +4,6 @@
 #include "../model/filter_composer.hpp"
 #include "../session/lua_scan_worker.hpp"
 #include "../session/plugin_session.hpp"
-#include <log_mirror.hpp>
 #include "count_label_format.hpp"
 #include "editor_delegates.hpp"
 #include <scanner/batch_cleaner.hpp>
@@ -12,6 +11,7 @@
 #include <scanner/record_conflict.hpp>
 #include <utility/app_logger.hpp>
 #include <utility/string_utils.hpp>
+#include <log_mirror.hpp>
 #include <set>
 #include <settings_store.hpp>
 #include <QApplication>
@@ -89,12 +89,7 @@ plugin_workspace_view_t::plugin_workspace_view_t(settings_store_t & settings, QW
 	{ set_progress_phase(QString::fromStdString(label)); });
 
 	m_context_menu = new view_context_menu_t(
-	    *m_session,
-	    *m_record_view,
-	    *m_nav_view,
-	    *m_merge_controller,
-	    m_settings,
-	    [this]() { on_settings_changed(); });
+	    *m_session, *m_record_view, *m_nav_view, *m_merge_controller, m_settings, [this]() { on_settings_changed(); });
 
 	setup_connections();
 }
@@ -152,16 +147,12 @@ void plugin_workspace_view_t::setup_connections()
 		emit active_plugin_changed(active_plugin_filename());
 	});
 	connect(m_session, &plugin_session_t::log_message, this, &plugin_workspace_view_t::log_message);
-	connect(
-	    m_session,
-	    &plugin_session_t::load_progress,
-	    this,
-	    [this](int done, int total) { update_progress(done, total); });
-	connect(
-	    m_session,
-	    &plugin_session_t::load_phase,
-	    this,
-	    [this](const std::string & label) { set_progress_phase(QString::fromStdString(label)); });
+	connect(m_session, &plugin_session_t::load_progress, this, [this](int done, int total) {
+		update_progress(done, total);
+	});
+	connect(m_session, &plugin_session_t::load_phase, this, [this](const std::string & label) {
+		set_progress_phase(QString::fromStdString(label));
+	});
 
 	connect(m_lua_scan_worker, &lua_scan_worker_t::scan_complete, this, &plugin_workspace_view_t::on_lua_scan_complete);
 
@@ -178,11 +169,9 @@ void plugin_workspace_view_t::setup_connections()
 		m_merge_controller->save_active_plugin();
 	});
 
-	connect(
-	    m_edit_controller,
-	    &field_edit_controller_t::locks_resynced,
-	    this,
-	    [this]() { m_merge_controller->persist_active_locks(); });
+	connect(m_edit_controller, &field_edit_controller_t::locks_resynced, this, [this]() {
+		m_merge_controller->persist_active_locks();
+	});
 
 	connect(m_preview, &preview_view_t::edit_committed, this, [this]() { refresh_all_views(); });
 }

@@ -148,10 +148,9 @@ void view_tree_model_t::sort_rows_by_canonical_order()
 		return static_cast<int>(composition.size());
 	};
 
-	std::stable_sort(
-	    m_rows.begin(),
-	    m_rows.end(),
-	    [&rank_of](const view_node_t & lhs, const view_node_t & rhs) { return rank_of(lhs) < rank_of(rhs); });
+	std::stable_sort(m_rows.begin(), m_rows.end(), [&rank_of](const view_node_t & lhs, const view_node_t & rhs) {
+		return rank_of(lhs) < rank_of(rhs);
+	});
 }
 
 size_t view_tree_model_t::setup_columns(plugin_scan_t & scan, const conflict_entry_t & entry)

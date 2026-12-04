@@ -30,7 +30,6 @@ public:
 	std::set<status_t> supported_statuses() const override;
 	void set_dirty(bool dirty) override;
 
-
 private:
 	std::string m_path;
 	dict_t m_dict;

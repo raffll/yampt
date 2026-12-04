@@ -112,11 +112,9 @@ void make_base_dialog_t::populate_plugin_tree(const std::string & source_plugin_
 	auto source_filename =
 	    source_sep != std::string::npos ? source_plugin_path.substr(source_sep + 1) : source_plugin_path;
 	auto source_lower = source_filename;
-	std::transform(
-	    source_lower.begin(),
-	    source_lower.end(),
-	    source_lower.begin(),
-	    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+	std::transform(source_lower.begin(), source_lower.end(), source_lower.begin(), [](unsigned char c) {
+		return static_cast<char>(std::tolower(c));
+	});
 
 	struct plugin_item_t
 	{
@@ -147,10 +145,9 @@ void make_base_dialog_t::populate_plugin_tree(const std::string & source_plugin_
 	if (plugins.empty())
 		return;
 
-	std::sort(
-	    plugins.begin(),
-	    plugins.end(),
-	    [](const plugin_item_t & left, const plugin_item_t & right) { return left.filename < right.filename; });
+	std::sort(plugins.begin(), plugins.end(), [](const plugin_item_t & left, const plugin_item_t & right) {
+		return left.filename < right.filename;
+	});
 
 	struct root_builder_t
 	{
@@ -192,11 +189,9 @@ void make_base_dialog_t::populate_plugin_tree(const std::string & source_plugin_
 				item->setForeground(0, QColor(100, 180, 100));
 
 				auto name_lower = plugin->filename;
-				std::transform(
-				    name_lower.begin(),
-				    name_lower.end(),
-				    name_lower.begin(),
-				    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+				std::transform(name_lower.begin(), name_lower.end(), name_lower.begin(), [](unsigned char c) {
+					return static_cast<char>(std::tolower(c));
+				});
 
 				if (name_lower == source_lower && !best_match_item)
 					best_match_item = item;

@@ -153,7 +153,8 @@ TEST_CASE("string_utils::split_utf8_characters, multi-byte chars", "[u]")
 
 TEST_CASE("string_utils::split_utf8_characters, three byte character", "[u]")
 {
-	const std::string en_dash = "a\xE2\x80\x93""b";
+	const std::string en_dash = "a\xE2\x80\x93"
+	                            "b";
 	const auto characters = string_utils::split_utf8_characters(en_dash);
 	REQUIRE(characters.size() == 3);
 	REQUIRE(characters[0] == "a");
@@ -172,7 +173,8 @@ static std::string join_units(const std::vector<std::string> & units)
 
 TEST_CASE("string_utils::split_utf8_characters, lone continuation byte", "[u]")
 {
-	const std::string input = "a\x80""b";
+	const std::string input = "a\x80"
+	                          "b";
 	const auto characters = string_utils::split_utf8_characters(input);
 
 	REQUIRE(characters.size() == 3);
@@ -192,7 +194,8 @@ TEST_CASE("string_utils::split_utf8_characters, truncated multibyte tail", "[u]"
 
 TEST_CASE("string_utils::split_utf8_characters, lead byte 0xF8 and above", "[u]")
 {
-	const std::string input = "a\xF8\xFF""b";
+	const std::string input = "a\xF8\xFF"
+	                          "b";
 	const auto characters = string_utils::split_utf8_characters(input);
 
 	REQUIRE(characters.size() == 4);

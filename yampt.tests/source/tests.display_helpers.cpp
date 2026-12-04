@@ -1,7 +1,7 @@
 #include <catch2/catch_all.hpp>
-#include <string>
 #include <view/display_name.hpp>
 #include <view/record_type_name.hpp>
+#include <string>
 
 TEST_CASE("display_name_t::to_string, filename only", "[u]")
 {

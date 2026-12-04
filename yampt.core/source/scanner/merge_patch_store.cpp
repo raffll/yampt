@@ -13,10 +13,9 @@ void merge_patch_store_t::add(const std::string & rec_type, const std::string & 
 
 void merge_patch_store_t::remove(const std::string & rec_type, const std::string & record_id)
 {
-	auto it = std::remove_if(
-	    m_records.begin(),
-	    m_records.end(),
-	    [&](const merge_record_t & record) { return record.rec_type == rec_type && record.record_id == record_id; });
+	auto it = std::remove_if(m_records.begin(), m_records.end(), [&](const merge_record_t & record) {
+		return record.rec_type == rec_type && record.record_id == record_id;
+	});
 	m_records.erase(it, m_records.end());
 }
 

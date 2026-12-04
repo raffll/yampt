@@ -16,19 +16,17 @@ struct sub_slot_t
 
 static bool has_slot(const std::vector<sub_slot_t> & slots, const std::string & slot_type, int slot_occurrence)
 {
-	return std::any_of(
-	    slots.begin(),
-	    slots.end(),
-	    [&](const sub_slot_t & slot) { return slot.type == slot_type && slot.occurrence == slot_occurrence; });
+	return std::any_of(slots.begin(), slots.end(), [&](const sub_slot_t & slot) {
+		return slot.type == slot_type && slot.occurrence == slot_occurrence;
+	});
 }
 
 template<typename slot_container_t>
 static bool has_slot_in(const slot_container_t & slots, const std::string & slot_type, int slot_occurrence)
 {
-	return std::any_of(
-	    slots.begin(),
-	    slots.end(),
-	    [&](const auto & slot) { return slot.type == slot_type && slot.occurrence == slot_occurrence; });
+	return std::any_of(slots.begin(), slots.end(), [&](const auto & slot) {
+		return slot.type == slot_type && slot.occurrence == slot_occurrence;
+	});
 }
 
 static void collect_unified_slots(
@@ -573,10 +571,10 @@ static void build_armor_slots(slot_result_t & result)
 
 		for (size_t i = 0; i < ver_count; ++i)
 		{
-			const auto it_group = std::find_if(
-			    ver_groups[i].begin(),
-			    ver_groups[i].end(),
-			    [&](const armor_group_entry_t & group) { return group.indx_key == target_key; });
+			const auto it_group =
+			    std::find_if(ver_groups[i].begin(), ver_groups[i].end(), [&](const armor_group_entry_t & group) {
+				return group.indx_key == target_key;
+			});
 
 			if (it_group != ver_groups[i].end())
 			{
@@ -738,10 +736,10 @@ static void extract_cell_refs(
 
 			ver_refs[i].push_back({ identity, j, end_pos });
 
-			const bool exists = std::any_of(
-			    all_object_identities.begin(),
-			    all_object_identities.end(),
-			    [&](uint64_t value) { return value == identity; });
+			const bool exists =
+			    std::any_of(all_object_identities.begin(), all_object_identities.end(), [&](uint64_t value) {
+				return value == identity;
+			});
 
 			if (!exists)
 				all_object_identities.push_back(identity);

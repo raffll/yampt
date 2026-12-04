@@ -235,12 +235,9 @@ void translation_settings_view_t::build_prompt_tab(QVBoxLayout * parent)
 	button_row->addWidget(reset_button);
 	parent->addLayout(button_row);
 
-	connect(
-	    reset_button,
-	    &QPushButton::clicked,
-	    this,
-	    [this]()
-	{ m_prompt_edit->setPlainText(QString::fromStdString(web_translator_config::default_system_prompt())); });
+	connect(reset_button, &QPushButton::clicked, this, [this]() {
+		m_prompt_edit->setPlainText(QString::fromStdString(web_translator_config::default_system_prompt()));
+	});
 }
 
 void translation_settings_view_t::build_preview_tab(QVBoxLayout * parent)

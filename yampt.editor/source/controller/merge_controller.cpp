@@ -12,8 +12,8 @@
 #include <utility/record_behavior.hpp>
 #include <filesystem>
 #include <set>
-#include <string_view>
 #include <settings_store.hpp>
+#include <string_view>
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
@@ -1112,9 +1112,7 @@ patch_builder_t::master_entry_t merge_controller_t::master_entry_for_plugin(int 
 	return master;
 }
 
-std::string merge_controller_t::finalize_record_content(
-    const std::string & rec_type,
-    const std::string & content) const
+std::string merge_controller_t::finalize_record_content(const std::string & rec_type, const std::string & content) const
 {
 	return sub_record_merge_t::recompute_leveled_indx(rec_type, content);
 }

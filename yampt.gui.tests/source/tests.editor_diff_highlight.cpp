@@ -14,8 +14,7 @@ bool any_selection_covers(
 {
 	for (const auto & selection : selections)
 	{
-		if (selection.cursor.selectedText() == expected_text &&
-		    selection.cursor.selectionStart() == expected_start)
+		if (selection.cursor.selectedText() == expected_text && selection.cursor.selectionStart() == expected_start)
 			return true;
 	}
 
@@ -39,8 +38,10 @@ TEST_CASE("editor_view::highlight_adapted_diff, polish accented substitution hig
 {
 	editor_view_t view;
 
-	const std::string new_text = "mu\xC5\x82""a";
-	const std::string adapted_from = "mu\xC5\x9B""a";
+	const std::string new_text = "mu\xC5\x82"
+	                             "a";
+	const std::string adapted_from = "mu\xC5\x9B"
+	                                 "a";
 
 	const auto selections = view.highlight_adapted_diff(new_text, adapted_from);
 

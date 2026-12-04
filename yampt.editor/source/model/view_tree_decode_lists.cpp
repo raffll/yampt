@@ -92,10 +92,9 @@ void view_tree_model_t::set_record_armor(record_context_t & context, const confl
 	{ return slot_type == "INDX" || slot_type == "BNAM" || slot_type == "CNAM"; };
 
 	std::stable_sort(
-	    unified_slots.begin(),
-	    unified_slots.end(),
-	    [&](const sub_slot_t & left, const sub_slot_t & right)
-	{ return !is_body_part_type(left.type) && is_body_part_type(right.type); });
+	    unified_slots.begin(), unified_slots.end(), [&](const sub_slot_t & left, const sub_slot_t & right) {
+		return !is_body_part_type(left.type) && is_body_part_type(right.type);
+	});
 
 	int part_index = 0;
 	for (size_t i = 0; i < unified_slots.size(); ++i)

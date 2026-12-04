@@ -68,8 +68,7 @@ group_conflict_t tree_source_t::worst_group_conflict(const group_query_t & query
 	for (const auto entry_idx : query.entry_indices)
 	{
 		const auto & entry = query.entries[entry_idx];
-		const auto this_class =
-		    record_foreground_class({ entry, query.plugin_idx, query.hide_duplicates });
+		const auto this_class = record_foreground_class({ entry, query.plugin_idx, query.hide_duplicates });
 
 		result.worst_this = accumulate_worst_this(result.worst_this, this_class);
 

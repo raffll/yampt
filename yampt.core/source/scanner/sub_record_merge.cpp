@@ -1048,9 +1048,9 @@ void sub_record_merge_t::collect_intermediate_armor_additions(const armor_merge_
 				continue;
 
 			const bool already_added = std::any_of(
-			    context.merged_groups.begin(),
-			    context.merged_groups.end(),
-			    [&](const armor_part_group_t & existing) { return existing.armor_index == group.armor_index; });
+			    context.merged_groups.begin(), context.merged_groups.end(), [&](const armor_part_group_t & existing) {
+				return existing.armor_index == group.armor_index;
+			});
 
 			if (!already_added)
 				context.merged_groups.push_back(group);
@@ -1088,10 +1088,9 @@ merge_result_t sub_record_merge_t::merge_armor_parts(const merge_input_t & input
 	collect_intermediate_armor_additions(armor_context);
 
 	std::sort(
-	    merged_groups.begin(),
-	    merged_groups.end(),
-	    [](const armor_part_group_t & lhs, const armor_part_group_t & rhs)
-	{ return lhs.armor_index < rhs.armor_index; });
+	    merged_groups.begin(), merged_groups.end(), [](const armor_part_group_t & lhs, const armor_part_group_t & rhs) {
+		return lhs.armor_index < rhs.armor_index;
+	});
 
 	auto result = reconstruct_armor(winner_content, merged_header, merged_groups);
 

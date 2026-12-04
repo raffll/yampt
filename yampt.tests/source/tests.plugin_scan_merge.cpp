@@ -733,8 +733,7 @@ TEST_CASE("plugin_scan_t::guard_entry_computation, successful work returns true 
 	std::vector<std::string> error_log;
 	bool work_ran = false;
 
-	const bool succeeded = plugin_scan_t::guard_entry_computation(
-	    entry, [&work_ran] { work_ran = true; }, error_log);
+	const bool succeeded = plugin_scan_t::guard_entry_computation(entry, [&work_ran] { work_ran = true; }, error_log);
 
 	REQUIRE(succeeded);
 	REQUIRE(work_ran);
@@ -754,8 +753,8 @@ TEST_CASE("plugin_scan_t::guard_entry_computation, out of range throw is caught 
 
 	std::vector<std::string> error_log;
 
-	const bool succeeded = plugin_scan_t::guard_entry_computation(
-	    entry, [] { throw std::out_of_range("vector"); }, error_log);
+	const bool succeeded =
+	    plugin_scan_t::guard_entry_computation(entry, [] { throw std::out_of_range("vector"); }, error_log);
 
 	REQUIRE_FALSE(succeeded);
 	REQUIRE(error_log.size() == 1);
@@ -773,8 +772,7 @@ TEST_CASE("plugin_scan_t::guard_entry_computation, non std throw is caught by fi
 
 	std::vector<std::string> error_log;
 
-	const bool succeeded = plugin_scan_t::guard_entry_computation(
-	    entry, [] { throw 42; }, error_log);
+	const bool succeeded = plugin_scan_t::guard_entry_computation(entry, [] { throw 42; }, error_log);
 
 	REQUIRE_FALSE(succeeded);
 	REQUIRE(error_log.size() == 1);

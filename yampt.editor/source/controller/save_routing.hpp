@@ -6,7 +6,11 @@
 
 namespace save_routing {
 
-enum class save_path_t { created_plugin, loaded_plugin };
+enum class save_path_t
+{
+	created_plugin,
+	loaded_plugin
+};
 
 struct master_selection_input_t
 {

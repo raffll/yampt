@@ -2,8 +2,8 @@
 #include "type_ahead.hpp"
 #include <utility/app_logger.hpp>
 #include <utility/string_utils.hpp>
-#include <vector>
 #include <functional>
+#include <vector>
 #include <QDragEnterEvent>
 #include <QDragMoveEvent>
 #include <QDropEvent>

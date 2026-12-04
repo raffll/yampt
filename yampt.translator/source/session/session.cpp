@@ -24,11 +24,9 @@ document_t * session_t::open(const std::string & path)
 		return nullptr;
 
 	auto extension = normalized.substr(dot_pos);
-	std::transform(
-	    extension.begin(),
-	    extension.end(),
-	    extension.begin(),
-	    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+	std::transform(extension.begin(), extension.end(), extension.begin(), [](unsigned char c) {
+		return static_cast<char>(std::tolower(c));
+	});
 
 	if (extension == ".esp" || extension == ".esm")
 		return handle_open_plugin(normalized);
@@ -62,11 +60,9 @@ document_t * session_t::handle_open_dict(const std::string & normalized)
 	const auto filename = (slash_pos != std::string::npos) ? normalized.substr(slash_pos + 1) : normalized;
 
 	auto filename_upper = filename;
-	std::transform(
-	    filename_upper.begin(),
-	    filename_upper.end(),
-	    filename_upper.begin(),
-	    [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
+	std::transform(filename_upper.begin(), filename_upper.end(), filename_upper.begin(), [](unsigned char c) {
+		return static_cast<char>(std::toupper(c));
+	});
 
 	const auto kind = (filename_upper.find("_BASE_") != std::string::npos) ? dict_kind_t::base : dict_kind_t::user;
 

@@ -138,21 +138,15 @@ void preview_view_t::setup_scroll_sync()
 {
 	connect(
 	    m_left_edit->verticalScrollBar(), &QScrollBar::valueChanged, this, [this]() { sync_scroll_from(m_left_edit); });
-	connect(
-	    m_left_edit->horizontalScrollBar(),
-	    &QScrollBar::valueChanged,
-	    this,
-	    [this]() { sync_scroll_from(m_left_edit); });
-	connect(
-	    m_right_edit->verticalScrollBar(),
-	    &QScrollBar::valueChanged,
-	    this,
-	    [this]() { sync_scroll_from(m_right_edit); });
-	connect(
-	    m_right_edit->horizontalScrollBar(),
-	    &QScrollBar::valueChanged,
-	    this,
-	    [this]() { sync_scroll_from(m_right_edit); });
+	connect(m_left_edit->horizontalScrollBar(), &QScrollBar::valueChanged, this, [this]() {
+		sync_scroll_from(m_left_edit);
+	});
+	connect(m_right_edit->verticalScrollBar(), &QScrollBar::valueChanged, this, [this]() {
+		sync_scroll_from(m_right_edit);
+	});
+	connect(m_right_edit->horizontalScrollBar(), &QScrollBar::valueChanged, this, [this]() {
+		sync_scroll_from(m_right_edit);
+	});
 }
 
 void preview_view_t::sync_scroll_from(QTextEdit * source_edit)

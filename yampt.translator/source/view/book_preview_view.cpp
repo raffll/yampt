@@ -61,26 +61,18 @@ book_preview_view_t::book_preview_view_t(QWidget * parent)
 		m_syncing = false;
 	};
 
-	connect(
-	    m_original_browser->verticalScrollBar(),
-	    &QScrollBar::valueChanged,
-	    this,
-	    [this, sync_from_browser]() { sync_from_browser(m_original_browser, m_translation_browser); });
-	connect(
-	    m_original_browser->horizontalScrollBar(),
-	    &QScrollBar::valueChanged,
-	    this,
-	    [this, sync_from_browser]() { sync_from_browser(m_original_browser, m_translation_browser); });
-	connect(
-	    m_translation_browser->verticalScrollBar(),
-	    &QScrollBar::valueChanged,
-	    this,
-	    [this, sync_from_browser]() { sync_from_browser(m_translation_browser, m_original_browser); });
-	connect(
-	    m_translation_browser->horizontalScrollBar(),
-	    &QScrollBar::valueChanged,
-	    this,
-	    [this, sync_from_browser]() { sync_from_browser(m_translation_browser, m_original_browser); });
+	connect(m_original_browser->verticalScrollBar(), &QScrollBar::valueChanged, this, [this, sync_from_browser]() {
+		sync_from_browser(m_original_browser, m_translation_browser);
+	});
+	connect(m_original_browser->horizontalScrollBar(), &QScrollBar::valueChanged, this, [this, sync_from_browser]() {
+		sync_from_browser(m_original_browser, m_translation_browser);
+	});
+	connect(m_translation_browser->verticalScrollBar(), &QScrollBar::valueChanged, this, [this, sync_from_browser]() {
+		sync_from_browser(m_translation_browser, m_original_browser);
+	});
+	connect(m_translation_browser->horizontalScrollBar(), &QScrollBar::valueChanged, this, [this, sync_from_browser]() {
+		sync_from_browser(m_translation_browser, m_original_browser);
+	});
 
 	clear();
 }

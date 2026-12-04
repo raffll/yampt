@@ -1,7 +1,6 @@
-#include <catch2/catch_all.hpp>
 #include "../../yampt.editor/source/model/view_tree_model.hpp"
+#include <catch2/catch_all.hpp>
 #include <scanner/plugin_scan.hpp>
-
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
@@ -83,7 +82,8 @@ std::string npco_item(const std::string & item_id)
 
 std::string make_cont(const std::vector<std::string> & items)
 {
-	std::string subs = make_sub("NAME", make_string_field("test_barrel")) + make_sub("FNAM", make_string_field("Barrel"));
+	std::string subs =
+	    make_sub("NAME", make_string_field("test_barrel")) + make_sub("FNAM", make_string_field("Barrel"));
 	for (const auto & item : items)
 		subs += make_sub("NPCO", npco_item(item));
 
@@ -173,8 +173,7 @@ TEST_CASE("view_tree_model_t::set_record, container items align by item id acros
 TEST_CASE("view_tree_model_t::set_record, leveled list item listed twice in one plugin shows twice", "[u]")
 {
 	const auto master_path = write_plugin_file("yampt_dup_levi.esm", make_levi({ "l_item_a", "l_item_b" }));
-	const auto plugin_path =
-	    write_plugin_file("yampt_dup_levi.esp", make_levi({ "l_item_a", "l_item_a", "l_item_b" }));
+	const auto plugin_path = write_plugin_file("yampt_dup_levi.esp", make_levi({ "l_item_a", "l_item_a", "l_item_b" }));
 
 	plugin_scan_t scan;
 	view_tree_model_t model;
@@ -235,7 +234,8 @@ std::string make_condition(char slot, const std::string & variable, uint32_t val
 
 std::string make_info_plugin(const std::vector<std::string> & conditions)
 {
-	const auto dial = make_record("DIAL", make_sub("NAME", make_string_field("test topic")) + make_sub("DATA", std::string(1, '\0')));
+	const auto dial =
+	    make_record("DIAL", make_sub("NAME", make_string_field("test topic")) + make_sub("DATA", std::string(1, '\0')));
 	std::string subs = make_sub("INAM", make_string_field("1234567890")) + make_sub("PNAM", std::string(1, '\0')) +
 	                   make_sub("NNAM", std::string(1, '\0')) + make_sub("NAME", make_string_field("Hello."));
 	for (const auto & condition : conditions)
@@ -261,11 +261,14 @@ std::vector<std::vector<std::string>> condition_values(const view_tree_model_t &
 TEST_CASE("view_tree_model_t::set_record, dialogue conditions are shown by position", "[u]")
 {
 	const auto master_path = write_plugin_file(
-	    "yampt_info_cond.esm", make_info_plugin({ make_condition('0', "BM_Rumors", 50), make_condition('1', "NoLore", 0) }));
+	    "yampt_info_cond.esm",
+	    make_info_plugin({ make_condition('0', "BM_Rumors", 50), make_condition('1', "NoLore", 0) }));
 	const auto plugin_path = write_plugin_file(
 	    "yampt_info_cond.esp",
-	    make_info_plugin({ make_condition('0', "Other_Quest", 10), make_condition('1', "BM_Rumors", 50),
-	                       make_condition('2', "NoLore", 0) }));
+	    make_info_plugin(
+	        { make_condition('0', "Other_Quest", 10),
+	          make_condition('1', "BM_Rumors", 50),
+	          make_condition('2', "NoLore", 0) }));
 
 	plugin_scan_t scan;
 	view_tree_model_t model;

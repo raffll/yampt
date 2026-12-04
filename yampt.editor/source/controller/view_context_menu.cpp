@@ -82,16 +82,17 @@ void view_context_menu_t::show_nav_menu(const QPoint & global_pos, const nav_tre
 
 		menu.addSeparator();
 
-		menu.addAction(
-		    QCoreApplication::translate("yEditor", "Remove Record from Active Plugin"),
-		    [this, info]() { m_merge.remove_record_from_active(info.rec_type, info.record_id); });
+		menu.addAction(QCoreApplication::translate("yEditor", "Remove Record from Active Plugin"), [this, info]() {
+			m_merge.remove_record_from_active(info.rec_type, info.record_id);
+		});
 	}
 	else if (!info.record_id.empty() && !is_active)
 	{
 		const bool record_in_active = m_session.scan().find_active_content(info.rec_type, info.record_id) != nullptr;
-		auto * copy_action = menu.addAction(
-		    QCoreApplication::translate("yEditor", "Copy Record to Active Plugin"),
-		    [this, info]() { m_merge.copy_whole_record(info.plugin_idx, info.rec_type, info.record_id); });
+		auto * copy_action =
+		    menu.addAction(QCoreApplication::translate("yEditor", "Copy Record to Active Plugin"), [this, info]() {
+			m_merge.copy_whole_record(info.plugin_idx, info.rec_type, info.record_id);
+		});
 		copy_action->setEnabled(
 		    m_session.scan().has_active() && !record_in_active && record_allows_copy(info.rec_type));
 
@@ -125,9 +126,10 @@ void view_context_menu_t::build_source_file_menu(QMenu & menu, const nav_tree_mo
 	const bool excluded = std::any_of(
 	    rules.begin(), rules.end(), [&file_rule](const exclude_rule_t & rule) { return rule == file_rule; });
 
-	auto * set_active_action = menu.addAction(
-	    QCoreApplication::translate("yEditor", "Set as Active Plugin"),
-	    [this, info]() { m_merge.set_active_plugin(info.plugin_idx); });
+	auto * set_active_action =
+	    menu.addAction(QCoreApplication::translate("yEditor", "Set as Active Plugin"), [this, info]() {
+		m_merge.set_active_plugin(info.plugin_idx);
+	});
 	set_active_action->setToolTip(
 	    QCoreApplication::translate("yEditor", "Make this the plugin that receives copied records"));
 	set_active_action->setEnabled(!is_active);
@@ -164,11 +166,9 @@ void view_context_menu_t::add_exclude_record_action(QMenu & menu, const nav_tree
 	const auto token = merge_exclusions::anchored_id_token(info.record_id);
 	auto rules = merge_exclusions_t::parse(m_settings.merge_excludes());
 
-	const bool excluded = std::any_of(
-	    rules.begin(),
-	    rules.end(),
-	    [&token](const exclude_rule_t & rule)
-	{ return rule.kind == exclude_kind_t::record_id && rule.target == token; });
+	const bool excluded = std::any_of(rules.begin(), rules.end(), [&token](const exclude_rule_t & rule) {
+		return rule.kind == exclude_kind_t::record_id && rule.target == token;
+	});
 
 	const auto label = excluded ? QCoreApplication::translate("yEditor", "Include Record in Merged Patch")
 	                            : QCoreApplication::translate("yEditor", "Exclude Record from Merged Patch");
@@ -318,11 +318,9 @@ void view_context_menu_t::build_sub_record_ignore_menu(QMenu & menu, const view_
 	const auto target = context.rec_type + ":" + context.row.type;
 	auto rules = merge_exclusions_t::parse(m_settings.merge_excludes());
 
-	const bool excluded_by_sub = std::any_of(
-	    rules.begin(),
-	    rules.end(),
-	    [&target](const exclude_rule_t & rule)
-	{ return rule.kind == exclude_kind_t::sub_record && rule.target == target; });
+	const bool excluded_by_sub = std::any_of(rules.begin(), rules.end(), [&target](const exclude_rule_t & rule) {
+		return rule.kind == exclude_kind_t::sub_record && rule.target == target;
+	});
 
 	if (!menu.actions().isEmpty())
 		menu.addSeparator();
@@ -330,9 +328,9 @@ void view_context_menu_t::build_sub_record_ignore_menu(QMenu & menu, const view_
 	const auto label = excluded_by_sub ? QCoreApplication::translate("yEditor", "Include Sub-Record \"%1\"")
 	                                   : QCoreApplication::translate("yEditor", "Exclude Sub-Record \"%1\"");
 
-	menu.addAction(
-	    label.arg(QString::fromStdString(target)),
-	    [this, target, excluded_by_sub]() { toggle_ignore_rule(target, excluded_by_sub); });
+	menu.addAction(label.arg(QString::fromStdString(target)), [this, target, excluded_by_sub]() {
+		toggle_ignore_rule(target, excluded_by_sub);
+	});
 }
 
 void view_context_menu_t::toggle_ignore_rule(const std::string & rule, bool remove_rule)
@@ -342,8 +340,9 @@ void view_context_menu_t::toggle_ignore_rule(const std::string & rule, bool remo
 
 	if (remove_rule)
 		rules.erase(std::remove(rules.begin(), rules.end(), sub_rule), rules.end());
-	else if (std::none_of(
-	             rules.begin(), rules.end(), [&sub_rule](const exclude_rule_t & other) { return other == sub_rule; }))
+	else if (std::none_of(rules.begin(), rules.end(), [&sub_rule](const exclude_rule_t & other) {
+		return other == sub_rule;
+	}))
 		rules.push_back(sub_rule);
 
 	m_settings.set_merge_excludes(merge_exclusions_t::serialize(rules));
@@ -358,19 +357,16 @@ void view_context_menu_t::build_copy_to_merge_menu(QMenu & menu, const view_menu
 
 	if (behavior->copy_strategy == copy_strategy_t::header_and_selected_group)
 	{
-		menu.addAction(
-		    QCoreApplication::translate("yEditor", "Copy Record to Active Plugin"),
-		    [this, &context]()
-		{
+		menu.addAction(QCoreApplication::translate("yEditor", "Copy Record to Active Plugin"), [this, &context]() {
 			m_merge.copy_cell_record(
 			    context.plugin_idx, context.rec_type, context.record_id, context.index, context.col);
 		});
 	}
 	else
 	{
-		menu.addAction(
-		    QCoreApplication::translate("yEditor", "Copy Record to Active Plugin"),
-		    [this, &context]() { m_merge.copy_whole_record(context.plugin_idx, context.rec_type, context.record_id); });
+		menu.addAction(QCoreApplication::translate("yEditor", "Copy Record to Active Plugin"), [this, &context]() {
+			m_merge.copy_whole_record(context.plugin_idx, context.rec_type, context.record_id);
+		});
 	}
 }
 
@@ -421,9 +417,9 @@ void view_context_menu_t::add_copy_bit_action(QMenu & menu, const view_menu_cont
 	params.bit.field_idx = resolved.field_index;
 	params.bit.bit_index = resolved.bit_index;
 
-	menu.addAction(
-	    QCoreApplication::translate("yEditor", "Copy Bit to Active Plugin"),
-	    [this, params]() { m_merge.copy_bit(params); });
+	menu.addAction(QCoreApplication::translate("yEditor", "Copy Bit to Active Plugin"), [this, params]() {
+		m_merge.copy_bit(params);
+	});
 }
 
 void view_context_menu_t::build_source_copy_menu(QMenu & menu, const view_menu_context_t & context)
@@ -444,10 +440,9 @@ void view_context_menu_t::build_source_copy_menu(QMenu & menu, const view_menu_c
 
 	case row_kind_t::group:
 	{
-		menu.addAction(
-		    QCoreApplication::translate("yEditor", "Copy Group to Active Plugin"),
-		    [this, &context]()
-		{ m_merge.copy_group(context.plugin_idx, context.rec_type, context.record_id, context.parent_row_idx); });
+		menu.addAction(QCoreApplication::translate("yEditor", "Copy Group to Active Plugin"), [this, &context]() {
+			m_merge.copy_group(context.plugin_idx, context.rec_type, context.record_id, context.parent_row_idx);
+		});
 		break;
 	}
 
@@ -486,10 +481,9 @@ void view_context_menu_t::build_source_copy_menu(QMenu & menu, const view_menu_c
 
 	case row_kind_t::field_of_group:
 	{
-		menu.addAction(
-		    QCoreApplication::translate("yEditor", "Copy Group to Active Plugin"),
-		    [this, &context]()
-		{ m_merge.copy_group(context.plugin_idx, context.rec_type, context.record_id, context.parent_row_idx); });
+		menu.addAction(QCoreApplication::translate("yEditor", "Copy Group to Active Plugin"), [this, &context]() {
+			m_merge.copy_group(context.plugin_idx, context.rec_type, context.record_id, context.parent_row_idx);
+		});
 		break;
 	}
 

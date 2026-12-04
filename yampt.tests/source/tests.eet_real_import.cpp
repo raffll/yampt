@@ -7,7 +7,6 @@
 #include <io/eet_reader.hpp>
 #include <utility/app_logger.hpp>
 #include <utility/domain_types.hpp>
-
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -112,8 +111,8 @@ TEST_CASE("eet import, real EET against its source plugin", "[.real]")
 				++missed;
 
 			if (++untranslated_samples <= 8)
-				missed_lines += "    untranslated: " + entry.key_text.substr(0, 90) + " | " + entry.old_text.substr(0, 70) +
-				                "\n";
+				missed_lines +=
+				    "    untranslated: " + entry.key_text.substr(0, 90) + " | " + entry.old_text.substr(0, 70) + "\n";
 		}
 
 		total_missed += missed;

@@ -271,7 +271,8 @@ void sidebar_controller_t::on_remove_folder_requested(const std::string & root_p
 void sidebar_controller_t::on_delete_folder_requested(const std::string & folder_path)
 {
 	const auto separator_index = folder_path.find_last_of("/\\");
-	const auto folder_name = separator_index != std::string::npos ? folder_path.substr(separator_index + 1) : folder_path;
+	const auto folder_name =
+	    separator_index != std::string::npos ? folder_path.substr(separator_index + 1) : folder_path;
 
 	auto answer = QMessageBox::question(
 	    m_deps.parent_widget,

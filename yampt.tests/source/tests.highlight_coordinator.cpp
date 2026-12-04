@@ -166,19 +166,19 @@ TEST_CASE("highlight_coordinator_t::combine_translation_annotations, inflected f
 
 	const auto results = highlight_coordinator_t::find_annotation_highlights(text_lower, request);
 
-	const bool inflection_highlighted = std::any_of(
-	    results.begin(),
-	    results.end(),
-	    [](const highlight_position_t & pos) { return pos.kind == highlight_kind_t::inflection; });
+	const bool inflection_highlighted =
+	    std::any_of(results.begin(), results.end(), [](const highlight_position_t & pos) {
+		return pos.kind == highlight_kind_t::inflection;
+	});
 
 	REQUIRE(inflection_highlighted);
 }
 
 TEST_CASE("highlight_coordinator::scope_kinds_for_record, dial keeps hyperlink", "[u]")
 {
-	const std::set<highlight_kind_t> enabled {
-		highlight_kind_t::hyperlink, highlight_kind_t::inflection, highlight_kind_t::glossary
-	};
+	const std::set<highlight_kind_t> enabled { highlight_kind_t::hyperlink,
+		                                       highlight_kind_t::inflection,
+		                                       highlight_kind_t::glossary };
 
 	const auto scoped = scope_kinds_for_record(enabled, rec_type_t::dial);
 
@@ -189,9 +189,9 @@ TEST_CASE("highlight_coordinator::scope_kinds_for_record, dial keeps hyperlink",
 
 TEST_CASE("highlight_coordinator::scope_kinds_for_record, info keeps hyperlink", "[u]")
 {
-	const std::set<highlight_kind_t> enabled {
-		highlight_kind_t::hyperlink, highlight_kind_t::inflection, highlight_kind_t::glossary
-	};
+	const std::set<highlight_kind_t> enabled { highlight_kind_t::hyperlink,
+		                                       highlight_kind_t::inflection,
+		                                       highlight_kind_t::glossary };
 
 	const auto scoped = scope_kinds_for_record(enabled, rec_type_t::info);
 
@@ -200,9 +200,9 @@ TEST_CASE("highlight_coordinator::scope_kinds_for_record, info keeps hyperlink",
 
 TEST_CASE("highlight_coordinator::scope_kinds_for_record, non-dial drops hyperlink keeps rest", "[u]")
 {
-	const std::set<highlight_kind_t> enabled {
-		highlight_kind_t::hyperlink, highlight_kind_t::inflection, highlight_kind_t::glossary
-	};
+	const std::set<highlight_kind_t> enabled { highlight_kind_t::hyperlink,
+		                                       highlight_kind_t::inflection,
+		                                       highlight_kind_t::glossary };
 
 	for (const auto type : { rec_type_t::cell, rec_type_t::fnam, rec_type_t::gmst })
 	{

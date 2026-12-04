@@ -26,9 +26,7 @@ eet_plugin_dialog_t::eet_plugin_dialog_t(
 	resize(450, 400);
 
 	auto * layout = new QVBoxLayout(this);
-	layout->addWidget(new QLabel(
-	    tr("Select the plugin this translation file was made for:"),
-	    this));
+	layout->addWidget(new QLabel(tr("Select the plugin this translation file was made for:"), this));
 
 	m_plugin_tree = new QTreeWidget(this);
 	m_plugin_tree->setHeaderHidden(true);
@@ -39,8 +37,7 @@ eet_plugin_dialog_t::eet_plugin_dialog_t(
 	populate_plugin_tree(plugin_name);
 
 	auto * buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
-	buttons->button(QDialogButtonBox::Ok)->setToolTip(
-	    tr("Build a complete dictionary from the selected plugin"));
+	buttons->button(QDialogButtonBox::Ok)->setToolTip(tr("Build a complete dictionary from the selected plugin"));
 	buttons->button(QDialogButtonBox::Cancel)->setToolTip(tr("Cancel the import"));
 	layout->addWidget(buttons);
 
@@ -105,10 +102,9 @@ void eet_plugin_dialog_t::populate_plugin_tree(const std::string & plugin_name)
 	if (plugins.empty())
 		return;
 
-	std::sort(
-	    plugins.begin(),
-	    plugins.end(),
-	    [](const plugin_item_t & left, const plugin_item_t & right) { return left.filename < right.filename; });
+	std::sort(plugins.begin(), plugins.end(), [](const plugin_item_t & left, const plugin_item_t & right) {
+		return left.filename < right.filename;
+	});
 
 	struct root_builder_t
 	{

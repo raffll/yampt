@@ -11,6 +11,8 @@
     "nlohmann-json",
     "rapidcheck",
     "sentencepiece",
-    "yyjson"
+    "yyjson",
+    "luajit",
+    "sol2"
   ]
 }

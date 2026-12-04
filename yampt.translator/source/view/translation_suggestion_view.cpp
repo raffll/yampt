@@ -138,10 +138,9 @@ void translation_suggestion_view_t::setup_controls()
 	});
 
 	connect(
-	    m_ct2_provider,
-	    &ctranslate2_translator_t::translation_finished,
-	    this,
-	    [this](translation_suggestion_t result) { on_provider_result(result); });
+	    m_ct2_provider, &ctranslate2_translator_t::translation_finished, this, [this](translation_suggestion_t result) {
+		on_provider_result(result);
+	});
 
 	rebuild_language_list();
 	update_provider_status();

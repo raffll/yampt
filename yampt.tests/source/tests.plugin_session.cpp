@@ -5,10 +5,10 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <rapidcheck.h>
 #include <string>
 #include <vector>
 #include <QSignalSpy>
-#include <rapidcheck.h>
 
 namespace {
 

@@ -181,7 +181,8 @@ size_t domain_types::convert_string_byte_array_to_uint(const std::string & str)
 
 	if (str.size() == bytes_per_uint32)
 		return static_cast<uint32_t>(ubuffer[0]) | (static_cast<uint32_t>(ubuffer[1]) << shift_byte_1) |
-		       (static_cast<uint32_t>(ubuffer[2]) << shift_byte_2) | (static_cast<uint32_t>(ubuffer[3]) << shift_byte_3);
+		       (static_cast<uint32_t>(ubuffer[2]) << shift_byte_2) |
+		       (static_cast<uint32_t>(ubuffer[3]) << shift_byte_3);
 
 	if (str.size() == bytes_per_uint16)
 		return static_cast<uint32_t>(ubuffer[0]) | (static_cast<uint32_t>(ubuffer[1]) << shift_byte_1);

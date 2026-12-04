@@ -71,21 +71,19 @@ main_window_t::main_window_t(QWidget * parent)
 	setup_status_bar();
 	setup_table_display();
 
-	m_sidebar_controller = std::make_unique<sidebar_controller_t>(
-	    sidebar_controller_deps_t { m_session,
-	                                m_file_list,
-	                                *m_workspace_watcher,
-	                                *m_sidebar,
-	                                *m_log_view,
-	                                m_filter_states,
-	                                m_last_annotation_version,
-	                                m_active_doc,
-	                                this,
-	                                { [this](document_t * doc) { switch_document(doc); },
-	                                  [this]() { rebuild_annotations(); },
-	                                  [this]() { update_annotations(); },
-	                                  [this]() { save_config(); },
-	                                  [this](bool dirty) { set_unsaved_changes(dirty); } } });
+	m_sidebar_controller = std::make_unique<sidebar_controller_t>(sidebar_controller_deps_t {
+	    m_session,
+	    m_file_list,
+	    *m_workspace_watcher,
+	    *m_sidebar,
+	    *m_log_view,
+	    m_filter_states,
+	    m_last_annotation_version,
+	    m_active_doc,
+	    this,
+	    { [this](document_t * doc) { switch_document(doc); }, [this]() { rebuild_annotations(); }, [this]() {
+		update_annotations();
+	}, [this]() { save_config(); }, [this](bool dirty) { set_unsaved_changes(dirty); } } });
 
 	m_plugin_ops_controller = std::make_unique<plugin_operations_controller_t>(
 	    plugin_operations_deps_t { m_session,
@@ -99,17 +97,11 @@ main_window_t::main_window_t(QWidget * parent)
 	                                 [this](const std::string & path) { return show_make_base_dialog(path); } } });
 
 	m_dict_ops_controller = std::make_unique<dict_operations_controller_t>(
-	    dict_operations_deps_t { m_session,
-	                             *m_log_view,
-	                             this,
-	                             m_edit_history,
-	                             [this]() { m_sidebar_controller->scan_workspace(); },
-	                             [this](document_t * doc) { switch_document(doc); },
-	                             [this]() { rebuild_sidebar(); },
-	                             [this]() { return dynamic_cast<dict_document_t *>(m_active_doc); },
-	                             [this]() { rebuild_table(); },
-	                             [this]() { rebuild_annotations(); },
-	                             [this]() { update_annotations(); } });
+	    dict_operations_deps_t { m_session, *m_log_view, this, m_edit_history, [this]() {
+		m_sidebar_controller->scan_workspace();
+	}, [this](document_t * doc) { switch_document(doc); }, [this]() { rebuild_sidebar(); }, [this]() {
+		return dynamic_cast<dict_document_t *>(m_active_doc);
+	}, [this]() { rebuild_table(); }, [this]() { rebuild_annotations(); }, [this]() { update_annotations(); } });
 
 	m_record_display_controller =
 	    std::make_unique<record_display_controller_t>(record_display_deps_t { *m_editor_view,
@@ -130,22 +122,15 @@ main_window_t::main_window_t(QWidget * parent)
 	                                                                          m_extra_sel_translation,
 	                                                                          *m_grammar_check });
 
-	m_translation_request_controller =
-	    std::make_unique<translation_request_controller_t>(translation_request_deps_t { *m_translation_tab,
-	                                                                                     *m_editor_view,
-	                                                                                     *m_table_model,
-	                                                                                     m_editor_controller,
-	                                                                                     m_glossary,
-	                                                                                     m_settings });
+	m_translation_request_controller = std::make_unique<translation_request_controller_t>(translation_request_deps_t {
+	    *m_translation_tab, *m_editor_view, *m_table_model, m_editor_controller, m_glossary, m_settings });
 
 	m_shortcuts_controller = std::make_unique<shortcuts_controller_t>(
-	    shortcuts_deps_t { m_editor_controller,
-	                       *m_table_model,
-	                       [this]() -> document_t * { return m_active_doc; },
-	                       [this](bool dirty) { set_unsaved_changes(dirty); },
-	                       [this]() { update_status_counts(); },
-	                       [this](int row) { load_record(row); },
-	                       [this]() { return m_table_view->selected_rows(); } });
+	    shortcuts_deps_t { m_editor_controller, *m_table_model, [this]() -> document_t * {
+		return m_active_doc;
+	}, [this](bool dirty) { set_unsaved_changes(dirty); }, [this]() { update_status_counts(); }, [this](int row) {
+		load_record(row);
+	}, [this]() { return m_table_view->selected_rows(); } });
 
 	connect_menu_signals();
 	connect_sidebar_signals();
@@ -506,7 +491,9 @@ void main_window_t::on_translation_changed()
 		const auto translation_text = m_editor_view->translation_editor()->toPlainText().toStdString();
 		m_book_preview_view->set_html(row_data->old_text, translation_text);
 	}
-	else if (row_data->type == rec_type_t::sctx || row_data->type == rec_type_t::bnam) {}
+	else if (row_data->type == rec_type_t::sctx || row_data->type == rec_type_t::bnam)
+	{
+	}
 }
 
 void main_window_t::apply_translation_highlights(const table_row_t * row_data)
@@ -634,11 +621,9 @@ void main_window_t::on_open_settings()
 	const auto dict_dir = resource_paths::dictionaries_dir();
 	translator_settings_dialog_t dialog(m_settings, dict_dir, this);
 
-	connect(
-	    &dialog,
-	    &translator_settings_dialog_t::settings_applied,
-	    this,
-	    [this](const std::string & category) { on_settings_applied(category); });
+	connect(&dialog, &translator_settings_dialog_t::settings_applied, this, [this](const std::string & category) {
+		on_settings_applied(category);
+	});
 
 	dialog.exec();
 }
@@ -678,11 +663,9 @@ void main_window_t::register_shortcuts()
 		m_set_in_progress_action->setToolTip(tr("Set status to In Progress (F9)"));
 		m_set_in_progress_action->setShortcutContext(Qt::WindowShortcut);
 		addAction(m_set_in_progress_action);
-		connect(
-		    m_set_in_progress_action,
-		    &QAction::triggered,
-		    this,
-		    [this]() { shortcut_commit_status(status_t::in_progress); });
+		connect(m_set_in_progress_action, &QAction::triggered, this, [this]() {
+			shortcut_commit_status(status_t::in_progress);
+		});
 	}
 
 	if (!m_set_translated_action)
@@ -691,11 +674,9 @@ void main_window_t::register_shortcuts()
 		m_set_translated_action->setToolTip(tr("Set status to Translated (F10)"));
 		m_set_translated_action->setShortcutContext(Qt::WindowShortcut);
 		addAction(m_set_translated_action);
-		connect(
-		    m_set_translated_action,
-		    &QAction::triggered,
-		    this,
-		    [this]() { shortcut_commit_status(status_t::translated); });
+		connect(m_set_translated_action, &QAction::triggered, this, [this]() {
+			shortcut_commit_status(status_t::translated);
+		});
 	}
 
 	if (!m_set_untranslated_action && m_table_view)
@@ -705,11 +686,9 @@ void main_window_t::register_shortcuts()
 		m_set_untranslated_action->setShortcut(QKeySequence("Del"));
 		m_set_untranslated_action->setShortcutContext(Qt::WidgetWithChildrenShortcut);
 		m_table_view->addAction(m_set_untranslated_action);
-		connect(
-		    m_set_untranslated_action,
-		    &QAction::triggered,
-		    this,
-		    [this]() { reset_rows_to_original(m_table_view->selected_rows()); });
+		connect(m_set_untranslated_action, &QAction::triggered, this, [this]() {
+			reset_rows_to_original(m_table_view->selected_rows());
+		});
 	}
 
 	const auto resolve = [this](const std::string & action_name, const std::string & fallback)

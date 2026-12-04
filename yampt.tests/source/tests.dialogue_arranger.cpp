@@ -54,8 +54,8 @@ TEST_CASE("dialogue_arranger::topic_of_info, splits at the last separator", "[u]
 TEST_CASE("dialogue_arranger::arrange, well-formed order is unchanged", "[u]")
 {
 	const std::vector<merge_record_t> records = {
-		make_merge_record("CELL", "balmora"),    make_merge_record("DIAL", "alpha"), make_merge_record("INFO", "alpha|1"),
-		make_merge_record("INFO", "alpha|2"),    make_merge_record("DIAL", "beta"),  make_merge_record("INFO", "beta|3"),
+		make_merge_record("CELL", "balmora"), make_merge_record("DIAL", "alpha"), make_merge_record("INFO", "alpha|1"),
+		make_merge_record("INFO", "alpha|2"), make_merge_record("DIAL", "beta"),  make_merge_record("INFO", "beta|3"),
 		make_merge_record("NPC_", "guard"),
 	};
 
@@ -95,7 +95,8 @@ TEST_CASE("dialogue_arranger::arrange, groups interleaved INFOs under their own 
 
 	REQUIRE(
 	    describe(result.records) ==
-	    std::vector<std::string> { "DIAL alpha", "INFO alpha|1", "INFO alpha|3", "CELL balmora", "DIAL beta", "INFO beta|2" });
+	    std::vector<std::string> {
+	        "DIAL alpha", "INFO alpha|1", "INFO alpha|3", "CELL balmora", "DIAL beta", "INFO beta|2" });
 }
 
 TEST_CASE("dialogue_arranger::arrange, an existing DIAL is moved before its INFOs, not duplicated", "[u]")
@@ -164,7 +165,8 @@ std::string make_dialogue_plugin(const info_fields_t & fields)
 {
 	constexpr size_t tes3_header_size = 300;
 	const auto tes3 = make_record("TES3", make_sub("HEDR", std::string(tes3_header_size, '\0')));
-	const auto dial = make_record("DIAL", make_sub("NAME", make_zstring("topic")) + make_sub("DATA", std::string(1, '\0')));
+	const auto dial =
+	    make_record("DIAL", make_sub("NAME", make_zstring("topic")) + make_sub("DATA", std::string(1, '\0')));
 	const auto info = make_record(
 	    "INFO",
 	    make_sub("INAM", make_zstring("100")) + make_sub("PNAM", make_zstring(fields.previous_link)) +
@@ -185,7 +187,8 @@ std::string write_temp_plugin(const std::string & filename, const std::string & 
 
 TEST_CASE("dialogue_arranger::arrange_active, merged INFO is written under its winner DIAL", "[i]")
 {
-	const auto master_path = write_temp_plugin("yampt_dial_master.esm", make_dialogue_plugin({ "", "speaker_a", "hello" }));
+	const auto master_path =
+	    write_temp_plugin("yampt_dial_master.esm", make_dialogue_plugin({ "", "speaker_a", "hello" }));
 	const auto middle_path =
 	    write_temp_plugin("yampt_dial_middle.esp", make_dialogue_plugin({ "middle_prev", "speaker_a", "hello mod" }));
 	const auto winner_path =

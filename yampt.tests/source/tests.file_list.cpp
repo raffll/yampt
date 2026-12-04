@@ -46,11 +46,9 @@ TEST_CASE("file_list_t::classify, correctness", "[u]")
 				if (pos != std::string::npos)
 					filename = filename.substr(pos + 1);
 
-				std::transform(
-				    filename.begin(),
-				    filename.end(),
-				    filename.begin(),
-				    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+				std::transform(filename.begin(), filename.end(), filename.begin(), [](unsigned char c) {
+					return static_cast<char>(std::tolower(c));
+				});
 				RC_ASSERT(filename.find("_base_") != std::string::npos);
 			}
 		}

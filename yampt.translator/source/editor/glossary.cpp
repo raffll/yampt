@@ -50,11 +50,9 @@ void glossary_t::collect_glossary_entries(const dict_source_t & source, rec_type
 
 void glossary_t::sort_by_length_descending(std::vector<topic_entry_t> & entries)
 {
-	std::sort(
-	    entries.begin(),
-	    entries.end(),
-	    [](const topic_entry_t & left, const topic_entry_t & right)
-	{ return left.key_lower.size() > right.key_lower.size(); });
+	std::sort(entries.begin(), entries.end(), [](const topic_entry_t & left, const topic_entry_t & right) {
+		return left.key_lower.size() > right.key_lower.size();
+	});
 }
 
 void glossary_t::rebuild(const std::vector<dict_source_t> & sources)
@@ -116,11 +114,9 @@ void glossary_t::update_vector(
 
 	topic_entry_t new_entry { key_lower, new_text, {} };
 	auto insert_pos = std::lower_bound(
-	    vec.begin(),
-	    vec.end(),
-	    new_entry,
-	    [](const topic_entry_t & left, const topic_entry_t & right)
-	{ return left.key_lower.size() > right.key_lower.size(); });
+	    vec.begin(), vec.end(), new_entry, [](const topic_entry_t & left, const topic_entry_t & right) {
+		return left.key_lower.size() > right.key_lower.size();
+	});
 	vec.insert(insert_pos, std::move(new_entry));
 }
 

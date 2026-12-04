@@ -64,10 +64,9 @@ static std::vector<annotation_entry_t> deduplicate_and_sort(
 		result.push_back({ a.old_text, a.new_text, a.source });
 	}
 
-	std::sort(
-	    result.begin(),
-	    result.end(),
-	    [](const annotation_entry_t & lhs, const annotation_entry_t & rhs) { return lhs.old_text < rhs.old_text; });
+	std::sort(result.begin(), result.end(), [](const annotation_entry_t & lhs, const annotation_entry_t & rhs) {
+		return lhs.old_text < rhs.old_text;
+	});
 
 	return result;
 }

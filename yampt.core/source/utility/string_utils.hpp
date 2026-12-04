@@ -13,11 +13,9 @@ namespace string_utils {
 inline std::string to_lower(std::string_view input)
 {
 	std::string result(input);
-	std::transform(
-	    result.begin(),
-	    result.end(),
-	    result.begin(),
-	    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+	std::transform(result.begin(), result.end(), result.begin(), [](unsigned char c) {
+		return static_cast<char>(std::tolower(c));
+	});
 	return result;
 }
 

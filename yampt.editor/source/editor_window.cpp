@@ -279,11 +279,9 @@ void editor_window_t::setup_toolbar()
 		else
 			m_no_filters_btn->setChecked(true);
 	});
-	connect(
-	    m_plugin_workspace_view,
-	    &plugin_workspace_view_t::filters_active_changed,
-	    this,
-	    [this](bool active) { m_no_filters_btn->setChecked(!active); });
+	connect(m_plugin_workspace_view, &plugin_workspace_view_t::filters_active_changed, this, [this](bool active) {
+		m_no_filters_btn->setChecked(!active);
+	});
 	connect(
 	    m_plugin_workspace_view,
 	    &plugin_workspace_view_t::active_plugin_changed,

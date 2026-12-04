@@ -47,7 +47,9 @@ merge_lock_t build_whole_record_lock(const std::string & record_id, const std::s
 
 } // namespace
 
-TEST_CASE("field_edit_controller_t::commit_field_edit, edit of a locked record announces the refreshed locks", "[u][qt]")
+TEST_CASE(
+    "field_edit_controller_t::commit_field_edit, edit of a locked record announces the refreshed locks",
+    "[u][qt]")
 {
 	plugin_session_t session;
 	auto & scan = session.scan();

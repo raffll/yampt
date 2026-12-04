@@ -187,8 +187,8 @@ TEST_CASE("update_tes3_header, rejects a header it cannot parse", "[u]")
 
 TEST_CASE("build_tes3_header, yEditor-created plugin header is unchanged", "[u]")
 {
-	const auto merged = patch_builder_t::build_tes3_header(
-	    "yEditor", "Auto-generated merged patch", 4, { entry_for(morrowind) });
+	const auto merged =
+	    patch_builder_t::build_tes3_header("yEditor", "Auto-generated merged patch", 4, { entry_for(morrowind) });
 	const auto created = patch_builder_t::build_tes3_header("yEditor", "Created with yEditor", 4, {});
 
 	float version = 0.0f;

@@ -162,9 +162,7 @@ static constexpr size_t hedr_record_count_offset = 296;
 static constexpr size_t record_size_field_offset = 4;
 static constexpr size_t record_size_field_length = 4;
 
-std::optional<std::string> header_repair_t::update_record_count(
-    const std::string & header_content,
-    size_t record_count)
+std::optional<std::string> header_repair_t::update_record_count(const std::string & header_content, size_t record_count)
 {
 	const auto hedr = find_first_sub_record(header_content, "HEDR");
 	if (!hedr.found || hedr.data_size < hedr_min_size)
@@ -189,9 +187,7 @@ static size_t master_insert_position(const std::string & content, const sub_reco
 	return last.mast_location.data_offset + last.mast_location.data_size;
 }
 
-static std::string build_master_sub_records(
-    const std::string & content,
-    const std::vector<header_master_t> & masters)
+static std::string build_master_sub_records(const std::string & content, const std::vector<header_master_t> & masters)
 {
 	std::set<std::string> known_names;
 	for (const auto & pair : find_mast_data_pairs(content))

@@ -124,10 +124,9 @@ static std::vector<std::string> split_path_segments(const std::string & path)
 static void sort_child_nodes(std::vector<sidebar_render_node_t> & nodes)
 {
 	std::sort(
-	    nodes.begin(),
-	    nodes.end(),
-	    [](const sidebar_render_node_t & first, const sidebar_render_node_t & second)
-	{ return first.label < second.label; });
+	    nodes.begin(), nodes.end(), [](const sidebar_render_node_t & first, const sidebar_render_node_t & second) {
+		return first.label < second.label;
+	});
 }
 
 struct tree_builder_t

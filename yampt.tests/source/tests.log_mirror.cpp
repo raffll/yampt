@@ -1,9 +1,9 @@
 #include <catch2/catch_all.hpp>
-#include <launch_options.hpp>
-#include <log_mirror.hpp>
 #include <utility/app_logger.hpp>
 #include <filesystem>
 #include <fstream>
+#include <launch_options.hpp>
+#include <log_mirror.hpp>
 #include <sstream>
 #include <string>
 #include <vector>

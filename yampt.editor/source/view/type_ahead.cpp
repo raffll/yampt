@@ -22,4 +22,4 @@ int next_matching_row(const std::vector<std::string> & filenames, const std::str
 	return -1;
 }
 
-}
+} // namespace type_ahead

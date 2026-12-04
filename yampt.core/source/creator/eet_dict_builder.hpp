@@ -11,7 +11,6 @@ struct eet_build_input_t
 	const std::set<std::string> & referenced_places;
 };
 
-namespace eet_dict_builder
-{
+namespace eet_dict_builder {
 dict_t build(const eet_build_input_t & input);
-}
+} // namespace eet_dict_builder

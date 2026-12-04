@@ -141,18 +141,14 @@ nav_tree_filter_t::locked_predicate_t make_locked_resolver()
 {
 	const auto locked = locked_identity_set();
 	return [locked](const std::string & rec_type, const std::string & record_id, int) -> bool
-	{
-		return locked.count({ rec_type, record_id }) > 0;
-	};
+	{ return locked.count({ rec_type, record_id }) > 0; };
 }
 
 nav_tree_filter_t::record_predicate_t make_excluded_resolver()
 {
 	const auto excluded = excluded_identity_set();
 	return [excluded](const std::string & rec_type, const std::string & record_id) -> bool
-	{
-		return excluded.count({ rec_type, record_id }) > 0;
-	};
+	{ return excluded.count({ rec_type, record_id }) > 0; };
 }
 
 conflict_entry_t make_entry(const std::string & rec_type, const std::string & record_id)
@@ -295,8 +291,7 @@ TEST_CASE("nav_tree_filter_t::passes, AND-composition", "[u][pbt]")
 		    passes_single_dimension_conflict_all(entry, filter_state) &&
 		    passes_single_dimension_conflict_this(entry, filter_state) &&
 		    passes_single_dimension_type(entry, filter_state) && passes_single_dimension_id(entry, filter_state) &&
-		    passes_single_dimension_name(entry, filter_state) &&
-		    passes_single_dimension_deleted(entry, filter_state) &&
+		    passes_single_dimension_name(entry, filter_state) && passes_single_dimension_deleted(entry, filter_state) &&
 		    passes_single_dimension_locked(entry, filter_state) &&
 		    passes_single_dimension_excluded(entry, filter_state);
 
@@ -378,7 +373,10 @@ TEST_CASE("nav_tree_filter_t::passes, locked-only and excluded-only restrictions
 
 TEST_CASE("nav_tree_filter_t::matches_locked_only, any lock scope counts", "[u]")
 {
-	for (const auto scope : { lock_scope_t::whole_record, lock_scope_t::sub_record, lock_scope_t::field, lock_scope_t::bit,
+	for (const auto scope : { lock_scope_t::whole_record,
+	                          lock_scope_t::sub_record,
+	                          lock_scope_t::field,
+	                          lock_scope_t::bit,
 	                          lock_scope_t::group })
 	{
 		merge_lock_t lock;

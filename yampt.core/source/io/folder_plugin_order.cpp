@@ -10,7 +10,10 @@ bool is_master_path(const std::string & plugin_path)
 	return string_utils::to_lower(plugin_path).ends_with(".esm");
 }
 
-void append_with_real_file(const std::string & plugin_path, const order_input_t & input, std::vector<std::string> & ordered)
+void append_with_real_file(
+    const std::string & plugin_path,
+    const order_input_t & input,
+    std::vector<std::string> & ordered)
 {
 	ordered.push_back(plugin_path);
 

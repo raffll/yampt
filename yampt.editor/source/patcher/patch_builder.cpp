@@ -60,10 +60,9 @@ const std::string * patch_builder_t::find_content(const std::string & rec_type, 
 
 void patch_builder_t::remove_record(const std::string & type, const std::string & id)
 {
-	auto it = std::remove_if(
-	    m_records.begin(),
-	    m_records.end(),
-	    [&](const merge_record_t & record) { return record.rec_type == type && record.record_id == id; });
+	auto it = std::remove_if(m_records.begin(), m_records.end(), [&](const merge_record_t & record) {
+		return record.rec_type == type && record.record_id == id;
+	});
 	m_records.erase(it, m_records.end());
 }
 

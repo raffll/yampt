@@ -1,6 +1,6 @@
 #include "nav_tree_model.hpp"
-#include "../view/record_type_name.hpp"
 #include "../session/merged_patch_name.hpp"
+#include "../view/record_type_name.hpp"
 #include "editable_column_set.hpp"
 #include <io/codepage.hpp>
 #include <scanner/tree_source.hpp>
@@ -79,8 +79,7 @@ nav_tree_model_t::nav_tree_model_t(plugin_scan_t & scan, QObject * parent)
 
 void nav_tree_model_t::install_filter_resolvers()
 {
-	m_filter.set_locked_resolver(
-	    [this](const std::string & rec_type, const std::string & record_id, int plugin_idx)
+	m_filter.set_locked_resolver([this](const std::string & rec_type, const std::string & record_id, int plugin_idx)
 	{
 		const bool is_merged_patch_active =
 		    m_scan.is_active_plugin(plugin_idx) && m_scan.plugin_filename(plugin_idx) == merged_patch::filename;
@@ -89,8 +88,7 @@ void nav_tree_model_t::install_filter_resolvers()
 		    is_merged_patch_active, m_scan.active_locks_for(rec_type, record_id));
 	});
 
-	m_filter.set_excluded_resolver(
-	    [this](const std::string & rec_type, const std::string & record_id)
+	m_filter.set_excluded_resolver([this](const std::string & rec_type, const std::string & record_id)
 	{ return m_record_exclusions.is_record_excluded(rec_type, record_id); });
 }
 
@@ -190,10 +188,10 @@ void nav_tree_model_t::build_tree()
 		{
 			const auto & entry = entries[ei];
 
-			const bool has_version = std::any_of(
-			    entry.versions.begin(),
-			    entry.versions.end(),
-			    [p](const auto & version) { return version.plugin_idx == p; });
+			const bool has_version =
+			    std::any_of(entry.versions.begin(), entry.versions.end(), [p](const auto & version) {
+				return version.plugin_idx == p;
+			});
 
 			if (!has_version)
 				continue;
@@ -800,8 +798,8 @@ QVariant nav_tree_model_t::data_for_record(size_t file_idx, size_t group_idx, in
 
 	const auto & vis = group.records[static_cast<size_t>(row)];
 	const auto & entry = entries[vis.entry_idx];
-	const auto record_color = tree_source_t::record_foreground_class(
-	    { entry, m_tree[file_idx].plugin_idx, m_filter.hide_duplicates() });
+	const auto record_color =
+	    tree_source_t::record_foreground_class({ entry, m_tree[file_idx].plugin_idx, m_filter.hide_duplicates() });
 
 	if (role == Qt::DisplayRole)
 	{

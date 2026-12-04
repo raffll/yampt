@@ -3,10 +3,10 @@
 #include "../decoder/sub_record_iter.hpp"
 #include "../decoder/sub_record_schema.hpp"
 #include "../decoder/view_tree_format.hpp"
-#include "sub_record_merge.hpp"
 #include "../utility/app_logger.hpp"
 #include "../utility/string_utils.hpp"
 #include "record_conflict.hpp"
+#include "sub_record_merge.hpp"
 #include <algorithm>
 #include <cstring>
 #include <filesystem>
@@ -58,12 +58,10 @@ std::vector<std::string> plugin_scan_t::missing_masters(
 
 	for (const auto & declared : declared_masters)
 	{
-		const bool present = std::any_of(
-		    loaded_filenames.begin(),
-		    loaded_filenames.end(),
-		    [&declared](const std::string & loaded) {
-			    return string_utils::case_insensitive_equal(declared, loaded);
-		    });
+		const bool present =
+		    std::any_of(loaded_filenames.begin(), loaded_filenames.end(), [&declared](const std::string & loaded) {
+			return string_utils::case_insensitive_equal(declared, loaded);
+		});
 
 		if (!present)
 			missing.push_back(declared);
@@ -85,9 +83,9 @@ uint64_t plugin_scan_t::resolve_frmr(int plugin_idx, uint32_t raw_frmr) const
 	if (master_array_idx >= masters.size())
 	{
 		app_logger_t::add_log(
-		    "[error] resolve_frmr: plugin_idx=" + std::to_string(plugin_idx) + " raw_frmr=" +
-		    std::to_string(raw_frmr) + " references local master index " + std::to_string(local_master) +
-		    " but the plugin declares only " + std::to_string(masters.size()) + " masters\r\n");
+		    "[error] resolve_frmr: plugin_idx=" + std::to_string(plugin_idx) + " raw_frmr=" + std::to_string(raw_frmr) +
+		    " references local master index " + std::to_string(local_master) + " but the plugin declares only " +
+		    std::to_string(masters.size()) + " masters\r\n");
 		return frmr_unresolved_identity;
 	}
 
@@ -185,8 +183,8 @@ static std::string describe_entry_versions(const conflict_entry_t & entry)
 {
 	std::string description = entry.rec_type + " \"" + entry.record_id + "\"";
 	for (const auto & ver : entry.versions)
-		description += " [plugin_idx=" + std::to_string(ver.plugin_idx) + " record_index=" +
-		               std::to_string(ver.record_index) + "]";
+		description += " [plugin_idx=" + std::to_string(ver.plugin_idx) +
+		               " record_index=" + std::to_string(ver.record_index) + "]";
 
 	return description;
 }
@@ -226,17 +224,17 @@ void plugin_scan_t::process_entry_range(size_t begin_index, size_t end_index, st
 
 		guard_entry_computation(
 		    entry,
-		    [this, &entry] {
-			    std::sort(
-			        entry.versions.begin(),
-			        entry.versions.end(),
-			        [](const record_version_t & lhs, const record_version_t & rhs) {
-				        return lhs.plugin_idx < rhs.plugin_idx;
-			        });
+		    [this, &entry]
+		{
+			std::sort(
+			    entry.versions.begin(),
+			    entry.versions.end(),
+			    [](const record_version_t & lhs, const record_version_t & rhs)
+			{ return lhs.plugin_idx < rhs.plugin_idx; });
 
-			    if (entry.versions.size() >= 2)
-				    compute_conflict(entry);
-		    },
+			if (entry.versions.size() >= 2)
+				compute_conflict(entry);
+		},
 		    error_log);
 	}
 }
@@ -266,8 +264,8 @@ void plugin_scan_t::compute_all_conflicts(const conflict_progress_fn_t & progres
 		{
 			const size_t chunk_end = std::min(chunk_start + chunk, batch_end);
 			auto & slot = worker_errors[worker_slot];
-			workers.emplace_back(
-			    [this, chunk_start, chunk_end, &slot] { process_entry_range(chunk_start, chunk_end, slot); });
+			workers.emplace_back([this, chunk_start, chunk_end, &slot]
+			{ process_entry_range(chunk_start, chunk_end, slot); });
 
 			++worker_slot;
 		}
@@ -721,10 +719,9 @@ void plugin_scan_t::add_active_lock(const merge_lock_t & lock)
 
 void plugin_scan_t::remove_active_lock(const merge_lock_t & lock)
 {
-	auto it = std::remove_if(
-	    m_merge_locks.begin(),
-	    m_merge_locks.end(),
-	    [&](const merge_lock_t & existing) { return existing.same_target(lock); });
+	auto it = std::remove_if(m_merge_locks.begin(), m_merge_locks.end(), [&](const merge_lock_t & existing) {
+		return existing.same_target(lock);
+	});
 	m_merge_locks.erase(it, m_merge_locks.end());
 }
 
@@ -844,9 +841,9 @@ void plugin_scan_t::recompute_single_conflict(const std::string & rec_type, cons
 	}
 
 	std::sort(
-	    entry.versions.begin(),
-	    entry.versions.end(),
-	    [](const record_version_t & lhs, const record_version_t & rhs) { return lhs.plugin_idx < rhs.plugin_idx; });
+	    entry.versions.begin(), entry.versions.end(), [](const record_version_t & lhs, const record_version_t & rhs) {
+		return lhs.plugin_idx < rhs.plugin_idx;
+	});
 
 	entry.conflict_all = conflict_all_t::only_one;
 

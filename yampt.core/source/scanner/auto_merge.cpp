@@ -153,11 +153,10 @@ bool auto_merge_t::should_skip_group(const record_group_t & group) const
 		const auto & first_ver = group.versions.front();
 		const auto first_content = m_scan.read_record_content(first_ver.plugin_idx, first_ver.record_index);
 
-		const bool any_version_differs = std::any_of(
-		    group.versions.begin() + 1,
-		    group.versions.end(),
-		    [&](const version_ref_t & ver)
-		{ return m_scan.read_record_content(ver.plugin_idx, ver.record_index) != first_content; });
+		const bool any_version_differs =
+		    std::any_of(group.versions.begin() + 1, group.versions.end(), [&](const version_ref_t & ver) {
+			return m_scan.read_record_content(ver.plugin_idx, ver.record_index) != first_content;
+		});
 
 		if (!any_version_differs)
 			return true;
