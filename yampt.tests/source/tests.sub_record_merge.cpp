@@ -1651,6 +1651,54 @@ TEST_CASE("sub_record_merge_t::merge, CELL three-way merges DATA field from inte
 	REQUIRE(static_cast<unsigned char>(result_subs[data_idx].data[4]) == 5);
 }
 
+static std::string bthuand_cell(const std::string & optional_subs)
+{
+	return make_record(
+	    "CELL",
+	    make_sub("NAME", make_string("Bthuand")) + make_sub("DATA", make_bytes({ 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 })) +
+	        optional_subs);
+}
+
+static std::string bthuand_ambi()
+{
+	return make_sub("AMBI", make_bytes({ 1, 2, 3, 0, 4, 5, 6, 0, 7, 8, 9, 0, 0, 0, 0x80, 0x3f }));
+}
+
+TEST_CASE("sub_record_merge_t::merge, CELL absent water height and AMBI are carried from earlier plugins", "[u]")
+{
+	const auto morrowind = bthuand_cell(make_sub("INTV", make_bytes({ 5, 0, 0, 0 })) + bthuand_ambi());
+	const auto tribunal = bthuand_cell(
+	    make_sub("WHGT", make_bytes({ 0, 0, 0xa0, 0x40 })) + bthuand_ambi() + make_sub("NAM0", make_uint32(0)));
+	const auto purists = bthuand_cell(make_sub("NAM0", make_uint32(0)));
+
+	merge_input_t input;
+	input.rec_type = "CELL";
+	input.record_id = "Bthuand";
+	input.version_contents = { morrowind, tribunal, purists };
+
+	const auto result = sub_record_merge_t::merge(input);
+
+	REQUIRE_FALSE(result.changed);
+	REQUIRE(result.content == purists);
+}
+
+TEST_CASE("sub_record_merge_t::merge, CELL winner water height of the other kind is not duplicated", "[u]")
+{
+	const auto morrowind = bthuand_cell(make_sub("INTV", make_bytes({ 5, 0, 0, 0 })) + bthuand_ambi());
+	const auto tribunal = bthuand_cell(make_sub("WHGT", make_bytes({ 0, 0, 0xa0, 0x40 })) + bthuand_ambi());
+	const auto winner = bthuand_cell(make_sub("INTV", make_bytes({ 5, 0, 0, 0 })));
+
+	merge_input_t input;
+	input.rec_type = "CELL";
+	input.record_id = "Bthuand";
+	input.version_contents = { morrowind, tribunal, winner };
+
+	const auto result = sub_record_merge_t::merge(input);
+	const auto merged_subs = sub_record_merge_t::parse_sub_records(result.content.substr(16));
+
+	REQUIRE(sub_record_merge_t::find_by_type_and_occurrence(merged_subs, "WHGT", 0) < 0);
+}
+
 TEST_CASE("sub_record_merge_t::patch, single sub-record by index", "[u]")
 {
 	auto merge_content = make_record(

@@ -11,6 +11,11 @@ static constexpr sub_record_rule_t cell_wildcard = { "*", 0, skip_non_existent }
 
 static constexpr sub_record_rule_t cell_sub_rules[] = {
 	{ "NAM0", 0, skip_emit | ignore_conflict },
+	{ "INTV", 0, carry_over, "water" },
+	{ "WHGT", 0, carry_over, "water" },
+	{ "AMBI", 0, carry_over, "AMBI" },
+	{ "RGNN", 0, carry_over, "RGNN" },
+	{ "NAM5", 0, carry_over, "NAM5" },
 	{ "FRMR", 0, merge_boundary },
 };
 
@@ -125,7 +130,7 @@ static constexpr record_behavior_t behavior_table[] = {
 	  .decode_mode = decode_mode_t::cell,
 	  .copy_strategy = copy_strategy_t::header_and_selected_group,
 	  .sub_rules = cell_sub_rules,
-	  .sub_rule_count = 2,
+	  .sub_rule_count = std::size(cell_sub_rules),
 	  .wildcard_rule = &cell_wildcard,
 	  .frmr_group_merge_rule = &cell_frmr_group_merge },
 	{ .record_type = "LEVI",

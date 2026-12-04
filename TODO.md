@@ -3,7 +3,6 @@
 Ordered by priority, highest first. Wrong merge results come before everything else.
 
 ## High: merge results
-- CELL merge treats a missing sub-record inconsistently: OpenMW (Store<ESM::Cell>::load, Cell::loadCell) keeps water height (INTV/WHGT) and AMBI from earlier plugins when a later CELL omits them, and the conflict view already uses skip_non_existent for CELL, but the 3-way merge keeps an absent-in-winner sub-record added by an intermediate plugin (WHGT) and drops one present in base (AMBI, read as a deletion). Example: Bthuand (Morrowind.esm DATA INTV AMBI, Tribunal.esm DATA WHGT AMBI NAM0, Patch for Purists.esm DATA NAM0) gets a merged record DATA WHGT that changes nothing in game; likely also Ald-ruhn, Guild of Mages. Make absent CELL sub-records mean not set (filled from earlier plugins, not a change) so such records drop out of the patch; pin Bthuand as a test first — yEditor
 - Guard patch is hidden (plugin_session_t::guard_patch_enabled = false): make the merge follow .kiro/docs/reference/guard-patch-requirements.md (follow the guard only where it disagrees with the plugins before it; a later plugin equal to the master does not undo the guard; per field, bit and list entry), pin shockball and Com_Chest_11_k01 as tests, add the grey/purple record view coloring, then re-enable the menu, icon, manual and README entries and the user guide (.kiro/docs/reference/guard-patch-guide, move it back to docs/) — yEditor
 
 ## Medium

@@ -4,7 +4,7 @@
 x64/
 .vs/
 packages/
-build/
+/build/
 models/
 # external/ holds local-only third-party content (models, 7za.exe, CTranslate2
 # build output). Ignore everything except the tracked git submodules.

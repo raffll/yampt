@@ -180,3 +180,9 @@ This only affects how the conflict is displayed; it does not change the merge re
 - Predicate: `intermediate_claims_bit` / `intermediate_claims_span` in `sub_record_merge.cpp`.
 - Header FLAGS: `record_header_flags::merge_flags` in `decoder/record_header_flags.cpp`.
 - The 2-version case must be reachable: `auto_merge_t::should_skip_group` must not skip non-leveled 2-version groups, and `sub_record_merge_t::merge_generic` must resolve 2 versions as "winner wins if it differs from Base" rather than returning unchanged.
+
+## CELL: Absent Sub-Records Mean Not Set
+- OpenMW keeps the water height (INTV or WHGT, one value), AMBI, RGNN and NAM5 from earlier plugins when a later CELL omits them (Store<ESM::Cell>::load, Cell::loadCell). DATA is always replaced. NAM0 is not merged.
+- Before the table applies, each version of a CELL gets the sub-records its absent carry-over groups would have in game, copied from the version before it. An absent sub-record is therefore not a deletion and not a change, and a plugin that only omits them contributes nothing.
+- INTV and WHGT are one group: if the winner has either, an intermediate's other kind is not added.
+- The groups are the rows flagged carry_over in the CELL sub-record rules.

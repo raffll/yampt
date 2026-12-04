@@ -14,6 +14,7 @@ enum class sub_rule_flag_t : unsigned
 	merge_boundary = 1 << 6,
 	ignore_conflict = 1 << 7,
 	skip_merge = 1 << 8,
+	carry_over = 1 << 9,
 };
 
 inline constexpr sub_rule_flag_t operator|(sub_rule_flag_t left, sub_rule_flag_t right)
@@ -31,6 +32,7 @@ struct sub_record_rule_t
 	const char * sub_type;
 	size_t expected_size;
 	sub_rule_flag_t flags;
+	const char * carry_group = nullptr;
 };
 
 struct field_pair_rule_t

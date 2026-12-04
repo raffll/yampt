@@ -10,6 +10,7 @@
 #include <map>
 #include <optional>
 #include <set>
+#include <string_view>
 
 static constexpr size_t enam_slot_size = enam_layout::slot_size;
 static constexpr size_t record_header_size = record_layout::header_size;
@@ -598,6 +599,47 @@ static bool is_variable_size_sub_type(const std::string & rec_type, const std::s
 	return false;
 }
 
+static const char * carry_group_of(const record_behavior_t * behavior, const sub_record_entry_t & entry)
+{
+	const auto * rule = find_sub_record_rule(behavior, entry.type, entry.data.size());
+	if (!rule || !has_flag(rule->flags, sub_rule_flag_t::carry_over))
+		return nullptr;
+
+	return rule->carry_group;
+}
+
+static bool has_carry_group(
+    const sub_record_sequence_t & sequence,
+    const record_behavior_t * behavior,
+    const char * group)
+{
+	for (const auto & entry : sequence)
+	{
+		const auto * entry_group = carry_group_of(behavior, entry);
+		if (entry_group && std::string_view(entry_group) == group)
+			return true;
+	}
+
+	return false;
+}
+
+static sub_record_sequence_t fill_carried_sub_records(
+    const sub_record_sequence_t & current,
+    const sub_record_sequence_t & previous,
+    const record_behavior_t * behavior)
+{
+	auto result = current;
+
+	for (const auto & entry : previous)
+	{
+		const auto * group = carry_group_of(behavior, entry);
+		if (group && !has_carry_group(current, behavior, group))
+			result.push_back(entry);
+	}
+
+	return result;
+}
+
 void sub_record_merge_t::apply_intermediate(
     sub_record_sequence_t & output,
     const sub_record_sequence_t & first,
@@ -629,6 +671,10 @@ void sub_record_merge_t::apply_intermediate(
 
 		if (first_idx < 0)
 		{
+			const auto * carry_group = carry_group_of(behavior, intermediate[i]);
+			if (carry_group && has_carry_group(winner, behavior, carry_group))
+				continue;
+
 			const auto winner_idx = find_by_type_and_occurrence(winner, intermediate[i].type, occurrence);
 			if (winner_idx < 0)
 			{
@@ -1459,15 +1505,22 @@ merge_result_t sub_record_merge_t::merge_generic(const merge_input_t & input)
 
 	const auto * behavior = find_record_behavior(input.rec_type);
 
-	const auto first_subs = filter_for_merge(parse_sub_records(first_content), behavior);
-	const auto winner_subs = filter_for_merge(parse_sub_records(winner_content), behavior);
+	std::vector<sub_record_sequence_t> effective_versions;
+	for (const auto & content : versions)
+	{
+		auto subs = filter_for_merge(parse_sub_records(content), behavior);
+		if (!effective_versions.empty())
+			subs = fill_carried_sub_records(subs, effective_versions.back(), behavior);
+
+		effective_versions.push_back(std::move(subs));
+	}
+
+	const auto & first_subs = effective_versions.front();
+	const auto & winner_subs = effective_versions.back();
 	auto output = winner_subs;
 
 	for (size_t version_idx = versions.size() - 2; version_idx >= 1; --version_idx)
-	{
-		const auto inter_subs = filter_for_merge(parse_sub_records(versions[version_idx]), behavior);
-		apply_intermediate(output, first_subs, inter_subs, winner_subs, input.rec_type);
-	}
+		apply_intermediate(output, first_subs, effective_versions[version_idx], winner_subs, input.rec_type);
 
 	const auto variable_size_result = merge_variable_size_phase(input, winner_subs, output);
 	output = variable_size_result.output;
