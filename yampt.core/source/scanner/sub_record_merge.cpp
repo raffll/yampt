@@ -1404,6 +1404,49 @@ variable_size_merge_result_t sub_record_merge_t::merge_variable_size_phase(
 	return phase_result;
 }
 
+static bool size_linked_bit_target(
+    const size_linked_bit_rule_t & rule,
+    size_t size_value,
+    bool & bit_on)
+{
+	if (size_value == rule.bit_set_size)
+	{
+		bit_on = true;
+		return true;
+	}
+	if (size_value == rule.bit_clear_size)
+	{
+		bit_on = false;
+		return true;
+	}
+	return false;
+}
+
+static sub_record_sequence_t apply_size_linked_bit(
+    const sub_record_sequence_t & output,
+    const size_linked_bit_rule_t & rule)
+{
+	const auto size_index = sub_record_merge_t::find_by_type_and_occurrence(output, rule.size_sub_type, 0);
+	const auto flag_index = sub_record_merge_t::find_by_type_and_occurrence(output, rule.flag_sub_type, 0);
+	if (size_index < 0 || flag_index < 0)
+		return output;
+
+	bool bit_on = false;
+	if (!size_linked_bit_target(rule, output[static_cast<size_t>(size_index)].data.size(), bit_on))
+		return output;
+
+	auto result = output;
+	auto & flag_data = result[static_cast<size_t>(flag_index)].data;
+	if (flag_data.size() != sizeof(unsigned))
+		return output;
+
+	unsigned flag_value = 0;
+	std::memcpy(&flag_value, flag_data.data(), sizeof(flag_value));
+	flag_value = bit_on ? (flag_value | rule.bit_mask) : (flag_value & ~rule.bit_mask);
+	std::memcpy(flag_data.data(), &flag_value, sizeof(flag_value));
+	return result;
+}
+
 merge_result_t sub_record_merge_t::merge_generic(const merge_input_t & input)
 {
 	const auto & versions = input.version_contents;
@@ -1428,6 +1471,8 @@ merge_result_t sub_record_merge_t::merge_generic(const merge_input_t & input)
 
 	const auto variable_size_result = merge_variable_size_phase(input, winner_subs, output);
 	output = variable_size_result.output;
+	if (const auto * size_linked_rule = size_linked_bit_rule_for(input.rec_type))
+		output = apply_size_linked_bit(output, *size_linked_rule);
 	const bool variable_size_merged = variable_size_result.merged_size_differing;
 
 	if (is_enam_record_type(input.rec_type))

@@ -7,6 +7,8 @@
 - [FIX] Import Against Source Plugin now fills every entry the EET file translates. Tested on a full EET translation of a large mod: all 1130 translated dialogue responses, all dialogue choices and result script messages, all script messages, every faction rank, and item names whose translation is the same as the original now come through. Previously dialogue responses, dialogue choices and script messages were dropped or never matched, only the first rank of each faction was filled, and many item names were marked ambiguous
 - [FIX] Importing an EET file now also brings in the names of birthsigns, races, lockpicks and probes, birthsign and race descriptions, skill descriptions, and the place names used in dialogue conditions, and files magic effect descriptions where the dictionary keeps them
 
+### yEditor
+- [FIX] The merged patch now keeps an NPC's Autocalc setting in step with its stats. When plugins disagreed on whether an NPC autocalculates its stats, the merged record could end up with full stats and Autocalc on, or autocalculated stats and Autocalc off, so the NPC could play with wrong stats in game. Autocalc is now on exactly when the merged NPC autocalculates its stats
 ## [0.1321] - 2026-11-30
 
 ### yEditor

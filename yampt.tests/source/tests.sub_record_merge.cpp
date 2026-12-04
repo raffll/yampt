@@ -1207,7 +1207,7 @@ TEST_CASE("sub_record_merge_t::merge, NPDT 52-byte intermediate wins over unchan
 	REQUIRE(read_npdt_gold(result.content, npdt_52_gold_offset) == 500);
 }
 
-TEST_CASE("sub_record_merge_t::merge, NPDT 12 winner keeps FLAG autocalc bit cleared by plugin", "[u]")
+TEST_CASE("sub_record_merge_t::merge, NPDT 12 winner sets FLAG autocalc bit", "[u]")
 {
 	std::string npdt_master(52, '\0');
 	npdt_master[npdt_52_gold_offset] = 100;
@@ -1236,10 +1236,10 @@ TEST_CASE("sub_record_merge_t::merge, NPDT 12 winner keeps FLAG autocalc bit cle
 	auto result = sub_record_merge_t::merge(input);
 
 	REQUIRE(npdt_size(result.content) == 12);
-	REQUIRE(read_npc_flag_sub(result.content) == 0);
+	REQUIRE(read_npc_flag_sub(result.content) == npc_flag_autocalc);
 }
 
-TEST_CASE("sub_record_merge_t::merge, NPDT 52 winner keeps FLAG autocalc bit set by plugin", "[u]")
+TEST_CASE("sub_record_merge_t::merge, NPDT 52 winner clears FLAG autocalc bit", "[u]")
 {
 	std::string npdt_master(12, '\0');
 	npdt_master[npdt_12_gold_offset] = 30;
@@ -1267,7 +1267,78 @@ TEST_CASE("sub_record_merge_t::merge, NPDT 52 winner keeps FLAG autocalc bit set
 	auto result = sub_record_merge_t::merge(input);
 
 	REQUIRE(npdt_size(result.content) == 52);
+	REQUIRE(read_npc_flag_sub(result.content) == 0);
+}
+
+TEST_CASE("sub_record_merge_t::merge, NPC Autocalc follows merged 12-byte NPDT", "[u]")
+{
+	std::string npdt_master(12, '\0');
+	npdt_master[npdt_12_gold_offset] = 30;
+
+	std::string npdt_full(52, '\0');
+	npdt_full[npdt_52_gold_offset] = 200;
+
+	std::string npdt_edited(12, '\0');
+	npdt_edited[npdt_12_gold_offset] = 45;
+
+	auto subs_master = make_sub("NAME", make_string("j'dato")) + make_sub("NPDT", npdt_master) +
+	                   make_npc_flag_sub(npc_flag_autocalc);
+	auto subs_full = make_sub("NAME", make_string("j'dato")) + make_sub("NPDT", npdt_full) + make_npc_flag_sub(0);
+	auto subs_edited = make_sub("NAME", make_string("j'dato")) + make_sub("NPDT", npdt_edited) +
+	                   make_npc_flag_sub(npc_flag_autocalc);
+
+	merge_input_t input;
+	input.rec_type = "NPC_";
+	input.record_id = "j'dato";
+	input.version_contents = {
+		make_record("NPC_", subs_master),
+		make_record("NPC_", subs_full),
+		make_record("NPC_", subs_edited),
+	};
+
+	auto result = sub_record_merge_t::merge(input);
+
+	REQUIRE(npdt_size(result.content) == 12);
 	REQUIRE(read_npc_flag_sub(result.content) == npc_flag_autocalc);
+}
+
+TEST_CASE("sub_record_merge_t::merge, NPC Autocalc follows merged 52-byte NPDT", "[u]")
+{
+	std::string npdt_master(52, '\0');
+	npdt_master[npdt_52_gold_offset] = 100;
+
+	std::string npdt_autocalc(12, '\0');
+	npdt_autocalc[npdt_12_gold_offset] = 30;
+
+	std::string npdt_restored(52, '\0');
+	npdt_restored[npdt_52_gold_offset] = 150;
+
+	std::string npdt_winner(52, '\0');
+	npdt_winner[npdt_52_gold_offset] = 180;
+
+	auto subs_master = make_sub("NAME", make_string("sjoring hard-heart")) + make_sub("NPDT", npdt_master) +
+	                   make_npc_flag_sub(0);
+	auto subs_autocalc = make_sub("NAME", make_string("sjoring hard-heart")) + make_sub("NPDT", npdt_autocalc) +
+	                     make_npc_flag_sub(npc_flag_autocalc);
+	auto subs_restored = make_sub("NAME", make_string("sjoring hard-heart")) + make_sub("NPDT", npdt_restored) +
+	                     make_npc_flag_sub(0);
+	auto subs_winner = make_sub("NAME", make_string("sjoring hard-heart")) + make_sub("NPDT", npdt_winner) +
+	                   make_npc_flag_sub(0);
+
+	merge_input_t input;
+	input.rec_type = "NPC_";
+	input.record_id = "sjoring hard-heart";
+	input.version_contents = {
+		make_record("NPC_", subs_master),
+		make_record("NPC_", subs_autocalc),
+		make_record("NPC_", subs_restored),
+		make_record("NPC_", subs_winner),
+	};
+
+	auto result = sub_record_merge_t::merge(input);
+
+	REQUIRE(npdt_size(result.content) == 52);
+	REQUIRE(read_npc_flag_sub(result.content) == 0);
 }
 
 TEST_CASE("sub_record_merge_t::merge, ENAM per-byte merge", "[u]")

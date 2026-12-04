@@ -55,6 +55,8 @@ static constexpr sub_record_rule_t npc_sub_rules[] = {
 	{ "FLAG", 4, element_wise_merge },
 };
 
+static constexpr size_linked_bit_rule_t npc_autocalc_rule = { "NPDT", 12, 52, "FLAG", 0x10 };
+
 static constexpr sub_record_rule_t crea_sub_rules[] = {
 	{ "NPDT", 96, element_wise_merge },
 	{ "AI_W", 14, element_wise_merge },
@@ -163,7 +165,8 @@ static constexpr record_behavior_t behavior_table[] = {
 	  .sub_rules = npc_sub_rules,
 	  .sub_rule_count = 4,
 	  .keyed_list_specs = inventory_and_spell_keyed_list_specs,
-	  .keyed_list_spec_count = 2 },
+	  .keyed_list_spec_count = 2,
+	  .size_linked_bit_rule = &npc_autocalc_rule },
 	{ .record_type = "CREA",
 	  .decode_mode = decode_mode_t::container,
 	  .sub_rules = crea_sub_rules,
@@ -243,6 +246,11 @@ const keyed_list_spec_t * keyed_list_specs_for(const std::string & record_type, 
 const reaction_pair_t * reaction_pair_for(const std::string & record_type)
 {
 	return find_record_behavior(record_type)->reaction_pair;
+}
+
+const size_linked_bit_rule_t * size_linked_bit_rule_for(const std::string & record_type)
+{
+	return find_record_behavior(record_type)->size_linked_bit_rule;
 }
 
 bool is_armor_part_sub_type(const std::string & record_type, const std::string & sub_type)

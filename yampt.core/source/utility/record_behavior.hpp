@@ -62,6 +62,15 @@ struct keyed_list_spec_t
 	size_t minimum_record_size;
 };
 
+struct size_linked_bit_rule_t
+{
+	const char * size_sub_type;
+	size_t bit_set_size;
+	size_t bit_clear_size;
+	const char * flag_sub_type;
+	unsigned bit_mask;
+};
+
 struct reaction_pair_t
 {
 	const char * key_sub_type;
@@ -119,6 +128,7 @@ struct record_behavior_t
 	const keyed_list_spec_t * keyed_list_specs = nullptr;
 	size_t keyed_list_spec_count = 0;
 	const reaction_pair_t * reaction_pair = nullptr;
+	const size_linked_bit_rule_t * size_linked_bit_rule = nullptr;
 	const char * const * armor_part_sub_types = nullptr;
 	size_t armor_part_sub_type_count = 0;
 	const char * record_id_sub_type = "NAME";
@@ -150,6 +160,7 @@ bool is_repeatable_sub_record(const std::string & record_type, const std::string
 bool is_keyed_list_sub_type(const std::string & record_type, const std::string & sub_type);
 const keyed_list_spec_t * keyed_list_specs_for(const std::string & record_type, size_t & spec_count);
 const reaction_pair_t * reaction_pair_for(const std::string & record_type);
+const size_linked_bit_rule_t * size_linked_bit_rule_for(const std::string & record_type);
 bool is_armor_part_sub_type(const std::string & record_type, const std::string & sub_type);
 merge_strategy_t merge_strategy_for(const std::string & record_type);
 bool is_enam_effect_list(const std::string & record_type);
