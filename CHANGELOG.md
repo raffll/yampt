@@ -1,5 +1,12 @@
 # Changelog
 
+## [XXX]
+
+### yTranslator
+- [REMOVE] Export as Reference Pool is gone from the EET file menu. Use Import Against Source Plugin, which now brings in everything the EET file translates and gives a dictionary you can apply
+- [FIX] Import Against Source Plugin now fills every entry the EET file translates. Tested on a full EET translation of a large mod: all 1130 translated dialogue responses, all dialogue choices and result script messages, all script messages, every faction rank, and item names whose translation is the same as the original now come through. Previously dialogue responses, dialogue choices and script messages were dropped or never matched, only the first rank of each faction was filled, and many item names were marked ambiguous
+- [FIX] Importing an EET file now also brings in the names of birthsigns, races, lockpicks and probes, birthsign and race descriptions, skill descriptions, and the place names used in dialogue conditions, and files magic effect descriptions where the dictionary keeps them
+
 ## [0.1321] - 2026-11-30
 
 ### yEditor

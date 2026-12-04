@@ -93,15 +93,14 @@ Każda zamiana jest zapisywana w historii edycji osobno. Aby cofnąć zamianę, 
 
 ### EET Import
 
-Umieść plik EET (utworzony programem ESP-ESM Translator) w folderze roboczym. Pojawi się on na pasku bocznym z pomarańczowym oznaczeniem [EET]. Menu kontekstowe tego pliku oferuje dwa sposoby zamiany go na słownik.
+Umieść plik EET (utworzony programem ESP-ESM Translator) w folderze roboczym. Pojawi się on na pasku bocznym z pomarańczowym oznaczeniem [EET]. Kliknij go prawym przyciskiem i wybierz Import Against Source Plugin, aby zamienić go na słownik.
 
-Import Against Source Plugin wybierz, gdy potrzebujesz słownika, który da się zastosować do pluginu. Sam plik EET zawiera tylko tekst oryginalny i przetłumaczony; nie ma struktury, której yTranslator potrzebuje, aby wstawić tłumaczenie we właściwe miejsce pluginu, dlatego zwykła konwersja odzyskuje tylko część pliku. Ta opcja prosi o wskazanie pluginu, dla którego zrobiono tłumaczenie. yTranslator odczytuje z niego poprawną strukturę każdego rekordu, a potem uzupełnia tłumaczenie każdego wpisu z pliku EET, dopasowując je po tekście oryginału. Wynikiem jest kompletny słownik, w którym obok nazw przedmiotów, zaklęć i innych obiektów są też odpowiedzi dialogowe, wybory w dialogach i nazwy miejsc.
+Plik EET zawiera tylko tekst oryginalny i przetłumaczony; nie ma struktury, której yTranslator potrzebuje, aby wstawić tłumaczenie we właściwe miejsce pluginu. Dlatego Import Against Source Plugin prosi o wskazanie pluginu, dla którego zrobiono tłumaczenie. yTranslator odczytuje z niego poprawną strukturę każdego rekordu, a potem uzupełnia tłumaczenie każdego wpisu z pliku EET: po rekordzie, jeśli plik EET go wskazuje, a w przeciwnym razie po tekście oryginału. Wynikiem jest kompletny słownik, który da się zastosować do pluginu: obok nazw przedmiotów, zaklęć i innych obiektów są w nim odpowiedzi dialogowe, wybory i komunikaty skryptów wyników dialogów, komunikaty skryptów, rangi frakcji, opisy i nazwy miejsc.
 
 Plik EET wskazuje tylko grę, nie plugin, więc yTranslator próbuje sam znaleźć pasujący plugin na podstawie nazwy pliku i zaznacza go na liście pluginów, jeśli go znajdzie. Jeśli nie znajdzie, wybierasz plugin z listy ręcznie. Gdy tekst oryginału tłumaczenia występuje w pluginie w kilku miejscach i nie ma jednego właściwego wyboru, wpis dostaje status Ambiguous zamiast zgadywania, żebyś mógł rozstrzygnąć go sam. Anulowanie wyboru pluginu przerywa import i niczego nie zmienia.
 
-Export as Reference Pool wykonuje starszą, zwykłą konwersję. Tworzy słownik przydatny do wyszukiwania tłumaczeń, ale niedający się zastosować do pluginu, bo brakuje mu struktury z pluginu. Użyj tej opcji tylko wtedy, gdy potrzebujesz samych par tekstów, a nie słownika do zastosowania.
 
-W obu przypadkach wygenerowany słownik jest zapisywany obok oryginalnego pliku EET i od razu pojawia się na pasku bocznym. Import działa w jedną stronę — samego pliku EET nie można edytować w yTranslatorze.
+Wygenerowany słownik jest zapisywany obok oryginalnego pliku EET i od razu pojawia się na pasku bocznym. Import działa w jedną stronę — samego pliku EET nie można edytować w yTranslatorze.
 
 ## Edycja
 

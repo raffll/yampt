@@ -28,7 +28,6 @@ signals:
 	void apply_tags_requested(const std::string & path);
 	void remove_tags_requested(const std::string & path);
 	void import_eet_requested(const std::string & path);
-	void export_eet_requested(const std::string & path);
 	void unload_requested(const std::string & path);
 	void delete_requested(const std::string & path);
 	void delete_folder_requested(const std::string & folder_path);

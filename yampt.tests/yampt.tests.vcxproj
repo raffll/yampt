@@ -233,6 +233,7 @@
     <ClCompile Include="source\tests.script_parser_unquoted.cpp" />
     <ClCompile Include="source\tests.eet_converter.cpp" />
     <ClCompile Include="source\tests.eet_import.cpp" />
+    <ClCompile Include="source\tests.eet_real_import.cpp" />
     <ClCompile Include="source\tests.field_edit_controller.cpp" />
     <ClCompile Include="source\tests.info_place_values.cpp" />
     <ClCompile Include="source\tests.glossary_hyperlinks.cpp" />

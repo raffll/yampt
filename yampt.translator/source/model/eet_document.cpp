@@ -1,5 +1,4 @@
 #include "model/eet_document.hpp"
-#include <io/dict_writer.hpp>
 #include <io/eet_converter.hpp>
 #include <io/eet_reader.hpp>
 #include <utility/string_utils.hpp>
@@ -14,7 +13,6 @@ eet_document_t::eet_document_t(const std::string & path, codepage_t codepage)
 	eet_converter_t converter(reader.entries(), codepage);
 	m_dict = converter.get_dict();
 	m_converted_count = converter.converted_count();
-	m_skipped_count = converter.skipped_count();
 }
 
 document_kind_t eet_document_t::kind() const
@@ -90,22 +88,3 @@ std::set<status_t> eet_document_t::supported_statuses() const
 
 void eet_document_t::set_dirty(bool)
 {}
-
-bool eet_document_t::export_as_dict(const std::string & output_path) const
-{
-	if (m_dict.empty())
-		return false;
-
-	dict_writer_t::write(m_dict, output_path);
-	return true;
-}
-
-size_t eet_document_t::converted_count() const
-{
-	return m_converted_count;
-}
-
-size_t eet_document_t::skipped_count() const
-{
-	return m_skipped_count;
-}

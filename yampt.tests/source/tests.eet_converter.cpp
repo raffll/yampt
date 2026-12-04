@@ -139,12 +139,18 @@ TEST_CASE("eet_converter_t::map_type, exhaustive type mapping", "[u]")
 		{ "NPC_", "CNDT", rec_type_t::fnam }, { "BOOK", "TEXT", rec_type_t::text },
 		{ "SCPT", "MSGB", rec_type_t::sctx }, { "SCPT", "CELL", rec_type_t::sctx },
 		{ "SCPT", "SAY_", rec_type_t::sctx }, { "SCPT", "DIAL", rec_type_t::sctx },
-		{ "MGEF", "DESC", rec_type_t::desc }, { "CLAS", "DESC", rec_type_t::desc },
+		{ "MGEF", "DESC", rec_type_t::indx }, { "CLAS", "DESC", rec_type_t::desc },
+{ "SKIL", "DESC", rec_type_t::indx }, { "BSGN", "DESC", rec_type_t::desc },
+{ "RACE", "DESC", rec_type_t::desc }, { "BSGN", "FNAM", rec_type_t::fnam },
+{ "LOCK", "FNAM", rec_type_t::fnam }, { "PROB", "FNAM", rec_type_t::fnam },
+{ "RACE", "FNAM", rec_type_t::fnam }, { "INFO", "NAME", rec_type_t::info },
+{ "INFO", "BNAM", rec_type_t::bnam }, { "INFO", "ANAM", rec_type_t::cell },
+{ "INFO", "SCVR", rec_type_t::cell },
 		{ "FACT", "RNAM", rec_type_t::rnam }, { "GMST", "STRV", rec_type_t::gmst },
 		{ "DIAL", "NAME", rec_type_t::dial },
 	};
 
-	REQUIRE(known_mappings.size() == 36);
+	REQUIRE(known_mappings.size() == 47);
 
 	for (const auto & mapping : known_mappings)
 	{
@@ -198,7 +204,7 @@ TEST_CASE("eet_converter_t::map_type, unknown combinations", "[u]")
 
 	const std::vector<unknown_combo_t> unknown_combos = {
 		{ "NPC_", "NAME" }, { "SCPT", "FNAM" }, { "SCPT", "SCTX" },
-		{ "BOOK", "DESC" }, { "INFO", "NAME" }, { "LEVI", "FNAM" }, { "GLOB", "FNAM" },
+		{ "BOOK", "DESC" }, { "INFO", "INAM" }, { "LEVI", "FNAM" }, { "GLOB", "FNAM" },
 	};
 
 	for (const auto & combo : unknown_combos)
@@ -221,7 +227,7 @@ TEST_CASE("eet_converter_t::map_type, unknown combinations", "[u]")
 	}
 }
 
-TEST_CASE("eet_converter_t::map_type, WEAP FNAM maps to fnam with bare key", "[u]")
+TEST_CASE("eet_converter_t::map_type, WEAP FNAM maps to fnam with type^id key", "[u]")
 {
 	eet_reader_t::eet_entry_t entry;
 	entry.rec_type = "WEAP";
@@ -242,7 +248,7 @@ TEST_CASE("eet_converter_t::map_type, WEAP FNAM maps to fnam with bare key", "[u
 	const auto it_chapter = dict.find(rec_type_t::fnam);
 	REQUIRE(it_chapter != dict.end());
 
-	const auto * record = it_chapter->second.find("steel dagger");
+	const auto * record = it_chapter->second.find("WEAP^steel dagger");
 	REQUIRE(record != nullptr);
 	REQUIRE(record->old_text == "Steel Dagger");
 	REQUIRE(record->new_text == "Stahldolch");
@@ -314,11 +320,11 @@ TEST_CASE("eet_converter_t::map_status, 0x63 translated and 0xFF untranslated", 
 	const auto it_chapter = dict.find(rec_type_t::fnam);
 	REQUIRE(it_chapter != dict.end());
 
-	const auto * translated_record = it_chapter->second.find("steel dagger");
+	const auto * translated_record = it_chapter->second.find("WEAP^steel dagger");
 	REQUIRE(translated_record != nullptr);
 	REQUIRE(translated_record->status == status_t::translated);
 
-	const auto * untranslated_record = it_chapter->second.find("iron spear");
+	const auto * untranslated_record = it_chapter->second.find("WEAP^iron spear");
 	REQUIRE(untranslated_record != nullptr);
 	REQUIRE(untranslated_record->status == status_t::untranslated);
 }
@@ -337,7 +343,7 @@ TEST_CASE("eet_converter_t::map_status, unknown byte warns and maps to untransla
 	eet_converter_t converter({ unknown_entry }, codepage_t::windows_1252);
 
 	const auto & chapter = converter.get_dict().at(rec_type_t::fnam);
-	const auto * record = chapter.find("glass dagger");
+	const auto * record = chapter.find("WEAP^glass dagger");
 	REQUIRE(record != nullptr);
 	REQUIRE(record->status == status_t::untranslated);
 
@@ -359,4 +365,127 @@ TEST_CASE("eet_converter_t::map_status, known bytes do not warn", "[u]")
 	eet_converter_t converter({ known_entry }, codepage_t::windows_1252);
 
 	REQUIRE(app_logger_t::get_log().find("[warning]") == std::string::npos);
+}
+
+namespace {
+
+const record_entry_t * convert_one(
+    eet_converter_t & converter,
+    rec_type_t chapter,
+    const std::string & key)
+{
+const auto & dict = converter.get_dict();
+const auto it_chapter = dict.find(chapter);
+if (it_chapter == dict.end())
+return nullptr;
+
+return it_chapter->second.find(key);
+}
+
+eet_reader_t::eet_entry_t make_eet_entry(
+    const std::string & rec_type,
+    const std::string & sub_type,
+    const std::string & context,
+    const std::string & key,
+    const std::string & orig,
+    const std::string & trans)
+{
+eet_reader_t::eet_entry_t entry;
+entry.rec_type = rec_type;
+entry.sub_type = sub_type;
+entry.context = context;
+entry.key_text = key;
+entry.orig = orig;
+entry.trans = trans;
+entry.status_byte = 0x63;
+return entry;
+}
+
+} // namespace
+
+TEST_CASE("eet_converter_t::import, INFO responses key topic^info id in info", "[u]")
+{
+const std::vector<eet_reader_t::eet_entry_t> entries = {
+make_eet_entry("INFO", "NAME", "111", "MS_Nuccius", "I bought a cursed ring.", "Kupilem przeklety pierscien."),
+make_eet_entry("INFO", "NAME", "222", "MS_Nuccius", "He wants it back.", "Chce go z powrotem."),
+};
+eet_converter_t converter(entries, codepage_t::windows_1252);
+
+REQUIRE(converter.converted_count() == 2);
+const auto * first = convert_one(converter, rec_type_t::info, "MS_Nuccius^111");
+const auto * second = convert_one(converter, rec_type_t::info, "MS_Nuccius^222");
+REQUIRE(first != nullptr);
+REQUIRE(second != nullptr);
+CHECK(first->new_text == "Kupilem przeklety pierscien.");
+CHECK(second->new_text == "Chce go z powrotem.");
+}
+
+TEST_CASE("eet_converter_t::import, INFO result messages key topic^info id^message in bnam", "[u]")
+{
+const std::vector<eet_reader_t::eet_entry_t> entries = {
+make_eet_entry("INFO", "BNAM", "333", "Savior's Hide", "Sell the item.", "Sprzedaj przedmiot."),
+make_eet_entry("INFO", "BNAM", "333", "Savior's Hide", "Keep the item.", "Zatrzymaj przedmiot."),
+};
+eet_converter_t converter(entries, codepage_t::windows_1252);
+
+REQUIRE(converter.converted_count() == 2);
+REQUIRE(convert_one(converter, rec_type_t::bnam, "Savior's Hide^333^Sell the item.") != nullptr);
+REQUIRE(convert_one(converter, rec_type_t::bnam, "Savior's Hide^333^Keep the item.") != nullptr);
+}
+
+TEST_CASE("eet_converter_t::import, INFO place conditions key the place name in cell", "[u]")
+{
+const std::vector<eet_reader_t::eet_entry_t> entries = {
+make_eet_entry("INFO", "ANAM", "444", "some topic", "Raven Rock", "Kruczy Kamien"),
+make_eet_entry("INFO", "SCVR", "555", "specific place", "Ebonheart, Grand Council Chambers", "Ebonheart, Sala Rady"),
+};
+eet_converter_t converter(entries, codepage_t::windows_1252);
+
+REQUIRE(converter.converted_count() == 2);
+REQUIRE(convert_one(converter, rec_type_t::cell, "Raven Rock") != nullptr);
+REQUIRE(convert_one(converter, rec_type_t::cell, "Ebonheart, Grand Council Chambers") != nullptr);
+}
+
+TEST_CASE("eet_converter_t::import, MGEF and SKIL descriptions key type^padded index in indx", "[u]")
+{
+const std::vector<eet_reader_t::eet_entry_t> entries = {
+make_eet_entry("MGEF", "DESC", "", "0", "Water Breathing text", "Oddychanie pod woda"),
+make_eet_entry("MGEF", "DESC", "", "117", "Fortify Attack text", "Wzmocnienie ataku"),
+make_eet_entry("SKIL", "DESC", "", "8", "Athletics text", "Atletyka"),
+};
+eet_converter_t converter(entries, codepage_t::windows_1252);
+
+REQUIRE(converter.converted_count() == 3);
+REQUIRE(convert_one(converter, rec_type_t::indx, "MGEF^000") != nullptr);
+REQUIRE(convert_one(converter, rec_type_t::indx, "MGEF^117") != nullptr);
+REQUIRE(convert_one(converter, rec_type_t::indx, "SKIL^008") != nullptr);
+}
+
+TEST_CASE("eet_converter_t::import, FNAM and DESC key type^id like the dictionary", "[u]")
+{
+const std::vector<eet_reader_t::eet_entry_t> entries = {
+make_eet_entry("CREA", "FNAM", "", "guar", "Guar", "Guar"),
+make_eet_entry("CLAS", "DESC", "", "Barbarian", "Barbarians are proud.", "Barbarzyncy sa dumni."),
+};
+eet_converter_t converter(entries, codepage_t::windows_1252);
+
+REQUIRE(convert_one(converter, rec_type_t::fnam, "CREA^guar") != nullptr);
+REQUIRE(convert_one(converter, rec_type_t::desc, "CLAS^Barbarian") != nullptr);
+}
+
+TEST_CASE("eet_converter_t::import, faction ranks key faction^rank index in file order", "[u]")
+{
+const std::vector<eet_reader_t::eet_entry_t> entries = {
+make_eet_entry("FACT", "RNAM", "", "Thieves Guild", "Toad", "Ropucha"),
+make_eet_entry("FACT", "RNAM", "", "Thieves Guild", "Wet Ear", "Uszaty"),
+make_eet_entry("FACT", "RNAM", "", "Mages Guild", "Associate", "Stowarzyszony"),
+make_eet_entry("FACT", "RNAM", "", "Thieves Guild", "Footpad", "Podnozek"),
+};
+eet_converter_t converter(entries, codepage_t::windows_1252);
+
+REQUIRE(converter.converted_count() == 4);
+CHECK(convert_one(converter, rec_type_t::rnam, "Thieves Guild^0")->new_text == "Ropucha");
+CHECK(convert_one(converter, rec_type_t::rnam, "Thieves Guild^1")->new_text == "Uszaty");
+CHECK(convert_one(converter, rec_type_t::rnam, "Thieves Guild^2")->new_text == "Podnozek");
+CHECK(convert_one(converter, rec_type_t::rnam, "Mages Guild^0")->new_text == "Stowarzyszony");
 }

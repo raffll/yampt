@@ -30,13 +30,9 @@ public:
 	std::set<status_t> supported_statuses() const override;
 	void set_dirty(bool dirty) override;
 
-	bool export_as_dict(const std::string & output_path) const;
-	size_t converted_count() const;
-	size_t skipped_count() const;
 
 private:
 	std::string m_path;
 	dict_t m_dict;
 	size_t m_converted_count = 0;
-	size_t m_skipped_count = 0;
 };

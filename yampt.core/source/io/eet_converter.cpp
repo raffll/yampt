@@ -2,10 +2,12 @@
 #include "../utility/app_logger.hpp"
 #include "codepage.hpp"
 #include <cstdio>
+#include <map>
 
 eet_converter_t::eet_converter_t(const std::vector<eet_reader_t::eet_entry_t> & entries, codepage_t codepage)
 {
 	m_dict = domain_types::initialize_dict();
+	std::map<std::string, size_t> rank_counts;
 
 	for (const auto & entry : entries)
 	{
@@ -17,7 +19,12 @@ eet_converter_t::eet_converter_t(const std::vector<eet_reader_t::eet_entry_t> & 
 		}
 
 		const auto status = map_status(entry);
-		const auto & key_text = build_key_text(entry, yampt_type);
+		auto key_text = build_key_text(entry, yampt_type);
+
+		// EET lists a faction's rank names under the faction id, in rank order; the dictionary keys each rank
+		// as faction^rank index.
+		if (yampt_type == rec_type_t::rnam)
+			key_text += "^" + std::to_string(rank_counts[entry.key_text]++);
 
 		record_entry_t record;
 		record.key_text = encode_from_utf8(key_text, codepage);
@@ -42,7 +49,8 @@ rec_type_t eet_converter_t::map_type(const std::string & rec_type, const std::st
 		    rec_type == "CONT" || rec_type == "MISC" || rec_type == "CLOT" || rec_type == "CREA" ||
 		    rec_type == "ALCH" || rec_type == "DOOR" || rec_type == "ACTI" || rec_type == "LIGH" ||
 		    rec_type == "INGR" || rec_type == "CLAS" || rec_type == "FACT" || rec_type == "APPA" ||
-		    rec_type == "REPA" || rec_type == "WEAP")
+		    rec_type == "REPA" || rec_type == "WEAP" || rec_type == "BSGN" || rec_type == "LOCK" ||
+		    rec_type == "PROB" || rec_type == "RACE")
 		{
 			return rec_type_t::fnam;
 		}
@@ -86,8 +94,23 @@ rec_type_t eet_converter_t::map_type(const std::string & rec_type, const std::st
 
 	if (sub_type == "DESC")
 	{
-		if (rec_type == "MGEF" || rec_type == "CLAS")
+		if (rec_type == "CLAS" || rec_type == "BSGN" || rec_type == "RACE")
 			return rec_type_t::desc;
+
+		if (rec_type == "MGEF" || rec_type == "SKIL")
+			return rec_type_t::indx;
+	}
+
+	if (rec_type == "INFO")
+	{
+		if (sub_type == "NAME")
+			return rec_type_t::info;
+
+		if (sub_type == "BNAM")
+			return rec_type_t::bnam;
+
+		if (sub_type == "ANAM" || sub_type == "SCVR")
+			return rec_type_t::cell;
 	}
 
 	if (sub_type == "RNAM" && rec_type == "FACT")
@@ -120,8 +143,30 @@ std::string eet_converter_t::build_key_text(const eet_reader_t::eet_entry_t & en
 	if (yampt_type == rec_type_t::sctx)
 		return entry.key_text + "^" + entry.orig;
 
-	if (yampt_type == rec_type_t::cell || yampt_type == rec_type_t::dial || yampt_type == rec_type_t::bnam)
+	if (yampt_type == rec_type_t::cell || yampt_type == rec_type_t::dial)
 		return entry.orig;
+
+	// Item names and class, birthsign and race descriptions: the dictionary keys them type^id.
+	if ((yampt_type == rec_type_t::fnam && entry.sub_type == "FNAM") || yampt_type == rec_type_t::desc)
+		return entry.rec_type + "^" + entry.key_text;
+
+	// EET keys a dialogue entry by its topic, with the INFO id in context.
+	if (yampt_type == rec_type_t::info)
+		return entry.key_text + "^" + entry.context;
+
+	if (yampt_type == rec_type_t::bnam)
+		return entry.key_text + "^" + entry.context + "^" + entry.orig;
+
+	// EET keys MGEF/SKIL descriptions by the bare index; the dictionary uses type^index padded to 3 digits.
+	if (yampt_type == rec_type_t::indx)
+	{
+		constexpr size_t index_width = 3;
+		auto index = entry.key_text;
+		if (index.size() < index_width)
+			index.insert(0, index_width - index.size(), '0');
+
+		return entry.rec_type + "^" + index;
+	}
 
 	return entry.key_text;
 }
