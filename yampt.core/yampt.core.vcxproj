@@ -319,6 +319,7 @@
     <ClInclude Include="source\utility\dict_kind.hpp" />
     <ClInclude Include="source\utility\keyword_trie.hpp" />
     <ClInclude Include="source\utility\record_behavior.hpp" />
+    <ClInclude Include="source\utility\openmw_file_types.hpp" />
     <ClInclude Include="source\utility\record_types.hpp" />
     <ClInclude Include="source\utility\status_types.hpp" />
     <ClInclude Include="source\utility\string_utils.hpp" />

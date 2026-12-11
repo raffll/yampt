@@ -231,8 +231,13 @@ TEST_CASE("profile_reader_t::resolve_mo2_plugin, returns empty when not found", 
 TEST_CASE("profile_reader_t::is_openmw_stub_name, recognises double-extension stubs", "[u]")
 {
 	REQUIRE(profile_reader_t::is_openmw_stub_name("SomeMod.omwaddon.esp"));
-	REQUIRE(profile_reader_t::is_openmw_stub_name("SomeMod.OMWSCRIPT.ESP"));
-	REQUIRE(profile_reader_t::is_openmw_stub_name("a.omwscript.esp"));
+	REQUIRE(profile_reader_t::is_openmw_stub_name("a.omwgame.esp"));
+	REQUIRE(profile_reader_t::is_openmw_stub_name("a.omwscripts.esp"));
+	REQUIRE(profile_reader_t::is_openmw_stub_name("SomeMod.OMWSCRIPTS.ESP"));
+	REQUIRE(profile_reader_t::is_openmw_stub_name("SomeMod.OmwGame.Esp"));
+	REQUIRE_FALSE(profile_reader_t::is_openmw_stub_name("a.omwaddons.esp"));
+	REQUIRE_FALSE(profile_reader_t::is_openmw_stub_name("a.omwscripts"));
+	REQUIRE_FALSE(profile_reader_t::is_openmw_stub_name("a.omwgame"));
 
 	REQUIRE_FALSE(profile_reader_t::is_openmw_stub_name("SomeMod.esp"));
 	REQUIRE_FALSE(profile_reader_t::is_openmw_stub_name("SomeMod.omwaddon"));
@@ -243,7 +248,10 @@ TEST_CASE("profile_reader_t::is_openmw_stub_name, recognises double-extension st
 TEST_CASE("profile_reader_t::real_openmw_name_from_stub, strips trailing esp", "[u]")
 {
 	REQUIRE(profile_reader_t::real_openmw_name_from_stub("SomeMod.omwaddon.esp") == "SomeMod.omwaddon");
-	REQUIRE(profile_reader_t::real_openmw_name_from_stub("X.omwscript.esp") == "X.omwscript");
+	REQUIRE(profile_reader_t::real_openmw_name_from_stub("X.omwscripts.esp") == "X.omwscripts");
+	REQUIRE(profile_reader_t::real_openmw_name_from_stub("X.omwgame.esp") == "X.omwgame");
+	REQUIRE(profile_reader_t::real_openmw_name_from_stub("X.OmwScripts.ESP") == "X.OmwScripts");
+	REQUIRE(profile_reader_t::real_openmw_name_from_stub("X.omwaddons.esp").empty());
 
 	REQUIRE(profile_reader_t::real_openmw_name_from_stub("SomeMod.esp").empty());
 	REQUIRE(profile_reader_t::real_openmw_name_from_stub("SomeMod.omwaddon").empty());

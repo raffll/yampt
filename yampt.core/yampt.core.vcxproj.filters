@@ -82,6 +82,7 @@
     <ClInclude Include="source\utility\plugin_icon_tiers.hpp" />
     <ClInclude Include="source\scanner\tree_source.hpp" />
     <ClInclude Include="source\utility\case_fold.hpp" />
+    <ClInclude Include="source\utility\openmw_file_types.hpp" />
     <ClInclude Include="source\utility\record_types.hpp" />
     <ClInclude Include="source\utility\status_types.hpp" />
     <ClInclude Include="source\utility\char_diff.hpp" />

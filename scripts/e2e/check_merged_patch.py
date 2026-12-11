@@ -31,7 +31,7 @@ from esp_inspect import decode_text, iter_records, read_header  # noqa: E402
 
 leveled_item_sub = {"LEVI": "INAM", "LEVC": "CNAM"}
 base_masters = ("morrowind.esm", "tribunal.esm", "bloodmoon.esm")
-openmw_stub_suffixes = (".omwaddon.esp", ".omwscript.esp")
+openmw_stub_suffixes = (".omwgame.esp", ".omwaddon.esp", ".omwscripts.esp")
 example_limit = 10
 
 

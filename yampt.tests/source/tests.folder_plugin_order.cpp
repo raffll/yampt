@@ -33,11 +33,11 @@ TEST_CASE("folder_plugin_order::order_folder_plugins, openmw stub is followed by
 
 TEST_CASE("folder_plugin_order::order_folder_plugins, omwscripts stub resolves the same way", "[u]")
 {
-	const std::vector<std::string> paths = { "D/Lua.omwscript.esp" };
+	const std::vector<std::string> paths = { "D/Lua.omwscripts.esp" };
 
-	const auto ordered = folder_plugin_order::order_folder_plugins({ paths, make_exists({ "D/Lua.omwscript" }) });
+	const auto ordered = folder_plugin_order::order_folder_plugins({ paths, make_exists({ "D/Lua.omwscripts" }) });
 
-	REQUIRE(ordered == std::vector<std::string> { "D/Lua.omwscript.esp", "D/Lua.omwscript" });
+	REQUIRE(ordered == std::vector<std::string> { "D/Lua.omwscripts.esp", "D/Lua.omwscripts" });
 }
 
 TEST_CASE("folder_plugin_order::order_folder_plugins, stub without its real file loads alone", "[u]")

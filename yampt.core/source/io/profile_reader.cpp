@@ -1,4 +1,5 @@
 #include "profile_reader.hpp"
+#include "../utility/openmw_file_types.hpp"
 #include "../utility/string_utils.hpp"
 #include <algorithm>
 #include <sstream>
@@ -156,18 +157,15 @@ std::string profile_reader_t::resolve_mo2_plugin(
 
 bool profile_reader_t::is_openmw_stub_name(const std::string & plugin_name)
 {
-	static const std::string omwaddon_suffix = ".omwaddon.esp";
-	static const std::string omwscript_suffix = ".omwscript.esp";
-
 	const auto lowered = string_utils::to_lower(plugin_name);
-
-	const auto ends_with = [&lowered](const std::string & suffix)
-	{
-		return lowered.size() >= suffix.size() &&
-		       lowered.compare(lowered.size() - suffix.size(), suffix.size(), suffix) == 0;
-	};
-
-	return ends_with(omwaddon_suffix) || ends_with(omwscript_suffix);
+	return std::any_of(
+	    openmw_file_types::stub_suffixes.begin(),
+	    openmw_file_types::stub_suffixes.end(),
+	    [&lowered](std::string_view suffix)
+	    {
+		    return lowered.size() >= suffix.size() &&
+		           std::string_view(lowered).substr(lowered.size() - suffix.size()) == suffix;
+	    });
 }
 
 std::string profile_reader_t::real_openmw_name_from_stub(const std::string & stub_name)
