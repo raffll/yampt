@@ -1,5 +1,6 @@
 #pragma once
 
+#include <scanner/merge_exclusions.hpp>
 #include <set>
 #include <string>
 #include <vector>
@@ -19,8 +20,16 @@ struct master_selection_input_t
 	int active_index = -1;
 };
 
+struct merge_master_input_t
+{
+	const std::vector<std::vector<int>> & entry_plugin_indices;
+	const std::vector<std::string> & plugin_filenames;
+	const merge_exclusions_t & exclusions;
+	int active_index = -1;
+};
 save_path_t decide_save_path(const std::string & filename, const std::set<std::string> & created_plugins);
 
 std::vector<int> select_copy_source_indices(const master_selection_input_t & input);
+std::vector<int> select_merge_master_indices(const merge_master_input_t & input);
 
 } // namespace save_routing

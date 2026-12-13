@@ -1,6 +1,7 @@
 #include "save_routing.hpp"
 #include "../session/merged_patch_name.hpp"
 #include <utility/string_utils.hpp>
+#include <algorithm>
 
 namespace save_routing {
 
@@ -44,4 +45,30 @@ std::vector<int> select_copy_source_indices(const master_selection_input_t & inp
 	return selected;
 }
 
+std::vector<int> select_merge_master_indices(const merge_master_input_t & input)
+{
+	std::set<int> selected;
+
+	for (const auto & plugin_indices : input.entry_plugin_indices)
+	{
+		const bool in_merge =
+		    std::find(plugin_indices.begin(), plugin_indices.end(), input.active_index) != plugin_indices.end();
+
+		if (!in_merge)
+			continue;
+
+		for (const int plugin_index : plugin_indices)
+		{
+			if (plugin_index == input.active_index)
+				continue;
+
+			if (input.exclusions.is_file_excluded(input.plugin_filenames[plugin_index]))
+				continue;
+
+			selected.insert(plugin_index);
+		}
+	}
+
+	return { selected.begin(), selected.end() };
+}
 } // namespace save_routing

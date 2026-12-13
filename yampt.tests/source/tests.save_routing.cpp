@@ -63,3 +63,39 @@ TEST_CASE("save_routing::select_copy_source_indices, empty sources yields nothin
 
 	REQUIRE(save_routing::select_copy_source_indices({ plugins, sources, 1 }).empty());
 }
+TEST_CASE("save_routing::select_merge_master_indices, excluded file is not a master", "[u]")
+{
+const std::vector<std::string> plugins = { "Morrowind.esm", "Grass.esp", "Merged Patch.esp" };
+const std::vector<std::vector<int>> entries = { { 0, 2 }, { 1, 2 } };
+merge_exclusions_t exclusions;
+exclusions.set_rules({ { exclude_kind_t::file, "grass.esp" } });
+const auto result = save_routing::select_merge_master_indices({ entries, plugins, exclusions, 2 });
+REQUIRE(result == std::vector<int> { 0 });
+}
+
+TEST_CASE("save_routing::select_merge_master_indices, plugin that is not excluded is a master", "[u]")
+{
+const std::vector<std::string> plugins = { "Morrowind.esm", "Grass.esp", "Merged Patch.esp" };
+const std::vector<std::vector<int>> entries = { { 0, 2 }, { 1, 2 } };
+const merge_exclusions_t exclusions;
+const auto result = save_routing::select_merge_master_indices({ entries, plugins, exclusions, 2 });
+REQUIRE(result == std::vector<int> { 0, 1 });
+}
+
+TEST_CASE("save_routing::select_merge_master_indices, entries without the active plugin add no masters", "[u]")
+{
+const std::vector<std::string> plugins = { "Morrowind.esm", "Other.esp", "Merged Patch.esp" };
+const std::vector<std::vector<int>> entries = { { 0, 1 }, { 1, 2 } };
+const merge_exclusions_t exclusions;
+const auto result = save_routing::select_merge_master_indices({ entries, plugins, exclusions, 2 });
+REQUIRE(result == std::vector<int> { 1 });
+}
+
+TEST_CASE("save_routing::select_merge_master_indices, result is ascending unique and without the active plugin", "[u]")
+{
+const std::vector<std::string> plugins = { "A.esm", "B.esp", "C.esp", "Merged Patch.esp" };
+const std::vector<std::vector<int>> entries = { { 2, 3, 0 }, { 0, 3, 2 }, { 3, 1 } };
+const merge_exclusions_t exclusions;
+const auto result = save_routing::select_merge_master_indices({ entries, plugins, exclusions, 3 });
+REQUIRE(result == std::vector<int> { 0, 1, 2 });
+}

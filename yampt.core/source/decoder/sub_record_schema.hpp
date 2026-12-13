@@ -103,6 +103,10 @@ namespace object_index_layout {
 constexpr size_t index_size = 4;
 } // namespace object_index_layout
 
+namespace armor_part_layout {
+constexpr size_t index_size = 1;
+} // namespace armor_part_layout
+
 namespace leveled_layout {
 constexpr size_t level_size = 2;
 } // namespace leveled_layout

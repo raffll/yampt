@@ -2,6 +2,14 @@
 
 Project additions to the global workflow rules.
 
+## One Bug or Feature at a Time
+
+Work on one bug or one feature per task, workflow and explanation. Finish it (fix, test, docs, report) before starting the next.
+
+- When a report contains several bugs, split them and handle each separately, with its own test, changelog entry and summary.
+- Never mix two fixes in one explanation. Name which one you are talking about.
+- Say so when a second issue turns up during the work, and queue it. Do not fix it in the same change unless the user asks.
+
 ## Reference Sources
 
 Source code of other Morrowind modding tools is available at `c:\OMEN\Morrowind\sources\`:

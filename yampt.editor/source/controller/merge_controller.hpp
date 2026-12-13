@@ -132,8 +132,7 @@ private:
 	std::string merged_patch_locks_path() const;
 	void save_merged_patch_locks() const;
 	void load_merged_patch_locks();
-	std::set<int> collect_contributing_plugins() const;
-	std::vector<patch_builder_t::master_entry_t> build_master_list(const std::set<int> & contributing) const;
+	std::vector<patch_builder_t::master_entry_t> build_master_list() const;
 
 	plugin_session_t & m_session;
 	record_view_t & m_record_view;

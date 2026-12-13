@@ -2203,9 +2203,9 @@ TEST_CASE("sub_record_merge_t::merge, highest-priority intermediate field change
 	REQUIRE(read_aodt_field(result.content, 20) == 50);
 }
 
-static std::string make_indx(uint32_t armor_index)
+static std::string make_indx(uint8_t armor_index)
 {
-	return make_sub("INDX", make_uint32(armor_index));
+	return make_sub("INDX", std::string(1, static_cast<char>(armor_index)));
 }
 
 static bool has_contiguous_part(
@@ -2217,11 +2217,10 @@ static bool has_contiguous_part(
 	const auto subs = sub_record_merge_t::parse_sub_records(content);
 	for (size_t i = 0; i < subs.size(); ++i)
 	{
-		if (subs[i].type != "INDX" || subs[i].data.size() < 4)
+		if (subs[i].type != "INDX" || subs[i].data.size() != 1)
 			continue;
 
-		uint32_t index_value = 0;
-		std::memcpy(&index_value, subs[i].data.data(), 4);
+		const auto index_value = static_cast<uint8_t>(subs[i].data[0]);
 		if (index_value != armor_index)
 			continue;
 
@@ -2324,6 +2323,130 @@ TEST_CASE("sub_record_merge_t::merge, CLOT CNAM stays in its part with INDX-only
 	REQUIRE(result.changed);
 	REQUIRE(has_contiguous_part(result.content, cuirass, "CNAM", "c_f_robe_common_02h"));
 	REQUIRE_FALSE(has_contiguous_part(result.content, right_ankle, "CNAM", "c_f_robe_common_02h"));
+}
+
+static bool is_openmw_valid_armor(const std::string & content)
+{
+	const auto subs = sub_record_merge_t::parse_sub_records(content);
+	for (size_t i = 0; i < subs.size(); ++i)
+	{
+		if (subs[i].type == "INDX")
+		{
+			if (subs[i].data.size() != 1)
+				return false;
+
+			if (i + 1 < subs.size() && subs[i + 1].type == "BNAM")
+				++i;
+
+			if (i + 1 < subs.size() && subs[i + 1].type == "CNAM")
+				++i;
+
+			continue;
+		}
+
+		if (subs[i].type == "BNAM" || subs[i].type == "CNAM")
+			return false;
+	}
+
+	return true;
+}
+
+static std::vector<std::string> sub_record_types(const std::string & content)
+{
+	std::vector<std::string> types;
+	for (const auto & entry : sub_record_merge_t::parse_sub_records(content))
+		types.push_back(entry.type);
+
+	return types;
+}
+
+TEST_CASE("sub_record_merge_t::merge, ARMO BNAM added to an INDX-only part stays valid with trailing ENAM", "[u]")
+{
+	const auto header = make_sub("NAME", make_string("cuirass")) + make_sub("AODT", std::string(24, '\0'));
+	const auto first = make_record("ARMO", header + make_indx(1) + make_indx(2));
+	const auto inter =
+	    make_record("ARMO", header + make_indx(1) + make_sub("BNAM", make_string("a_cuirass")) + make_indx(2));
+	const auto winner =
+	    make_record("ARMO", header + make_indx(1) + make_indx(2) + make_sub("ENAM", make_string("spell")));
+
+	merge_input_t input;
+	input.rec_type = "ARMO";
+	input.record_id = "cuirass";
+	input.version_contents = { first, inter, winner };
+
+	const auto result = sub_record_merge_t::merge(input);
+
+	REQUIRE(result.changed);
+	REQUIRE(is_openmw_valid_armor(result.content));
+	REQUIRE(has_contiguous_part(result.content, 1, "BNAM", "a_cuirass"));
+	REQUIRE_FALSE(has_contiguous_part(result.content, 2, "BNAM", "a_cuirass"));
+}
+
+TEST_CASE("sub_record_merge_t::merge, ARMO CNAM added to part 1 of a two-part armor stays valid", "[u]")
+{
+	const auto header = make_sub("NAME", make_string("pauldron")) + make_sub("AODT", std::string(24, '\0'));
+	const auto part_one = make_indx(1) + make_sub("BNAM", make_string("a_left"));
+	const auto part_two = make_indx(2) + make_sub("BNAM", make_string("a_right"));
+	const auto first = make_record("ARMO", header + part_one + part_two);
+	const auto inter =
+	    make_record("ARMO", header + part_one + make_sub("CNAM", make_string("a_left_f")) + part_two);
+	const auto winner = make_record("ARMO", header + part_one + part_two + make_sub("ENAM", make_string("spell")));
+
+	merge_input_t input;
+	input.rec_type = "ARMO";
+	input.record_id = "pauldron";
+	input.version_contents = { first, inter, winner };
+
+	const auto result = sub_record_merge_t::merge(input);
+
+	REQUIRE(result.changed);
+	REQUIRE(is_openmw_valid_armor(result.content));
+	REQUIRE(has_contiguous_part(result.content, 1, "CNAM", "a_left_f"));
+	REQUIRE_FALSE(has_contiguous_part(result.content, 2, "CNAM", "a_left_f"));
+}
+
+TEST_CASE("sub_record_merge_t::merge, ARMO part with CNAM gets an intermediate BNAM before the CNAM", "[u]")
+{
+	const auto header = make_sub("NAME", make_string("greaves")) + make_sub("AODT", std::string(24, '\0'));
+	const auto first = make_record("ARMO", header + make_indx(1) + make_sub("CNAM", make_string("a_greaves_f")));
+	const auto inter = make_record(
+	    "ARMO",
+	    header + make_indx(1) + make_sub("BNAM", make_string("a_greaves")) +
+	        make_sub("CNAM", make_string("a_greaves_f")));
+	const auto winner = make_record("ARMO", header + make_indx(1) + make_sub("CNAM", make_string("a_greaves_f")));
+
+	merge_input_t input;
+	input.rec_type = "ARMO";
+	input.record_id = "greaves";
+	input.version_contents = { first, inter, winner };
+
+	const auto result = sub_record_merge_t::merge(input);
+
+	REQUIRE(result.changed);
+	REQUIRE(is_openmw_valid_armor(result.content));
+	const std::vector<std::string> expected_types = { "NAME", "AODT", "INDX", "BNAM", "CNAM" };
+	REQUIRE(sub_record_types(result.content) == expected_types);
+}
+
+TEST_CASE("sub_record_merge_t::merge, CLOT BNAM added to an INDX-only part stays valid with trailing ENAM", "[u]")
+{
+	const auto header = make_sub("NAME", make_string("robe")) + make_sub("CTDT", std::string(12, '\0'));
+	const auto first = make_record("CLOT", header + make_indx(1) + make_indx(2));
+	const auto inter =
+	    make_record("CLOT", header + make_indx(1) + make_sub("BNAM", make_string("c_robe")) + make_indx(2));
+	const auto winner =
+	    make_record("CLOT", header + make_indx(1) + make_indx(2) + make_sub("ENAM", make_string("spell")));
+
+	merge_input_t input;
+	input.rec_type = "CLOT";
+	input.record_id = "robe";
+	input.version_contents = { first, inter, winner };
+
+	const auto result = sub_record_merge_t::merge(input);
+
+	REQUIRE(result.changed);
+	REQUIRE(is_openmw_valid_armor(result.content));
+	REQUIRE(has_contiguous_part(result.content, 1, "BNAM", "c_robe"));
 }
 
 static std::string make_crea_npdt(uint32_t level, uint32_t attack1_min, uint32_t attack1_max)

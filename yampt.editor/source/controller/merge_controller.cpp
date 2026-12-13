@@ -909,8 +909,7 @@ bool merge_controller_t::save_active_to_file(
 
 	fill_patch_builder_from_active();
 
-	const auto contributing = collect_contributing_plugins();
-	const auto masters = build_master_list(contributing);
+	const auto masters = build_master_list();
 	const auto merge_filename = std::filesystem::path(output_path).filename().string();
 	const bool tes3_is_new = (scan.find_active_content("TES3", merge_filename) == nullptr);
 
@@ -1043,52 +1042,34 @@ bool merge_controller_t::save_loaded_plugin_to_file(const std::string & output_p
 	return saved;
 }
 
-std::set<int> merge_controller_t::collect_contributing_plugins() const
+std::vector<patch_builder_t::master_entry_t> merge_controller_t::build_master_list() const
 {
 	auto & scan = m_session.scan();
-	std::set<int> contributing;
 
+	std::vector<std::vector<int>> entry_plugin_indices;
 	for (const auto & entry : scan.entries())
 	{
-		bool in_merge = false;
+		auto & plugin_indices = entry_plugin_indices.emplace_back();
 		for (const auto & version : entry.versions)
-		{
-			if (scan.is_active_plugin(version.plugin_idx))
-			{
-				in_merge = true;
-				break;
-			}
-		}
-
-		if (!in_merge)
-			continue;
-
-		for (const auto & version : entry.versions)
-		{
-			if (!scan.is_active_plugin(version.plugin_idx))
-				contributing.insert(version.plugin_idx);
-		}
+			plugin_indices.push_back(version.plugin_idx);
 	}
 
-	return contributing;
-}
-
-std::vector<patch_builder_t::master_entry_t> merge_controller_t::build_master_list(
-    const std::set<int> & contributing) const
-{
-	auto & scan = m_session.scan();
-	std::vector<patch_builder_t::master_entry_t> masters;
-
+	std::vector<std::string> plugin_filenames;
+	int active_index = -1;
 	for (int i = 0; i < static_cast<int>(scan.plugin_count()); ++i)
 	{
+		plugin_filenames.push_back(scan.plugin_filename(i));
 		if (scan.is_active_plugin(i))
-			continue;
-
-		if (contributing.find(i) == contributing.end())
-			continue;
-
-		masters.push_back(master_entry_for_plugin(i));
+			active_index = i;
 	}
+
+	merge_exclusions_t exclusions;
+	exclusions.set_rules(merge_exclusions_t::parse(m_settings.merge_excludes()));
+
+	std::vector<patch_builder_t::master_entry_t> masters;
+	for (const int plugin_index :
+		  save_routing::select_merge_master_indices({ entry_plugin_indices, plugin_filenames, exclusions, active_index }))
+		masters.push_back(master_entry_for_plugin(plugin_index));
 
 	return masters;
 }

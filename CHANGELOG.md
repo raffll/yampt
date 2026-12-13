@@ -10,6 +10,8 @@
 ### yEditor
 - [FIX] The merged patch no longer gets cell records that only leave out a water height or ambient light setting an earlier plugin already set. The game keeps those settings from earlier plugins when a later cell omits them, so such records, for example Bthuand, changed nothing in game and are no longer written
 - [FIX] The merged patch now keeps an NPC's Autocalc setting in step with its stats. When plugins disagreed on whether an NPC autocalculates its stats, the merged record could end up with full stats and Autocalc on, or autocalculated stats and Autocalc off, so the NPC could play with wrong stats in game. Autocalc is now on exactly when the merged NPC autocalculates its stats
+- [FIX] Plugins excluded from the merged patch are no longer listed as masters of the patch. Previously an excluded plugin that shared records with merged ones, such as a groundcover plugin disabled during play, became a required master, so the game refused to start without it
+- [FIX] The merged patch no longer writes ARMO and CLOT records with body parts out of order. When plugins disagreed on an armor's or clothing's parts, a part's male or female model could land after other data or on the wrong part, and OpenMW stopped with "Unknown subrecord BNAM"
 ## [0.1321] - 2026-11-30
 
 ### yEditor

@@ -17,6 +17,7 @@ static constexpr size_t record_header_size = record_layout::header_size;
 static constexpr size_t record_size_field_offset = record_layout::size_field_offset;
 static constexpr size_t record_size_field_length = record_layout::size_field_length;
 static constexpr size_t object_index_size = object_index_layout::index_size;
+static constexpr size_t armor_part_index_size = armor_part_layout::index_size;
 
 sub_record_sequence_t sub_record_merge_t::parse_sub_records(const std::string & content)
 {
@@ -978,16 +979,14 @@ armor_partition_t sub_record_merge_t::partition_armor(const std::string & conten
 
 	for (const auto & entry : subs)
 	{
-		const bool starts_body_part = entry.type == "INDX" && entry.data.size() >= object_index_size;
+		const bool starts_body_part = entry.type == "INDX" && entry.data.size() == armor_part_index_size;
 
 		if (starts_body_part)
 		{
 			in_body_part = true;
-			uint32_t armor_index = 0;
-			std::memcpy(&armor_index, entry.data.data(), object_index_size);
 
 			armor_part_group_t group;
-			group.armor_index = armor_index;
+			group.armor_index = static_cast<uint8_t>(entry.data.front());
 			group.sub_records.push_back(entry);
 			result.groups.push_back(std::move(group));
 
@@ -1018,6 +1017,32 @@ armor_part_map_t sub_record_merge_t::build_armor_part_map(const std::vector<armo
 		result.emplace(group.armor_index, group);
 
 	return result;
+}
+
+static size_t armor_part_member_rank(const record_behavior_t & behavior, const std::string & sub_type)
+{
+	if (sub_type == "INDX")
+		return 0;
+
+	for (size_t rank = 0; rank < behavior.armor_part_sub_type_count; ++rank)
+	{
+		if (sub_type == behavior.armor_part_sub_types[rank])
+			return rank + 1;
+	}
+
+	return behavior.armor_part_sub_type_count + 1;
+}
+
+static void order_armor_group(armor_part_group_t & group, const std::string & rec_type)
+{
+	const auto * behavior = find_record_behavior(rec_type);
+
+	std::stable_sort(
+	    group.sub_records.begin(),
+	    group.sub_records.end(),
+	    [behavior](const sub_record_entry_t & lhs, const sub_record_entry_t & rhs) {
+		    return armor_part_member_rank(*behavior, lhs.type) < armor_part_member_rank(*behavior, rhs.type);
+	    });
 }
 
 std::string sub_record_merge_t::reconstruct_armor(
@@ -1137,6 +1162,9 @@ merge_result_t sub_record_merge_t::merge_armor_parts(const merge_input_t & input
 	    merged_groups.begin(), merged_groups.end(), [](const armor_part_group_t & lhs, const armor_part_group_t & rhs) {
 		return lhs.armor_index < rhs.armor_index;
 	});
+
+	for (auto & group : merged_groups)
+		order_armor_group(group, input.rec_type);
 
 	auto result = reconstruct_armor(winner_content, merged_header, merged_groups);
 
