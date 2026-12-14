@@ -738,3 +738,110 @@ TEST_CASE("auto_merge_t::execute, LAND record excluded from merged patch", "[i]"
 	fs::remove(master_path);
 	fs::remove(plugin_path);
 }
+
+static std::string make_cell_data(uint32_t cell_flags, int32_t grid_x, int32_t grid_y)
+{
+	std::string result(12, '\0');
+	std::memcpy(result.data(), &cell_flags, 4);
+	std::memcpy(result.data() + 4, &grid_x, 4);
+	std::memcpy(result.data() + 8, &grid_y, 4);
+	return result;
+}
+
+static std::string make_interior_cell_zero_fog(const std::string & name)
+{
+	const std::string ambi(16, '\0');
+	return make_record(
+	    "CELL",
+	    make_sub("NAME", make_string(name)) + make_sub("DATA", make_cell_data(0x01, 0, 0)) + make_sub("AMBI", ambi));
+}
+
+static std::string make_exterior_cell(const std::string & name, int32_t grid_x, int32_t grid_y)
+{
+	return make_record(
+	    "CELL", make_sub("NAME", make_string(name)) + make_sub("DATA", make_cell_data(0x00, grid_x, grid_y)));
+}
+
+static std::string make_summon_creature(const std::string & creature_id)
+{
+	return make_record("CREA", make_sub("NAME", make_string(creature_id)));
+}
+
+// Merges the given record bodies (first one is the master) with fixes on and returns the record written to the
+// merged patch, or an empty string when the merge wrote nothing for it.
+static std::string merge_with_exclusions(
+    const std::vector<std::string> & records,
+    const std::vector<exclude_rule_t> & rules,
+    const std::string & rec_type,
+    const std::string & record_id)
+{
+	namespace fs = std::filesystem;
+
+	std::vector<std::string> paths;
+	plugin_scan_t scan;
+	for (size_t i = 0; i < records.size(); ++i)
+	{
+		const auto path = temp_plugin_path("yampt_excl_fix_" + std::to_string(i) + (i == 0 ? ".esm" : ".esp"));
+		write_plugin_file(path, make_tes3_header_record() + records[i]);
+		scan.load_plugin(path);
+		paths.push_back(path);
+	}
+	scan.set_active_plugin("Merged Patch.esp");
+	scan.rebuild_conflicts();
+
+	merge_config_t config;
+	config.exclusions.set_rules(rules);
+
+	auto_merge_t merge(scan);
+	merge.set_config(config);
+	merge.execute();
+
+	const auto * merged = scan.find_active_content(rec_type, record_id);
+	std::string result = merged ? *merged : std::string();
+
+	for (const auto & path : paths)
+		fs::remove(path);
+
+	return result;
+}
+
+TEST_CASE("auto_merge_t::execute, fog fix follows exclusion rules", "[i]")
+{
+	const std::vector<std::string> records { make_interior_cell_zero_fog("Fog Cell") };
+	const exclude_rule_t by_type { exclude_kind_t::record_type, "CELL" };
+	const exclude_rule_t by_id { exclude_kind_t::record_id, merge_exclusions::anchored_id_token("Fog Cell") };
+	const exclude_rule_t other_type { exclude_kind_t::record_type, "CREA" };
+
+	REQUIRE_FALSE(merge_with_exclusions(records, {}, "CELL", "Fog Cell").empty());
+	REQUIRE_FALSE(merge_with_exclusions(records, { other_type }, "CELL", "Fog Cell").empty());
+	REQUIRE(merge_with_exclusions(records, { by_type }, "CELL", "Fog Cell").empty());
+	REQUIRE(merge_with_exclusions(records, { by_id }, "CELL", "Fog Cell").empty());
+}
+
+TEST_CASE("auto_merge_t::execute, summon fix follows exclusion rules", "[i]")
+{
+	const std::vector<std::string> records { make_summon_creature("clannfear_summon") };
+	const exclude_rule_t by_type { exclude_kind_t::record_type, "CREA" };
+	const exclude_rule_t by_id { exclude_kind_t::record_id, merge_exclusions::anchored_id_token("clannfear_summon") };
+	const exclude_rule_t other_type { exclude_kind_t::record_type, "CELL" };
+
+	REQUIRE_FALSE(merge_with_exclusions(records, {}, "CREA", "clannfear_summon").empty());
+	REQUIRE_FALSE(merge_with_exclusions(records, { other_type }, "CREA", "clannfear_summon").empty());
+	REQUIRE(merge_with_exclusions(records, { by_type }, "CREA", "clannfear_summon").empty());
+	REQUIRE(merge_with_exclusions(records, { by_id }, "CREA", "clannfear_summon").empty());
+}
+
+TEST_CASE("auto_merge_t::execute, cell name fix follows exclusion rules", "[i]")
+{
+	const std::vector<std::string> records { make_exterior_cell("Old Name", 3, 4),
+		                                     make_exterior_cell("New Name", 3, 4),
+		                                     make_exterior_cell("Old Name", 3, 4) };
+	const exclude_rule_t by_type { exclude_kind_t::record_type, "CELL" };
+	const exclude_rule_t by_id { exclude_kind_t::record_id, merge_exclusions::anchored_id_token("GRID[3,4]") };
+	const exclude_rule_t other_type { exclude_kind_t::record_type, "CREA" };
+
+	REQUIRE(merge_with_exclusions(records, {}, "CELL", "GRID[3,4]").find("New Name") != std::string::npos);
+	REQUIRE(merge_with_exclusions(records, { other_type }, "CELL", "GRID[3,4]").find("New Name") != std::string::npos);
+	REQUIRE(merge_with_exclusions(records, { by_type }, "CELL", "GRID[3,4]").empty());
+	REQUIRE(merge_with_exclusions(records, { by_id }, "CELL", "GRID[3,4]").empty());
+}

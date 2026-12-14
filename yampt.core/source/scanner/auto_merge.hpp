@@ -79,6 +79,7 @@ private:
 
 	bool is_plugin_included(int plugin_idx) const;
 	bool is_type_enabled(const std::string & rec_type) const;
+	bool is_group_excluded(const record_group_t & group) const;
 	std::string filter_ignored_sub_records(const std::string & rec_type, const std::string & content) const;
 
 	void add_log(const std::string & message);

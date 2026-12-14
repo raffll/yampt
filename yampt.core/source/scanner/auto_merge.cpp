@@ -135,13 +135,10 @@ bool auto_merge_t::should_skip_group(const record_group_t & group) const
 	if (group.versions.size() < 2)
 		return true;
 
-	if (!is_type_enabled(group.rec_type))
+	if (is_group_excluded(group))
 		return true;
 
 	const auto decode_mode = decode_mode_for(group.rec_type);
-
-	if (m_config.exclusions.is_record_excluded(group.rec_type, group.record_id))
-		return true;
 
 	const bool is_leveled = decode_mode == decode_mode_t::leveled;
 
@@ -291,7 +288,7 @@ void auto_merge_t::apply_fog_fixes(merge_counters_t & counters)
 {
 	for (const auto & group : m_groups)
 	{
-		if (group.rec_type != "CELL")
+		if (group.rec_type != "CELL" || is_group_excluded(group))
 			continue;
 
 		const auto * merge_content = m_scan.find_active_content("CELL", group.record_id);
@@ -316,7 +313,7 @@ void auto_merge_t::apply_summon_fixes(merge_counters_t & counters)
 {
 	for (const auto & group : m_groups)
 	{
-		if (group.rec_type != "CREA")
+		if (group.rec_type != "CREA" || is_group_excluded(group))
 			continue;
 
 		const auto * merge_content = m_scan.find_active_content("CREA", group.record_id);
@@ -341,7 +338,7 @@ void auto_merge_t::apply_cell_name_fixes(merge_counters_t & counters)
 {
 	for (const auto & group : m_groups)
 	{
-		if (group.rec_type != "CELL")
+		if (group.rec_type != "CELL" || is_group_excluded(group))
 			continue;
 
 		if (group.versions.size() < 3)
@@ -412,6 +409,11 @@ bool auto_merge_t::is_plugin_included(int plugin_idx) const
 
 	const auto & filename = m_scan.plugin_filename(plugin_idx);
 	return !m_config.exclusions.is_file_excluded(filename);
+}
+
+bool auto_merge_t::is_group_excluded(const record_group_t & group) const
+{
+	return !is_type_enabled(group.rec_type) || m_config.exclusions.is_record_excluded(group.rec_type, group.record_id);
 }
 
 bool auto_merge_t::is_type_enabled(const std::string & rec_type) const
