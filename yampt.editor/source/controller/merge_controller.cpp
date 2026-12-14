@@ -10,6 +10,7 @@
 #include <scanner/sub_record_merge.hpp>
 #include <utility/app_logger.hpp>
 #include <utility/record_behavior.hpp>
+#include <utility/string_utils.hpp>
 #include <filesystem>
 #include <set>
 #include <settings_store.hpp>
@@ -907,9 +908,13 @@ bool merge_controller_t::save_active_to_file(
 	if (!scan.has_active())
 		return false;
 
-	fill_patch_builder_from_active();
-
 	const auto masters = build_master_list();
+	std::vector<std::string> master_filenames;
+	for (const auto & master : masters)
+		master_filenames.push_back(master.filename);
+	scan.rebase_active_masters(master_filenames);
+
+	fill_patch_builder_from_active();
 	const auto merge_filename = std::filesystem::path(output_path).filename().string();
 	const bool tes3_is_new = (scan.find_active_content("TES3", merge_filename) == nullptr);
 
@@ -1066,9 +1071,19 @@ std::vector<patch_builder_t::master_entry_t> merge_controller_t::build_master_li
 	merge_exclusions_t exclusions;
 	exclusions.set_rules(merge_exclusions_t::parse(m_settings.merge_excludes()));
 
+	std::vector<int> ref_owner_indices;
+	for (const auto & owner : scan.active_ref_owner_files())
+	{
+		for (int i = 0; i < static_cast<int>(plugin_filenames.size()); ++i)
+		{
+			if (string_utils::case_insensitive_equal(plugin_filenames[i], owner))
+				ref_owner_indices.push_back(i);
+		}
+	}
+
 	std::vector<patch_builder_t::master_entry_t> masters;
-	for (const int plugin_index :
-		  save_routing::select_merge_master_indices({ entry_plugin_indices, plugin_filenames, exclusions, active_index }))
+	for (const int plugin_index : save_routing::select_merge_master_indices(
+	         { entry_plugin_indices, plugin_filenames, exclusions, active_index, ref_owner_indices }))
 		masters.push_back(master_entry_for_plugin(plugin_index));
 
 	return masters;

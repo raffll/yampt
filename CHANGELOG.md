@@ -17,6 +17,8 @@
 - [FIX] Plugins excluded from the merged patch are no longer listed as masters of the patch. Previously an excluded plugin that shared records with merged ones, such as a groundcover plugin disabled during play, became a required master, so the game refused to start without it
 - [FIX] The merged patch no longer writes ARMO and CLOT records with body parts out of order. When plugins disagreed on an armor's or clothing's parts, a part's male or female model could land after other data or on the wrong part, and OpenMW stopped with "Unknown subrecord BNAM"
 - [FIX] The fog, summon and cell name fixes now respect merge exclusions. Excluding a record type such as CELL or CREA, or a single record, now keeps that record out of the merged patch even when one of these fixes would have changed it
+- [FIX] Placed objects whose owner change is carried into the merged patch now point at the plugin that placed them. Previously the object kept the master number from the winning plugin, which could name a different file in the merged patch's master list, so the game changed the wrong object or none. The plugin that placed the object is now always a master of the merged patch, and when that plugin is excluded with a File rule the owner change is left out
+- [CHANGE] In the record view, the reference row of a placed object now shows the plugin that placed it, the stored master number and the reference number, for example Morrowind.esm, master 1, ref 12345, instead of the reference number alone
 ## [0.1321] - 2026-11-30
 
 ### yEditor

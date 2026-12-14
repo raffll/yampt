@@ -69,6 +69,12 @@ std::vector<int> select_merge_master_indices(const merge_master_input_t & input)
 		}
 	}
 
+	for (const int owner_index : input.ref_owner_indices)
+	{
+		if (owner_index != input.active_index)
+			selected.insert(owner_index);
+	}
+
 	return { selected.begin(), selected.end() };
 }
 } // namespace save_routing

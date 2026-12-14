@@ -189,22 +189,24 @@ void auto_merge_t::process_leveled_list(const record_group_t & group, merge_coun
 	++counters.lists;
 }
 
-void auto_merge_t::apply_patch_priority(
+size_t auto_merge_t::apply_patch_priority(
     const record_group_t & group,
     std::vector<std::string> & contents,
     std::vector<std::vector<uint64_t>> & ref_identities)
 {
+	const size_t winner_version = contents.size() - 1;
+
 	if (m_config.patch_plugins.empty())
-		return;
+		return winner_version;
 
 	if (contents.size() < 3)
-		return;
+		return winner_version;
 
 	const auto & first = contents.front();
 	const auto & winner = contents.back();
 
 	if (winner != first)
-		return;
+		return winner_version;
 
 	for (size_t v = contents.size() - 2; v >= 1; --v)
 	{
@@ -220,8 +222,10 @@ void auto_merge_t::apply_patch_priority(
 			ref_identities.back() = ref_identities[v];
 
 		add_log("[info] patch priority: " + group.rec_type + " \"" + group.record_id + "\" (" + filename + ")");
-		return;
+		return v;
 	}
+
+	return winner_version;
 }
 
 void auto_merge_t::process_three_way(const record_group_t & group, merge_counters_t & counters)
@@ -236,7 +240,7 @@ void auto_merge_t::process_three_way(const record_group_t & group, merge_counter
 			ref_identities[v] = m_scan.cell_ref_identities(group.versions[v].plugin_idx, contents[v]);
 	}
 
-	apply_patch_priority(group, contents, ref_identities);
+	const size_t source_version = apply_patch_priority(group, contents, ref_identities);
 
 	merge_input_t input;
 	input.rec_type = group.rec_type;
@@ -256,7 +260,10 @@ void auto_merge_t::process_three_way(const record_group_t & group, merge_counter
 	if (!result.changed)
 		return;
 
-	const auto filtered = filter_ignored_sub_records(group.rec_type, result.content);
+	auto filtered = filter_ignored_sub_records(group.rec_type, result.content);
+	if (group.rec_type == "CELL")
+		filtered = localize_cell_refs(group.versions[source_version].plugin_idx, filtered);
+
 	m_scan.copy_record_to_active_raw(group.rec_type, group.record_id, filtered);
 	++counters.three_way;
 
@@ -350,9 +357,12 @@ void auto_merge_t::apply_cell_name_fixes(merge_counters_t & counters)
 		if (merge_content)
 			version_contents.back() = *merge_content;
 
-		const auto fixed = cell_name_fixer_t::apply(version_contents);
+		auto fixed = cell_name_fixer_t::apply(version_contents);
 		if (fixed.empty())
 			continue;
+
+		if (!merge_content)
+			fixed = localize_cell_refs(group.versions.back().plugin_idx, fixed);
 
 		m_scan.copy_record_to_active_raw("CELL", group.record_id, fixed);
 		add_log("[info] cell name fix: \"" + group.record_id + "\"");
@@ -422,6 +432,13 @@ bool auto_merge_t::is_type_enabled(const std::string & rec_type) const
 		return false;
 
 	return !m_config.exclusions.is_type_excluded(rec_type);
+}
+
+std::string auto_merge_t::localize_cell_refs(int source_plugin, const std::string & content)
+{
+	return m_scan.localize_cell_refs_to_active(source_plugin, content, [this](const std::string & owner_file) {
+		return m_config.exclusions.is_file_excluded(owner_file);
+	});
 }
 
 void auto_merge_t::add_log(const std::string & message)

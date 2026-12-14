@@ -61,6 +61,16 @@ static std::string format_hex_chunk(const char * data_ptr, size_t data_size, siz
 	return hex_text;
 }
 
+std::string view_tree_model_t::format_frmr_label(const ref_key_t & identity, uint32_t raw_frmr) const
+{
+	const uint32_t owner_index = static_cast<uint32_t>(identity.refnum >> 32);
+	const bool owner_known = m_scan_for_header && identity.refnum != plugin_scan_t::frmr_unresolved_identity &&
+	                         owner_index < m_scan_for_header->plugin_count();
+	const std::string owner = owner_known ? m_scan_for_header->plugin_filename(static_cast<int>(owner_index)) : "?";
+
+	return owner + ", master " + std::to_string(raw_frmr >> 24) + ", ref " + std::to_string(raw_frmr & 0x00FFFFFF);
+}
+
 static uint32_t read_object_index(const sub_record_view_t & sub_rec)
 {
 	return read_frmr_ref_index(sub_rec.data, sub_rec.size);
@@ -440,6 +450,7 @@ view_tree_model_t::view_node_t view_tree_model_t::build_ref_child(
 	child_field.size = first_size;
 	child_field.values.resize(col_count);
 	child_field.binary_ranges.resize(col_count);
+	std::vector<std::string> frmr_labels(col_count);
 
 	for (size_t col = 0; col < col_count; ++col)
 	{
@@ -458,7 +469,10 @@ view_tree_model_t::view_node_t view_tree_model_t::build_ref_child(
 
 		child_field.binary_ranges[col] = { result.binary_index, result.binary_index + 1 };
 		if (slot.type == "FRMR")
+		{
 			child_field.values[col] = std::to_string(read_frmr_ref_index(result.view.data, result.view.size));
+			frmr_labels[col] = format_frmr_label(identity, read_frmr_raw_index(result.view.data, result.view.size));
+		}
 		else if (slot.type == "DELE")
 			child_field.values[col] = "DELETED";
 		else if (schema && schema->field_count == 1)
@@ -473,6 +487,14 @@ view_tree_model_t::view_node_t view_tree_model_t::build_ref_child(
 	child_field.all_identical = check_all_identical(child_field.values);
 	child_field.row_conflict_all = record_conflict::compute_conflict_all_skip_empty(child_field.values);
 	child_field.cell_conflict_this = record_conflict::compute_conflict_this_skip_empty(child_field.values);
+
+	// The master number differs between a reference and its override even when both name the same object, so the
+	// conflict state above compares only the reference number; the label adds the owner file and master number.
+	for (size_t col = 0; col < col_count; ++col)
+	{
+		if (!frmr_labels[col].empty())
+			child_field.values[col] = frmr_labels[col];
+	}
 
 	return child_field;
 }

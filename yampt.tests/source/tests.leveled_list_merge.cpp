@@ -1,9 +1,12 @@
 #include <catch2/catch_all.hpp>
+#include <controller/save_routing.hpp>
+#include <decoder/sub_record_iter.hpp>
 #include <scanner/auto_merge.hpp>
 #include <scanner/leveled_list_merge.hpp>
 #include <scanner/plugin_scan.hpp>
 #include <scanner/sub_record_merge.hpp>
 #include <utility/app_logger.hpp>
+#include <algorithm>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -844,4 +847,170 @@ TEST_CASE("auto_merge_t::execute, cell name fix follows exclusion rules", "[i]")
 	REQUIRE(merge_with_exclusions(records, { other_type }, "CELL", "GRID[3,4]").find("New Name") != std::string::npos);
 	REQUIRE(merge_with_exclusions(records, { by_type }, "CELL", "GRID[3,4]").empty());
 	REQUIRE(merge_with_exclusions(records, { by_id }, "CELL", "GRID[3,4]").empty());
+}
+
+static std::string make_header_with_masters(const std::vector<std::string> & masters)
+{
+	auto body = make_sub("HEDR", std::string(300, '\0'));
+	for (const auto & master : masters)
+		body += make_sub("MAST", make_string(master)) + make_sub("DATA", std::string(8, '\0'));
+	return make_record("TES3", body);
+}
+
+static std::string make_ref_group(uint32_t raw_frmr, const std::string & object_id, const std::string & owner)
+{
+	return make_sub("FRMR", make_uint32(raw_frmr)) + make_sub("NAME", make_string(object_id)) +
+	       make_sub("ANAM", make_string(owner)) + make_sub("DATA", std::string(24, '\0'));
+}
+
+static std::string make_ref_cell(const std::string & refs)
+{
+	return make_record(
+	    "CELL", make_sub("NAME", make_string("Ref Cell")) + make_sub("DATA", make_cell_data(0x01, 0, 0)) + refs);
+}
+
+static std::vector<uint32_t> read_raw_frmr_values(const std::string & content)
+{
+	std::vector<uint32_t> values;
+	sub_record_iter_t iter(content);
+	sub_record_view_t view;
+	while (iter.next(view))
+	{
+		if (view.type == "FRMR")
+			values.push_back(read_frmr_raw_index(view.data, view.size));
+	}
+	return values;
+}
+
+struct ref_master_result_t
+{
+	std::vector<std::string> patch_masters;
+	std::vector<std::string> ref_owners;
+};
+
+// Load order M1.esm, M2.esm, B.esp, X.esp, C.esp. M2 places reference 1 (a chest owned by owner_m2) in Ref Cell.
+// B and X (masters M1, M2) and C (masters M1, M2, B) override it: B keeps the owner, X changes it to owner_x, and C
+// wins and keeps owner_m2, so the merge writes the chest with owner_x. M1 touches the cell only when
+// first_master_has_cell is set. The merged patch master list is built and the references rebased onto it the way
+// saving does; the result names the file each merged reference points at through that list.
+static ref_master_result_t merge_ref_cell(bool first_master_has_cell, const std::vector<exclude_rule_t> & rules)
+{
+	namespace fs = std::filesystem;
+
+	const std::string master_1 = "yampt_frmr_m1.esm";
+	const std::string master_2 = "yampt_frmr_m2.esm";
+	const std::string plugin_b = "yampt_frmr_b.esp";
+	const std::string plugin_x = "yampt_frmr_x.esp";
+	const std::string plugin_c = "yampt_frmr_c.esp";
+	const uint32_t ref_in_m2 = (2u << 24) | 1u;
+
+	const std::vector<std::pair<std::string, std::string>> files {
+		{ master_1, make_header_with_masters({}) + (first_master_has_cell ? make_ref_cell("") : "") },
+		{ master_2, make_header_with_masters({}) + make_ref_cell(make_ref_group(1, "chest", "owner_m2")) },
+		{ plugin_b,
+		  make_header_with_masters({ master_1, master_2 }) +
+		      make_ref_cell(make_ref_group(ref_in_m2, "chest", "owner_m2")) },
+		{ plugin_x,
+		  make_header_with_masters({ master_1, master_2 }) +
+		      make_ref_cell(make_ref_group(ref_in_m2, "chest", "owner_x")) },
+		{ plugin_c,
+		  make_header_with_masters({ master_1, master_2, plugin_b }) +
+		      make_ref_cell(make_ref_group(ref_in_m2, "chest", "owner_m2")) },
+	};
+
+	plugin_scan_t scan;
+	for (const auto & [name, body] : files)
+	{
+		write_plugin_file(temp_plugin_path(name), body);
+		scan.load_plugin(temp_plugin_path(name));
+	}
+	scan.set_active_plugin("Merged Patch.esp");
+	scan.rebuild_conflicts();
+
+	merge_config_t config;
+	config.exclusions.set_rules(rules);
+	auto_merge_t merge(scan);
+	merge.set_config(config);
+	merge.execute();
+	scan.rebuild_conflicts();
+
+	std::vector<std::vector<int>> entry_plugin_indices;
+	for (const auto & entry : scan.entries())
+	{
+		auto & indices = entry_plugin_indices.emplace_back();
+		for (const auto & version : entry.versions)
+			indices.push_back(version.plugin_idx);
+	}
+
+	std::vector<std::string> filenames;
+	int active_index = -1;
+	for (int i = 0; i < static_cast<int>(scan.plugin_count()); ++i)
+	{
+		filenames.push_back(scan.plugin_filename(i));
+		if (scan.is_active_plugin(i))
+			active_index = i;
+	}
+
+	std::vector<int> owner_indices;
+	for (const auto & owner : scan.active_ref_owner_files())
+	{
+		for (int i = 0; i < static_cast<int>(filenames.size()); ++i)
+		{
+			if (filenames[i] == owner)
+				owner_indices.push_back(i);
+		}
+	}
+
+	ref_master_result_t result;
+	for (const int index : save_routing::select_merge_master_indices(
+	         { entry_plugin_indices, filenames, config.exclusions, active_index, owner_indices }))
+		result.patch_masters.push_back(filenames[index]);
+
+	scan.rebase_active_masters(result.patch_masters);
+
+	if (const auto * merged = scan.find_active_content("CELL", "Ref Cell"))
+	{
+		for (const auto raw : read_raw_frmr_values(*merged))
+		{
+			const uint32_t master_byte = raw >> 24;
+			const bool in_range = master_byte >= 1 && master_byte <= result.patch_masters.size();
+			result.ref_owners.push_back(
+			    in_range ? result.patch_masters[master_byte - 1] : "master " + std::to_string(master_byte));
+		}
+	}
+
+	for (const auto & [name, body] : files)
+		fs::remove(temp_plugin_path(name));
+
+	return result;
+}
+
+TEST_CASE("auto_merge_t::execute, merged cell reference points at its owner when a master has no merged record", "[i]")
+{
+	const auto result = merge_ref_cell(false, {});
+
+	CHECK(result.ref_owners == std::vector<std::string> { "yampt_frmr_m2.esm" });
+	CHECK(
+	    std::find(result.patch_masters.begin(), result.patch_masters.end(), "yampt_frmr_m1.esm") ==
+	    result.patch_masters.end());
+}
+
+TEST_CASE("auto_merge_t::execute, merged cell reference points at its owner when another master is excluded", "[i]")
+{
+	const auto result = merge_ref_cell(true, { { exclude_kind_t::file, "yampt_frmr_m1.esm" } });
+
+	CHECK(result.ref_owners == std::vector<std::string> { "yampt_frmr_m2.esm" });
+	CHECK(
+	    std::find(result.patch_masters.begin(), result.patch_masters.end(), "yampt_frmr_m1.esm") ==
+	    result.patch_masters.end());
+}
+
+TEST_CASE("auto_merge_t::execute, merged cell reference is left out when its owner is excluded", "[i]")
+{
+	const auto result = merge_ref_cell(false, { { exclude_kind_t::file, "yampt_frmr_m2.esm" } });
+
+	CHECK(result.ref_owners.empty());
+	CHECK(
+	    std::find(result.patch_masters.begin(), result.patch_masters.end(), "yampt_frmr_m2.esm") ==
+	    result.patch_masters.end());
 }

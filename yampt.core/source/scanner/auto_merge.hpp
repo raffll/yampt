@@ -63,7 +63,7 @@ private:
 	void dispatch_group(const record_group_t & group, merge_counters_t & counters);
 	void process_leveled_list(const record_group_t & group, merge_counters_t & counters);
 	void process_three_way(const record_group_t & group, merge_counters_t & counters);
-	void apply_patch_priority(
+	size_t apply_patch_priority(
 	    const record_group_t & group,
 	    std::vector<std::string> & contents,
 	    std::vector<std::vector<uint64_t>> & ref_identities);
@@ -82,6 +82,7 @@ private:
 	bool is_group_excluded(const record_group_t & group) const;
 	std::string filter_ignored_sub_records(const std::string & rec_type, const std::string & content) const;
 
+	std::string localize_cell_refs(int source_plugin, const std::string & content);
 	void add_log(const std::string & message);
 
 	plugin_scan_t & m_scan;

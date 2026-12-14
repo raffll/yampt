@@ -26,7 +26,9 @@ struct merge_master_input_t
 	const std::vector<std::string> & plugin_filenames;
 	const merge_exclusions_t & exclusions;
 	int active_index = -1;
+	std::vector<int> ref_owner_indices = {};
 };
+
 save_path_t decide_save_path(const std::string & filename, const std::set<std::string> & created_plugins);
 
 std::vector<int> select_copy_source_indices(const master_selection_input_t & input);

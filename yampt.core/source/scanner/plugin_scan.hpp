@@ -64,6 +64,14 @@ public:
 	    std::vector<std::string> & error_log);
 	uint64_t resolve_frmr(int plugin_idx, uint32_t raw_frmr) const;
 	std::vector<uint64_t> cell_ref_identities(int plugin_idx, const std::string & content) const;
+	using owner_filter_fn_t = std::function<bool(const std::string & owner_file)>;
+	std::string frmr_owner_file(int plugin_idx, uint32_t raw_frmr) const;
+	std::string localize_cell_refs_to_active(
+	    int source_plugin,
+	    const std::string & content,
+	    const owner_filter_fn_t & is_owner_excluded);
+	std::vector<std::string> active_ref_owner_files() const;
+	void rebase_active_masters(const std::vector<std::string> & new_masters);
 
 	const std::vector<conflict_entry_t> & entries() const;
 	const conflict_entry_t * find(const std::string & type, const std::string & id) const;
