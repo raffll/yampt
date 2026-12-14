@@ -20,6 +20,19 @@ QList<int> shortcuts_controller_t::target_rows() const
 	return { current };
 }
 
+void shortcuts_controller_t::apply_row_result(
+    int row,
+    const table_row_t & row_data,
+    const document_t & document,
+    const commit_result_t & result)
+{
+	const auto type = row_data.type;
+	const auto old_text = row_data.old_text;
+	m_deps.table_model.update_row(row, result.new_text, result.status);
+	if (document.kind() == document_kind_t::dict)
+		m_deps.glossary.update_term(type, old_text, result.new_text, result.status, document.path());
+}
+
 bool shortcuts_controller_t::copy_original_row(int row)
 {
 	const auto * row_data = m_deps.table_model.row_at(row);
@@ -34,7 +47,7 @@ bool shortcuts_controller_t::copy_original_row(int row)
 	if (!result.success)
 		return false;
 
-	m_deps.table_model.update_row(row, result.new_text, result.status);
+	apply_row_result(row, *row_data, *active_doc, result);
 	return true;
 }
 
@@ -52,7 +65,7 @@ bool shortcuts_controller_t::commit_status_row(int row, status_t new_status)
 	if (!result.success)
 		return false;
 
-	m_deps.table_model.update_row(row, result.new_text, result.status);
+	apply_row_result(row, *row_data, *active_doc, result);
 	return true;
 }
 
@@ -70,7 +83,7 @@ bool shortcuts_controller_t::reset_to_original_row(int row)
 	if (!result.success)
 		return false;
 
-	m_deps.table_model.update_row(row, result.new_text, result.status);
+	apply_row_result(row, *row_data, *active_doc, result);
 	return true;
 }
 

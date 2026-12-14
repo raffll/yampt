@@ -272,3 +272,24 @@ TEST_CASE("editor_controller_t::load, returns correct old and new text", "[i][qt
 
 	cleanup_test_dict(path);
 }
+
+TEST_CASE("editor_controller_t::load, returns enchantment of an FNAM record", "[i][qt]")
+{
+	glossary_t annotations;
+	editor_controller_t controller(annotations);
+	dict_t data;
+	record_entry_t entry;
+	entry.key_text = "CLOT^heartbite ring";
+	entry.old_text = "Heartbite Ring";
+	entry.new_text = "Heartbite Ring";
+	entry.status = status_t::translated;
+	entry.enchantment = "heartbite_en";
+	data[rec_type_t::fnam].records.push_back(entry);
+	const auto path = create_test_dict(data);
+	dict_document_t doc(path, codepage_t::windows_1252, dict_kind_t::user);
+	const auto rows = doc.build_rows();
+	REQUIRE(rows.size() == 1);
+	const auto result = controller.load(doc, rows[0]);
+	REQUIRE(result.enchantment == "heartbite_en");
+	cleanup_test_dict(path);
+}

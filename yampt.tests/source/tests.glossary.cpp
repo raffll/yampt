@@ -226,7 +226,7 @@ TEST_CASE("glossary_t::update_term, updates existing glossary entry", "[u]")
 	glossary_t manager;
 	manager.rebuild({ { &dict, "base.json" } });
 
-	manager.update_term(rec_type_t::fnam, "sword", "szpada");
+	manager.update_term(rec_type_t::fnam, "sword", "szpada", status_t::translated, "base.json");
 	const auto result = manager.apply_glossary("take the sword");
 
 	REQUIRE(result == "take the szpada");
@@ -238,7 +238,7 @@ TEST_CASE("glossary_t::update_term, removes entry when new equals old", "[u]")
 	glossary_t manager;
 	manager.rebuild({ { &dict, "base.json" } });
 
-	manager.update_term(rec_type_t::fnam, "sword", "sword");
+	manager.update_term(rec_type_t::fnam, "sword", "sword", status_t::translated, "base.json");
 	const auto result = manager.apply_glossary("take the sword");
 
 	REQUIRE(result == "take the sword");
@@ -250,7 +250,7 @@ TEST_CASE("glossary_t::update_term, adds new dial topic", "[u]")
 	glossary_t manager;
 	manager.rebuild({ { &dict, "base.json" } });
 
-	manager.update_term(rec_type_t::dial, "thieves guild", "gildia zlodziei");
+	manager.update_term(rec_type_t::dial, "thieves guild", "gildia zlodziei", status_t::translated, "base.json");
 	const auto results = manager.annotate("join the thieves guild");
 
 	REQUIRE(results.size() == 1);
@@ -287,4 +287,73 @@ TEST_CASE("glossary_t::rebuild, longer terms match first", "[u]")
 			found_long = true;
 	}
 	REQUIRE(found_long);
+}
+
+TEST_CASE("glossary_t::update_term, topic set to Translated after load is hyperlinked at once", "[u]")
+{
+	auto dict = make_dict_with_dial({ { "kwama forager", "zwiadowca kwama" } });
+	dict[rec_type_t::dial].records[0].status = status_t::in_progress;
+	glossary_t manager;
+	manager.rebuild({ { &dict, "user.json" } });
+	REQUIRE(manager.annotate("I saw a kwama forager today").empty());
+
+	manager.update_term(rec_type_t::dial, "kwama forager", "zwiadowca kwama", status_t::translated, "user.json");
+
+	const auto results = manager.annotate("I saw a kwama forager today");
+	REQUIRE(results.size() == 1);
+	REQUIRE(results[0].kind == annotation_t::dial_topic);
+	REQUIRE(results[0].new_text == "zwiadowca kwama");
+	REQUIRE(results[0].source == "user.json");
+}
+
+TEST_CASE("glossary_t::update_term, topic not Translated is not hyperlinked", "[u]")
+{
+	dict_t dict;
+	glossary_t manager;
+	manager.rebuild({ { &dict, "user.json" } });
+
+	manager.update_term(rec_type_t::dial, "kwama forager", "zwiadowca kwama", status_t::in_progress, "user.json");
+
+	REQUIRE(manager.annotate("I saw a kwama forager today").empty());
+}
+
+TEST_CASE("glossary_t::update_term, topic leaving Translated stops being hyperlinked", "[u]")
+{
+	auto dict = make_dict_with_dial({ { "kwama forager", "zwiadowca kwama" } });
+	glossary_t manager;
+	manager.rebuild({ { &dict, "user.json" } });
+	REQUIRE(manager.annotate("I saw a kwama forager today").size() == 1);
+
+	manager.update_term(rec_type_t::dial, "kwama forager", "kwama forager", status_t::untranslated, "user.json");
+
+	REQUIRE(manager.annotate("I saw a kwama forager today").empty());
+}
+
+TEST_CASE("glossary_t::update_term, keeps the same topic from another dictionary", "[u]")
+{
+	auto base = make_dict_with_dial({ { "kwama forager", "zwiadowca kwama" } });
+	auto user = make_dict_with_dial({ { "kwama forager", "inny zwiadowca" } });
+	glossary_t manager;
+	manager.rebuild({ { &base, "base.json" }, { &user, "user.json" } });
+
+	manager.update_term(rec_type_t::dial, "kwama forager", "kwama forager", status_t::untranslated, "user.json");
+
+	const auto results = manager.annotate("I saw a kwama forager today");
+	REQUIRE(results.size() == 1);
+	REQUIRE(results[0].new_text == "zwiadowca kwama");
+	REQUIRE(results[0].source == "base.json");
+}
+
+TEST_CASE("glossary_t::update_term, glossary term follows the Translated status", "[u]")
+{
+	auto dict = make_dict_with_fnam({ { "sword", "miecz" } }, status_t::in_progress);
+	glossary_t manager;
+	manager.rebuild({ { &dict, "user.json" } });
+	REQUIRE(manager.apply_glossary("take the sword") == "take the sword");
+
+	manager.update_term(rec_type_t::fnam, "sword", "miecz", status_t::translated, "user.json");
+	REQUIRE(manager.apply_glossary("take the sword") == "take the miecz");
+
+	manager.update_term(rec_type_t::fnam, "sword", "miecz", status_t::in_progress, "user.json");
+	REQUIRE(manager.apply_glossary("take the sword") == "take the sword");
 }

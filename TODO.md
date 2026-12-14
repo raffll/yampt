@@ -16,7 +16,6 @@ Ordered by priority, highest first. Wrong merge results come before everything e
 - Testability: automation command channel — `--run steps.json` (or a local socket) that calls the controllers directly (open folder, set active, edit field, lock, create merged patch), implemented as its own controller rather than in the main window; UI driving would then only be needed for menu/widget wiring — yEditor
 
 ## yTranslator
-- User report (miamian, regression): dialogue topic hyperlinks are underlined only after the topic is translated, saved and yampt restarted; the hyperlink list seems built once at startup and not refreshed when a topic translation changes. Find the commit that broke it, pin with a test — yTranslator
 - User report (miamian, regression): the Annotations panel no longer shows the purple Enchantment line for enchanted items (example: CLOT heartbite ring, Heartbite Ring); it used to. Find the commit that broke it, pin with a test — yTranslator
 - let the user customize the colors in settings (bigger task than just adjusting defaults) — yTranslator
 - colors blend together / hard to distinguish — adjust the palette so states are easier to tell apart (user reported with screenshot) — yTranslator

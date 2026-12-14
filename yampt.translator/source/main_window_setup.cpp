@@ -704,6 +704,9 @@ void main_window_t::connect_editor_signals()
 		if (!result.success)
 			return;
 
+		if (m_active_doc->kind() == document_kind_t::dict)
+			m_glossary.update_term(
+			    row_data->type, row_data->old_text, result.new_text, result.status, m_active_doc->path());
 		m_table_model->update_row(row, result.new_text, result.status);
 		set_unsaved_changes(m_active_doc->is_dirty());
 		update_sidebar_item(m_active_doc->path());

@@ -77,56 +77,57 @@ void glossary_t::rebuild(const std::vector<dict_source_t> & sources)
 	rebuild_dial_trie();
 }
 
-void glossary_t::update_term(rec_type_t type, const std::string & old_text, const std::string & new_text)
+bool glossary_t::is_glossary_type(rec_type_t type)
 {
-	if (type == rec_type_t::dial)
-	{
-		update_vector(m_dial_topics, old_text, new_text);
-		rebuild_dial_trie();
-	}
-	else if (type == rec_type_t::fnam || type == rec_type_t::cell)
-	{
-		if (old_text == new_text || new_text.empty())
-			remove_from_vector(m_glossary_terms, old_text);
-		else
-			update_vector(m_glossary_terms, old_text, new_text);
-	}
+	return type == rec_type_t::fnam || type == rec_type_t::cell || type == rec_type_t::rnam || type == rec_type_t::indx;
 }
 
-void glossary_t::update_vector(
-    std::vector<topic_entry_t> & vec,
+void glossary_t::update_term(
+    rec_type_t type,
     const std::string & old_text,
-    const std::string & new_text)
+    const std::string & new_text,
+    status_t status,
+    const std::string & source)
 {
-	const auto & key_lower = string_utils::to_lower_utf8(old_text);
-
-	for (auto & entry : vec)
-	{
-		if (entry.key_lower == key_lower)
-		{
-			entry.new_text = new_text;
-			return;
-		}
-	}
-
-	if (new_text.empty())
+	const bool is_dial = type == rec_type_t::dial;
+	if (!is_dial && !is_glossary_type(type))
 		return;
 
-	topic_entry_t new_entry { key_lower, new_text, {} };
-	auto insert_pos = std::lower_bound(
-	    vec.begin(), vec.end(), new_entry, [](const topic_entry_t & left, const topic_entry_t & right) {
-		return left.key_lower.size() > right.key_lower.size();
-	});
-	vec.insert(insert_pos, std::move(new_entry));
+	if (old_text.empty())
+		return;
+
+	auto & entries = is_dial ? m_dial_topics : m_glossary_terms;
+	const auto key_lower = string_utils::to_lower_utf8(old_text);
+	remove_entry(entries, key_lower, source);
+
+	const bool included = status == status_t::translated && (is_dial || old_text != new_text);
+	if (included)
+		insert_entry(entries, { key_lower, new_text, source });
+
+	if (is_dial)
+		rebuild_dial_trie();
 }
 
-void glossary_t::remove_from_vector(std::vector<topic_entry_t> & vec, const std::string & old_text)
+void glossary_t::remove_entry(
+    std::vector<topic_entry_t> & vec,
+    const std::string & key_lower,
+    const std::string & source)
 {
-	const auto & key_lower = string_utils::to_lower_utf8(old_text);
 	vec.erase(
 	    std::remove_if(
-	        vec.begin(), vec.end(), [&key_lower](const topic_entry_t & entry) { return entry.key_lower == key_lower; }),
+	        vec.begin(),
+	        vec.end(),
+	        [&](const topic_entry_t & entry) { return entry.key_lower == key_lower && entry.source == source; }),
 	    vec.end());
+}
+
+void glossary_t::insert_entry(std::vector<topic_entry_t> & vec, topic_entry_t entry)
+{
+	auto insert_pos =
+	    std::lower_bound(vec.begin(), vec.end(), entry, [](const topic_entry_t & left, const topic_entry_t & right) {
+		return left.key_lower.size() > right.key_lower.size();
+	});
+	vec.insert(insert_pos, std::move(entry));
 }
 
 static bool is_word_boundary_char(char c)

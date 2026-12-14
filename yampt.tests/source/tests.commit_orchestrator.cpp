@@ -369,3 +369,33 @@ TEST_CASE("commit_orchestrator::execute, multiple commits build history", "[i][q
 
 	cleanup(path);
 }
+
+TEST_CASE("commit_orchestrator::execute, hyperlinks a topic only once it is Translated", "[i][qt]")
+{
+	dict_t data;
+	record_entry_t entry;
+	entry.key_text = "kwama forager";
+	entry.old_text = "kwama forager";
+	entry.new_text = "kwama forager";
+	entry.status = status_t::untranslated;
+	data[rec_type_t::dial].records.push_back(std::move(entry));
+	const auto path = create_dict(data);
+	dict_document_t doc(path, codepage_t::windows_1252, dict_kind_t::user);
+	edit_history_t history;
+	byte_limit_validator_t validator;
+	glossary_t glossary;
+	glossary.rebuild({ { &doc.data(), doc.path() } });
+	auto row = doc.build_rows().at(0);
+
+	commit_orchestrator::execute(
+	    { row, "kwama forager", "zwiadowca kwama", status_t::in_progress }, doc, history, validator, glossary);
+	REQUIRE(glossary.annotate("I saw a kwama forager today").empty());
+
+	commit_orchestrator::execute(
+	    { row, "zwiadowca kwama", "zwiadowca kwama", status_t::translated }, doc, history, validator, glossary);
+	const auto results = glossary.annotate("I saw a kwama forager today");
+	REQUIRE(results.size() == 1);
+	REQUIRE(results[0].new_text == "zwiadowca kwama");
+	REQUIRE(results[0].source == doc.path());
+	cleanup(path);
+}

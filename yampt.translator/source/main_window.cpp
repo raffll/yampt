@@ -126,7 +126,7 @@ main_window_t::main_window_t(QWidget * parent)
 	    *m_translation_tab, *m_editor_view, *m_table_model, m_editor_controller, m_glossary, m_settings });
 
 	m_shortcuts_controller = std::make_unique<shortcuts_controller_t>(
-	    shortcuts_deps_t { m_editor_controller, *m_table_model, [this]() -> document_t * {
+	    shortcuts_deps_t { m_editor_controller, *m_table_model, m_glossary, [this]() -> document_t * {
 		return m_active_doc;
 	}, [this](bool dirty) { set_unsaved_changes(dirty); }, [this]() { update_status_counts(); }, [this](int row) {
 		load_record(row);

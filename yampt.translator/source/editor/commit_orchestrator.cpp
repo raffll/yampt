@@ -28,7 +28,8 @@ commit_output_t commit_orchestrator::execute(
 
 	if (document.kind() == document_kind_t::dict)
 	{
-		glossary.update_term(input.row.type, input.row.old_text, input.new_text);
+		glossary.update_term(
+		    input.row.type, input.row.old_text, output.result.new_text, output.result.status, document.path());
 		output.glossary_updated = true;
 	}
 

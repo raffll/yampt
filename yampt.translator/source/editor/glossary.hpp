@@ -34,7 +34,12 @@ class glossary_t
 {
 public:
 	void rebuild(const std::vector<dict_source_t> & sources);
-	void update_term(rec_type_t type, const std::string & old_text, const std::string & new_text);
+	void update_term(
+	    rec_type_t type,
+	    const std::string & old_text,
+	    const std::string & new_text,
+	    status_t status,
+	    const std::string & source);
 	std::vector<annotation_t> annotate(const std::string & text) const;
 	std::vector<annotation_t> annotate_translated(const std::string & text) const;
 
@@ -69,8 +74,12 @@ private:
 	void sort_by_length_descending(std::vector<topic_entry_t> & entries);
 	void rebuild_dial_trie();
 
-	void update_vector(std::vector<topic_entry_t> & vec, const std::string & old_text, const std::string & new_text);
-	void remove_from_vector(std::vector<topic_entry_t> & vec, const std::string & old_text);
+	static bool is_glossary_type(rec_type_t type);
+	static void remove_entry(
+	    std::vector<topic_entry_t> & vec,
+	    const std::string & key_lower,
+	    const std::string & source);
+	static void insert_entry(std::vector<topic_entry_t> & vec, topic_entry_t entry);
 
 	void find_at_prefix_hyperlinks(const std::string & text, std::vector<annotation_t> & results) const;
 
