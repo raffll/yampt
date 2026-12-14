@@ -218,6 +218,7 @@
     <ClCompile Include="source\scanner\fog_fixer.cpp" />
     <ClCompile Include="source\scanner\auto_merge.cpp" />
     <ClCompile Include="source\scanner\merge_exclusions.cpp" />
+    <ClCompile Include="source\scanner\merged_patch_exclusion.cpp" />
     <ClCompile Include="source\scanner\batch_cleaner.cpp" />
     <ClCompile Include="source\scanner\header_repair.cpp" />
     <ClCompile Include="source\scanner\merge_patch_ops.cpp" />
@@ -298,6 +299,7 @@
     <ClInclude Include="source\scanner\fog_fixer.hpp" />
     <ClInclude Include="source\scanner\auto_merge.hpp" />
     <ClInclude Include="source\scanner\merge_exclusions.hpp" />
+    <ClInclude Include="source\scanner\merged_patch_exclusion.hpp" />
     <ClInclude Include="source\scanner\batch_cleaner.hpp" />
     <ClInclude Include="source\scanner\header_repair.hpp" />
     <ClInclude Include="source\scanner\merge_patch_ops.hpp" />

@@ -133,6 +133,7 @@ void merge_exclusions_t::compile()
 	m_excluded_files.clear();
 	m_excluded_types.clear();
 	m_id_regexes.clear();
+	m_id_patterns.clear();
 
 	for (const auto & rule : m_rules)
 	{
@@ -153,6 +154,7 @@ void merge_exclusions_t::compile()
 			try
 			{
 				m_id_regexes.emplace_back(rule.target, std::regex::icase);
+				m_id_patterns.push_back(rule.target);
 			}
 			catch (...)
 			{}
@@ -184,6 +186,17 @@ bool merge_exclusions_t::is_record_excluded(const std::string & rec_type, const 
 	}
 
 	return false;
+}
+
+std::vector<std::string> merge_exclusions_t::matching_id_patterns(const std::string & record_id) const
+{
+	std::vector<std::string> matches;
+	for (size_t index = 0; index < m_id_regexes.size(); ++index)
+	{
+		if (std::regex_search(record_id, m_id_regexes[index]))
+			matches.push_back(m_id_patterns[index]);
+	}
+	return matches;
 }
 
 std::set<std::string> merge_exclusions_t::ignored_sub_records() const

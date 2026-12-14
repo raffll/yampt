@@ -31,6 +31,7 @@ public:
 	void load_from_openmw_cfg(const QString & cfg_path);
 	void unload_all();
 
+	void set_ignored_conflict_sub_records(const sub_record_key_set_t & ignored);
 	plugin_scan_t & scan();
 	const plugin_scan_t & scan() const;
 	patch_builder_t & patch_builder();
@@ -88,6 +89,7 @@ private:
 	std::string resolve_single_content(const std::string & content_name, const std::vector<std::string> & data_dirs);
 	void load_plugins_internal(const std::vector<std::string> & paths);
 	void unload_if_loaded();
+	void reset_scan();
 	void warn_missing_masters();
 	void restore_folder_session();
 	void restore_active_plugin(const std::string & active_path);
@@ -95,6 +97,7 @@ private:
 	void build_lua_paths_for_openmw(const QString & cfg_path);
 
 	plugin_scan_t m_scan;
+	sub_record_key_set_t m_ignored_conflict_sub_records;
 	std::unique_ptr<patch_builder_t> m_patch_builder;
 
 	std::set<std::string> m_patch_plugins;

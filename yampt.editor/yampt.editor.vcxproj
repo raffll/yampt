@@ -205,6 +205,7 @@
     <ClCompile Include="source\dialog\settings\merge_settings_view.cpp" />
     <ClCompile Include="source\dialog\settings\cleaning_settings_view.cpp" />
     <ClCompile Include="source\model\nav_tree_filter.cpp" />
+    <ClCompile Include="source\model\conflict_sub_record_filter.cpp" />
     <ClCompile Include="source\model\filter_composer.cpp" />
     <ClCompile Include="source\patcher\patch_builder.cpp" />
     <ClCompile Include="source\view\nav_tree_view.cpp" />
@@ -217,6 +218,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="source\model\nav_tree_filter.hpp" />
+    <ClInclude Include="source\model\conflict_sub_record_filter.hpp" />
     <ClInclude Include="source\model\filter_composer.hpp" />
     <ClInclude Include="source\model\editable_column_set.hpp" />
     <ClInclude Include="source\model\editor_appearance.hpp" />
@@ -392,19 +394,35 @@
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <PropertyGroup>
+    <VcpkgRuntimeRoot>$(SolutionDir)vcpkg_installed\x64-windows\x64-windows</VcpkgRuntimeRoot>
+    <VcpkgOtherRuntimeRoot>$(SolutionDir)vcpkg_installed\x64-windows\x64-windows\debug</VcpkgOtherRuntimeRoot>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+    <VcpkgRuntimeRoot>$(SolutionDir)vcpkg_installed\x64-windows\x64-windows\debug</VcpkgRuntimeRoot>
+    <VcpkgOtherRuntimeRoot>$(SolutionDir)vcpkg_installed\x64-windows\x64-windows</VcpkgOtherRuntimeRoot>
+  </PropertyGroup>
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
   <Target Name="CopyQtPlugins" AfterTargets="Build" Condition="Exists('$(SolutionDir)vcpkg_installed\x64-windows\x64-windows\Qt6\plugins\platforms')">
     <MakeDir Directories="$(OutDir)platforms" />
     <ItemGroup>
-      <QtPlatformPlugins Include="$(SolutionDir)vcpkg_installed\x64-windows\x64-windows\Qt6\plugins\platforms\*.dll" />
+      <QtPlatformPlugins Include="$(VcpkgRuntimeRoot)\Qt6\plugins\platforms\*.dll" />
+      <QtPlatformPluginsOther Include="$(VcpkgOtherRuntimeRoot)\Qt6\plugins\platforms\*.dll" />
+      <QtPlatformPluginsOtherName Include="@(QtPlatformPluginsOther->'%(Filename)%(Extension)')" Exclude="@(QtPlatformPlugins->'%(Filename)%(Extension)')" />
+      <QtPlatformPluginsStale Include="@(QtPlatformPluginsOtherName->'$(OutDir)platforms\%(Identity)')" />
     </ItemGroup>
+    <Delete Files="@(QtPlatformPluginsStale)" />
     <Copy SourceFiles="@(QtPlatformPlugins)" DestinationFolder="$(OutDir)platforms" SkipUnchangedFiles="true" />
   </Target>
   <Target Name="CopyVcpkgDlls" AfterTargets="Build" Condition="Exists('$(SolutionDir)vcpkg_installed\x64-windows\x64-windows\bin')">
     <ItemGroup>
-      <VcpkgDlls Include="$(SolutionDir)vcpkg_installed\x64-windows\x64-windows\bin\*.dll" />
+      <VcpkgDlls Include="$(VcpkgRuntimeRoot)\bin\*.dll" />
+      <VcpkgDllsOther Include="$(VcpkgOtherRuntimeRoot)\bin\*.dll" />
+      <VcpkgDllsOtherName Include="@(VcpkgDllsOther->'%(Filename)%(Extension)')" Exclude="@(VcpkgDlls->'%(Filename)%(Extension)')" />
+      <VcpkgDllsStale Include="@(VcpkgDllsOtherName->'$(OutDir)%(Identity)')" />
     </ItemGroup>
+    <Delete Files="@(VcpkgDllsStale)" />
     <Copy SourceFiles="@(VcpkgDlls)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
   </Target>
   <Target Name="GenerateIcon" BeforeTargets="ResourceCompile" Inputs="$(SolutionDir)resources\yampt-editor.svg" Outputs="$(SolutionDir)resources\yampt-editor.ico">

@@ -2,6 +2,7 @@
 #include <scanner/leveled_list_merge.hpp>
 #include <scanner/sub_record_merge.hpp>
 #include <utility/app_logger.hpp>
+#include <utility/record_behavior.hpp>
 #include <cstring>
 #include <string>
 #include <unordered_map>
@@ -3240,6 +3241,37 @@ static std::string make_ltex_version(uint32_t index, const std::string & texture
 	    "LTEX",
 	    make_sub("NAME", make_string("T_Cyr_TerrDirtCH_01")) + make_sub("INTV", make_uint32(index)) +
 	        make_sub("DATA", make_string(texture)));
+}
+
+TEST_CASE("sub_record_merge_t::merge, CELL object count is dropped from the merged cell", "[u]")
+{
+	const auto base = bthuand_cell(bthuand_ambi() + make_sub("NAM0", make_uint32(3)));
+	const auto changed = bthuand_cell(
+	    make_sub("AMBI", make_bytes({ 9, 9, 9, 0, 4, 5, 6, 0, 7, 8, 9, 0, 0, 0, 0x80, 0x3f })) +
+	    make_sub("NAM0", make_uint32(7)));
+	const auto winner = bthuand_cell(bthuand_ambi() + make_sub("NAM0", make_uint32(11)));
+	merge_input_t input;
+	input.rec_type = "CELL";
+	input.record_id = "Bthuand";
+	input.version_contents = { base, changed, winner };
+
+	const auto result = sub_record_merge_t::merge(input);
+
+	REQUIRE(result.changed);
+	const auto merged_subs = sub_record_merge_t::parse_sub_records(result.content.substr(16));
+	CHECK(sub_record_merge_t::find_by_type_and_occurrence(merged_subs, "NAM0", 0) < 0);
+	CHECK(sub_record_merge_t::find_by_type_and_occurrence(merged_subs, "AMBI", 0) >= 0);
+}
+
+TEST_CASE("record_behavior, CELL NAM0 is skipped on emit and LTEX INTV is skipped on merge", "[u]")
+{
+	const auto * nam0_rule = find_sub_record_rule(find_record_behavior("CELL"), "NAM0", 0);
+	const auto * intv_rule = find_sub_record_rule(find_record_behavior("LTEX"), "INTV", 0);
+
+	REQUIRE(nam0_rule != nullptr);
+	REQUIRE(intv_rule != nullptr);
+	CHECK(nam0_rule->flags == sub_rule_flag_t::skip_emit);
+	CHECK(intv_rule->flags == sub_rule_flag_t::skip_merge);
 }
 
 TEST_CASE("sub_record_merge_t::merge, LTEX texture index change alone produces no merge", "[u]")

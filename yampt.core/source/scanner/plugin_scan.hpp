@@ -87,6 +87,8 @@ public:
 	std::string read_record_content(int plugin_idx, size_t record_index);
 	void remove_from_active(const std::string & type, const std::string & id);
 	void recompute_single_conflict(const std::string & rec_type, const std::string & record_id);
+	void set_ignored_conflict_sub_records(const sub_record_key_set_t & ignored);
+	const sub_record_key_set_t & ignored_conflict_sub_records() const;
 	bool has_active() const;
 	size_t active_record_count() const;
 	const std::string & active_record_content(size_t index) const;
@@ -117,6 +119,7 @@ private:
 	};
 
 	void compute_conflict(conflict_entry_t & entry);
+	void recompute_entries(const std::vector<size_t> & entry_indices);
 	void compute_all_conflicts(const conflict_progress_fn_t & progress_fn);
 	void process_entry_range(size_t begin_index, size_t end_index, std::vector<std::string> & error_log);
 	const conflict_policy_t & cached_conflict_policy(const std::string & rec_type, const std::string & sub_type);
@@ -156,6 +159,7 @@ private:
 
 	std::vector<conflict_entry_t> m_entries;
 	std::unordered_map<std::string, size_t> m_entry_lookup;
+	sub_record_key_set_t m_ignored_conflict_sub_records;
 	std::unordered_map<std::string, conflict_policy_t> m_conflict_policy_cache;
 	std::unique_ptr<std::shared_mutex> m_conflict_policy_mutex = std::make_unique<std::shared_mutex>();
 };

@@ -34,6 +34,8 @@ public:
 		std::set<conflict_severity_t> lua_severity_set;
 		bool filter_lua_interface = false;
 		std::set<std::string> lua_interface_set;
+		bool show_cell_nam0_conflicts = false;
+		bool show_ltex_intv_conflicts = false;
 
 		bool operator==(const filter_state_t &) const = default;
 	};

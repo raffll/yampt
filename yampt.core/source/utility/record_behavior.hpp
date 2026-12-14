@@ -12,7 +12,6 @@ enum class sub_rule_flag_t : unsigned
 	element_wise_merge = 1 << 4,
 	skip_emit = 1 << 5,
 	merge_boundary = 1 << 6,
-	ignore_conflict = 1 << 7,
 	skip_merge = 1 << 8,
 	carry_over = 1 << 9,
 };

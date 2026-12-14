@@ -4,6 +4,7 @@
 #include "nav_tree_filter.hpp"
 #include <io/codepage.hpp>
 #include <scanner/merge_exclusions.hpp>
+#include <scanner/merged_patch_exclusion.hpp>
 #include <scanner/plugin_scan.hpp>
 #include <conflict_types.hpp>
 #include <set>
@@ -108,5 +109,7 @@ private:
 	QVariant file_node_appearance(const file_node_t & file_node, int role) const;
 	QVariant data_for_esm_nodes(void * ptr, int row, int column, int role) const;
 	QVariant data_for_type_group(size_t file_idx, int row, int column, int role) const;
+	QString type_group_exclusion_label(const std::string & rec_type) const;
+	QString record_exclusion_label(const conflict_entry_t & entry) const;
 	QVariant data_for_record(size_t file_idx, size_t group_idx, int row, int column, int role) const;
 };

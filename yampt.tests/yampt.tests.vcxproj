@@ -203,6 +203,7 @@
     <ClCompile Include="source\tests.file_list.cpp" />
     <ClCompile Include="source\tests.record_conflict.cpp" />
     <ClCompile Include="source\tests.merge_exclusions.cpp" />
+    <ClCompile Include="source\tests.merged_patch_exclusion.cpp" />
     <ClCompile Include="source\tests.conflict_slots.cpp" />
     <ClCompile Include="source\tests.document.cpp" />
     <ClCompile Include="source\tests.esm_reader.cpp" />
@@ -311,6 +312,7 @@
     <ClCompile Include="source\tests.nav_tree_model_lua.cpp" />
     <ClCompile Include="source\tests.lua_tree_model.cpp" />
     <ClCompile Include="source\tests.count_label_format.cpp" />
+    <ClCompile Include="source\tests.conflict_sub_record_filter.cpp" />
     <ClCompile Include="source\tests.filter_composer.cpp" />
     <ClCompile Include="source\tests.scvr_condition.cpp" />
     <ClCompile Include="..\yampt.translator\source\model\table_builder.cpp" />
@@ -351,6 +353,7 @@
     <ClCompile Include="..\yampt.editor\source\model\view_tree_decode.cpp" />
     <ClCompile Include="..\yampt.editor\source\model\view_tree_decode_cell.cpp" />
     <ClCompile Include="..\yampt.editor\source\model\view_tree_decode_lists.cpp" />
+    <ClCompile Include="..\yampt.editor\source\model\conflict_sub_record_filter.cpp" />
     <ClCompile Include="..\yampt.editor\source\model\filter_composer.cpp" />
     <ClCompile Include="..\yampt.editor\source\model\edit_log.cpp" />
     <ClCompile Include="..\yampt.translator\source\editor\inflection_store.cpp" />
@@ -437,13 +440,25 @@
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <PropertyGroup>
+    <VcpkgRuntimeRoot>$(SolutionDir)vcpkg_installed\x64-windows\x64-windows</VcpkgRuntimeRoot>
+    <VcpkgOtherRuntimeRoot>$(SolutionDir)vcpkg_installed\x64-windows\x64-windows\debug</VcpkgOtherRuntimeRoot>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+    <VcpkgRuntimeRoot>$(SolutionDir)vcpkg_installed\x64-windows\x64-windows\debug</VcpkgRuntimeRoot>
+    <VcpkgOtherRuntimeRoot>$(SolutionDir)vcpkg_installed\x64-windows\x64-windows</VcpkgOtherRuntimeRoot>
+  </PropertyGroup>
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
   <Target Name="CopyCTranslate2Dll" AfterTargets="Build" Condition="Exists('$(SolutionDir)external\CTranslate2\build\Release\ctranslate2.dll')">
     <Copy SourceFiles="$(SolutionDir)external\CTranslate2\build\Release\ctranslate2.dll" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
     <ItemGroup>
-      <VcpkgDlls Include="$(SolutionDir)vcpkg_installed\x64-windows\x64-windows\bin\*.dll" />
+      <VcpkgDlls Include="$(VcpkgRuntimeRoot)\bin\*.dll" />
+      <VcpkgDllsOther Include="$(VcpkgOtherRuntimeRoot)\bin\*.dll" />
+      <VcpkgDllsOtherName Include="@(VcpkgDllsOther->'%(Filename)%(Extension)')" Exclude="@(VcpkgDlls->'%(Filename)%(Extension)')" />
+      <VcpkgDllsStale Include="@(VcpkgDllsOtherName->'$(OutDir)%(Identity)')" />
     </ItemGroup>
+    <Delete Files="@(VcpkgDllsStale)" />
     <Copy SourceFiles="@(VcpkgDlls)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
   </Target>
 </Project>

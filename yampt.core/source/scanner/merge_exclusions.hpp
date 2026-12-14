@@ -36,6 +36,7 @@ public:
 	bool is_type_excluded(const std::string & rec_type) const;
 	bool is_record_excluded(const std::string & rec_type, const std::string & record_id) const;
 
+	std::vector<std::string> matching_id_patterns(const std::string & record_id) const;
 	std::set<std::string> ignored_sub_records() const;
 
 	static std::vector<exclude_rule_t> parse(const std::string & serialized);
@@ -49,4 +50,5 @@ private:
 	std::set<std::string> m_excluded_files;
 	std::set<std::string> m_excluded_types;
 	std::vector<std::regex> m_id_regexes;
+	std::vector<std::string> m_id_patterns;
 };

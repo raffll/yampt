@@ -65,13 +65,25 @@ void plugin_session_t::load_from_openmw_cfg(const QString & cfg_path)
 
 void plugin_session_t::unload_all()
 {
-	m_scan = plugin_scan_t();
+	reset_scan();
 	m_patch_builder->clear();
 	m_load_source = load_source_t::none;
 	m_load_base_path.clear();
 	m_lua_data_paths.clear();
 	m_lua_mod_names.clear();
 	emit plugins_unloaded();
+}
+
+void plugin_session_t::reset_scan()
+{
+	m_scan = plugin_scan_t();
+	m_scan.set_ignored_conflict_sub_records(m_ignored_conflict_sub_records);
+}
+
+void plugin_session_t::set_ignored_conflict_sub_records(const sub_record_key_set_t & ignored)
+{
+	m_ignored_conflict_sub_records = ignored;
+	m_scan.set_ignored_conflict_sub_records(ignored);
 }
 
 plugin_scan_t & plugin_session_t::scan()
@@ -363,7 +375,7 @@ void plugin_session_t::build_lua_paths_for_openmw(const QString & cfg_path)
 
 void plugin_session_t::load_plugins_internal(const std::vector<std::string> & paths)
 {
-	m_scan = plugin_scan_t();
+	reset_scan();
 	m_patch_builder->clear();
 
 	const int total_steps = static_cast<int>(paths.size());

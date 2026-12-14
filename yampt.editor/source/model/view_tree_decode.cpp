@@ -28,16 +28,22 @@ static bool check_all_identical(const std::vector<std::string> & values)
 	return true;
 }
 
-static void assign_field_row_conflict(view_tree_model_t::view_node_t & field_row, const conflict_policy_t & policy)
+struct row_conflict_mode_t
 {
-	if (policy.ignore_conflict)
+	bool skip_non_existent = false;
+	bool ignored = false;
+};
+
+static void assign_field_row_conflict(view_tree_model_t::view_node_t & field_row, const row_conflict_mode_t & mode)
+{
+	if (mode.ignored)
 	{
 		field_row.row_conflict_all = conflict_all_t::only_one;
 		field_row.cell_conflict_this.assign(field_row.values.size(), conflict_this_t::identical_to_master);
 		return;
 	}
 
-	if (policy.skip_non_existent)
+	if (mode.skip_non_existent)
 	{
 		field_row.row_conflict_all = record_conflict::compute_conflict_all_skip_empty(field_row.values);
 		field_row.cell_conflict_this = record_conflict::compute_conflict_this_skip_empty(field_row.values);
@@ -80,7 +86,9 @@ view_tree_model_t::view_node_t view_tree_model_t::build_slot_row(
 	const char * first_data = nullptr;
 	size_t first_size = 0;
 
-	const auto policy = record_conflict::find_conflict_policy(m_record_type, slot.type);
+	const row_conflict_mode_t mode {
+	    record_conflict::find_conflict_policy(m_record_type, slot.type).skip_non_existent,
+	    is_conflict_ignored(slot.type) };
 
 	for (size_t col = 0; col < col_count; ++col)
 	{
@@ -138,7 +146,7 @@ view_tree_model_t::view_node_t view_tree_model_t::build_slot_row(
 	}
 	row.all_identical = all_same;
 
-	assign_field_row_conflict(row, policy);
+	assign_field_row_conflict(row, mode);
 
 	const sub_record_schema_t * schema = nullptr;
 	if (first_data && has_content_dependent_schema(m_record_type, slot.type))
@@ -152,7 +160,7 @@ view_tree_model_t::view_node_t view_tree_model_t::build_slot_row(
 		decode_hex_children(row, first_size, col_count, all_subs, col_indices, slot);
 	}
 
-	if (!row.children.empty() && !policy.ignore_conflict)
+	if (!row.children.empty() && !mode.ignored)
 	{
 		row.row_conflict_all = conflict_all_t::unknown;
 		for (const auto & child : row.children)
@@ -186,7 +194,9 @@ void view_tree_model_t::decode_schema_children(
     const std::vector<std::unordered_map<std::string, std::vector<size_t>>> & col_indices,
     const sub_slot_t & slot)
 {
-	const auto policy = record_conflict::find_conflict_policy(m_record_type, slot.type);
+	const row_conflict_mode_t mode {
+	    record_conflict::find_conflict_policy(m_record_type, slot.type).skip_non_existent,
+	    is_conflict_ignored(slot.type) };
 	view_node_t * current_group = nullptr;
 
 	for (size_t field_idx = 0; field_idx < schema->field_count; ++field_idx)
@@ -246,7 +256,7 @@ void view_tree_model_t::decode_schema_children(
 				}
 
 				frow.all_identical = check_all_identical(frow.values);
-				assign_field_row_conflict(frow, policy);
+				assign_field_row_conflict(frow, mode);
 
 				if (frow.row_conflict_all > flags_group.row_conflict_all)
 					flags_group.row_conflict_all = frow.row_conflict_all;
@@ -326,7 +336,7 @@ void view_tree_model_t::decode_schema_children(
 		}
 
 		frow.all_identical = check_all_identical(frow.values);
-		assign_field_row_conflict(frow, policy);
+		assign_field_row_conflict(frow, mode);
 
 		if (!fdef.group)
 		{
@@ -371,7 +381,9 @@ void view_tree_model_t::decode_hex_children(
     const sub_slot_t & slot)
 {
 	static constexpr size_t hex_line_bytes = 16;
-	const auto policy = record_conflict::find_conflict_policy(m_record_type, slot.type);
+	const row_conflict_mode_t mode {
+	    record_conflict::find_conflict_policy(m_record_type, slot.type).skip_non_existent,
+	    is_conflict_ignored(slot.type) };
 
 	for (size_t offset = 0; offset < first_size; offset += hex_line_bytes)
 	{
@@ -408,7 +420,7 @@ void view_tree_model_t::decode_hex_children(
 		}
 
 		frow.all_identical = check_all_identical(frow.values);
-		assign_field_row_conflict(frow, policy);
+		assign_field_row_conflict(frow, mode);
 		parent_row.children.push_back(std::move(frow));
 	}
 }

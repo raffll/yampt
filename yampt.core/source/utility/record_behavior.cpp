@@ -10,7 +10,7 @@ using enum sub_rule_flag_t;
 static constexpr sub_record_rule_t cell_wildcard = { "*", 0, skip_non_existent };
 
 static constexpr sub_record_rule_t cell_sub_rules[] = {
-	{ "NAM0", 0, skip_emit | ignore_conflict },
+	{ "NAM0", 0, skip_emit },
 	{ "INTV", 0, carry_over, "water" },
 	{ "WHGT", 0, carry_over, "water" },
 	{ "AMBI", 0, carry_over, "AMBI" },
@@ -22,7 +22,7 @@ static constexpr sub_record_rule_t cell_sub_rules[] = {
 static constexpr frmr_group_merge_rule_t cell_frmr_group_merge = { "FRMR", "ANAM" };
 
 static constexpr sub_record_rule_t ltex_sub_rules[] = {
-	{ "INTV", 0, ignore_conflict | skip_merge },
+	{ "INTV", 0, skip_merge },
 };
 
 static constexpr field_pair_rule_t crea_npdt_attack_pairs[] = {

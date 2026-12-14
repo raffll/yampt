@@ -1,5 +1,6 @@
 #include "view_tree_model.hpp"
 #include "../session/merged_patch_name.hpp"
+#include "../view/merged_patch_exclusion_text.hpp"
 #include "editable_column_set.hpp"
 #include <decoder/record_header_flags.hpp>
 #include <decoder/view_tree_format.hpp>
@@ -24,7 +25,40 @@ Q_DECLARE_METATYPE(const field_def_t *)
 
 view_tree_model_t::view_tree_model_t(QObject * parent)
     : QAbstractItemModel(parent)
-{}
+{
+	m_appearance.set_merge_exclusions(&m_exclusions);
+}
+
+void view_tree_model_t::set_merge_excludes(const std::string & serialized)
+{
+	m_exclusions.set_rules(merge_exclusions_t::parse(serialized));
+}
+
+void view_tree_model_t::set_conflict_display_scope(const conflict_sub_record_filter::display_scope_t & scope)
+{
+	if (m_conflict_scope == scope)
+		return;
+
+	m_conflict_scope = scope;
+	if (!m_scan_for_header || m_record_type.empty())
+		return;
+
+	const auto * entry = m_scan_for_header->find(m_record_type, m_record_id);
+	if (!entry)
+		return;
+
+	set_record(*m_scan_for_header, *entry);
+}
+
+bool view_tree_model_t::is_conflict_ignored(const std::string & sub_type) const
+{
+	return m_conflict_scope.ignored.contains({ m_record_type, sub_type });
+}
+
+bool view_tree_model_t::is_row_omitted(const std::string & sub_type) const
+{
+	return m_conflict_scope.omitted_rows.contains({ m_record_type, sub_type });
+}
 
 void view_tree_model_t::mark_deleted_recursive(view_node_t & node)
 {
@@ -936,6 +970,14 @@ bool view_tree_model_t::row_is_locked(const view_node_t & row, const QModelIndex
 	return false;
 }
 
+exclusion_mark_t view_tree_model_t::sub_record_mark_for(const QModelIndex & index, const view_node_t & node) const
+{
+	if (index.internalPointer() != nullptr || node.type.empty())
+		return {};
+
+	return merged_patch_exclusion::sub_record_mark(m_exclusions, m_record_type, node.type);
+}
+
 QVariant view_tree_model_t::data(const QModelIndex & index, int role) const
 {
 	if (!index.isValid())
@@ -948,7 +990,23 @@ QVariant view_tree_model_t::data(const QModelIndex & index, int role) const
 	switch (role)
 	{
 	case Qt::DisplayRole:
-		return sub_record_display(*node, index.column());
+	{
+		const auto text = sub_record_display(*node, index.column());
+		if (index.column() != 0)
+			return text;
+
+		const auto prefix = merged_patch_exclusion_text::excluded_prefix(sub_record_mark_for(index, *node));
+		if (prefix.isEmpty())
+			return text;
+
+		return prefix + text.toString();
+	}
+
+	case Qt::ToolTipRole:
+		if (index.column() != 0)
+			return {};
+
+		return merged_patch_exclusion_text::reasons(sub_record_mark_for(index, *node));
 
 	case Qt::BackgroundRole:
 	{
@@ -1150,6 +1208,15 @@ QVariant view_tree_model_t::headerData(int section, Qt::Orientation orientation,
 			prefix = m_appearance.plugin_prefix(m_column_plugin_indices[col]);
 
 		return prefix + QString::fromStdString(name);
+	}
+
+	if (role == Qt::ToolTipRole)
+	{
+		const int col = section - 1;
+		if (col < 0 || col >= static_cast<int>(m_column_plugin_indices.size()))
+			return {};
+
+		return m_appearance.plugin_exclusion_tooltip(m_column_plugin_indices[col]);
 	}
 
 	if (role == Qt::ForegroundRole)

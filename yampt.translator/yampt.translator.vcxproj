@@ -508,14 +508,26 @@
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <PropertyGroup>
+    <VcpkgRuntimeRoot>$(SolutionDir)vcpkg_installed\x64-windows\x64-windows</VcpkgRuntimeRoot>
+    <VcpkgOtherRuntimeRoot>$(SolutionDir)vcpkg_installed\x64-windows\x64-windows\debug</VcpkgOtherRuntimeRoot>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+    <VcpkgRuntimeRoot>$(SolutionDir)vcpkg_installed\x64-windows\x64-windows\debug</VcpkgRuntimeRoot>
+    <VcpkgOtherRuntimeRoot>$(SolutionDir)vcpkg_installed\x64-windows\x64-windows</VcpkgOtherRuntimeRoot>
+  </PropertyGroup>
   <Import Project="$(SolutionDir)dictionaries.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
   <Target Name="CopyCTranslate2Dll" AfterTargets="Build" Condition="Exists('$(SolutionDir)external\CTranslate2\build\Release\ctranslate2.dll')">
     <Copy SourceFiles="$(SolutionDir)external\CTranslate2\build\Release\ctranslate2.dll" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
     <ItemGroup>
-      <VcpkgDlls Include="$(SolutionDir)vcpkg_installed\x64-windows\x64-windows\bin\*.dll" />
+      <VcpkgDlls Include="$(VcpkgRuntimeRoot)\bin\*.dll" />
+      <VcpkgDllsOther Include="$(VcpkgOtherRuntimeRoot)\bin\*.dll" />
+      <VcpkgDllsOtherName Include="@(VcpkgDllsOther->'%(Filename)%(Extension)')" Exclude="@(VcpkgDlls->'%(Filename)%(Extension)')" />
+      <VcpkgDllsStale Include="@(VcpkgDllsOtherName->'$(OutDir)%(Identity)')" />
     </ItemGroup>
+    <Delete Files="@(VcpkgDllsStale)" />
     <Copy SourceFiles="@(VcpkgDlls)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
   </Target>
   <Target Name="CopyModels" AfterTargets="Build" Condition="Exists('$(SolutionDir)external\models\nllb-600M')" Inputs="$(SolutionDir)external\models\nllb-600M\**\*" Outputs="$(OutDir)models\nllb-600M\sentencepiece.bpe.model">
@@ -530,15 +542,23 @@
   <Target Name="CopyQtPlugins" AfterTargets="Build" Condition="Exists('$(SolutionDir)vcpkg_installed\x64-windows\x64-windows\Qt6\plugins\platforms')">
     <MakeDir Directories="$(OutDir)platforms" />
     <ItemGroup>
-      <QtPlatformPlugins Include="$(SolutionDir)vcpkg_installed\x64-windows\x64-windows\Qt6\plugins\platforms\*.dll" />
+      <QtPlatformPlugins Include="$(VcpkgRuntimeRoot)\Qt6\plugins\platforms\*.dll" />
+      <QtPlatformPluginsOther Include="$(VcpkgOtherRuntimeRoot)\Qt6\plugins\platforms\*.dll" />
+      <QtPlatformPluginsOtherName Include="@(QtPlatformPluginsOther->'%(Filename)%(Extension)')" Exclude="@(QtPlatformPlugins->'%(Filename)%(Extension)')" />
+      <QtPlatformPluginsStale Include="@(QtPlatformPluginsOtherName->'$(OutDir)platforms\%(Identity)')" />
     </ItemGroup>
+    <Delete Files="@(QtPlatformPluginsStale)" />
     <Copy SourceFiles="@(QtPlatformPlugins)" DestinationFolder="$(OutDir)platforms" SkipUnchangedFiles="true" />
   </Target>
   <Target Name="CopyQtTlsPlugins" AfterTargets="Build" Condition="Exists('$(SolutionDir)vcpkg_installed\x64-windows\x64-windows\Qt6\plugins\tls')">
     <MakeDir Directories="$(OutDir)tls" />
     <ItemGroup>
-      <QtTlsPlugins Include="$(SolutionDir)vcpkg_installed\x64-windows\x64-windows\Qt6\plugins\tls\*.*" />
+      <QtTlsPlugins Include="$(VcpkgRuntimeRoot)\Qt6\plugins\tls\*.*" />
+      <QtTlsPluginsOther Include="$(VcpkgOtherRuntimeRoot)\Qt6\plugins\tls\*.*" />
+      <QtTlsPluginsOtherName Include="@(QtTlsPluginsOther->'%(Filename)%(Extension)')" Exclude="@(QtTlsPlugins->'%(Filename)%(Extension)')" />
+      <QtTlsPluginsStale Include="@(QtTlsPluginsOtherName->'$(OutDir)tls\%(Identity)')" />
     </ItemGroup>
+    <Delete Files="@(QtTlsPluginsStale)" />
     <Copy SourceFiles="@(QtTlsPlugins)" DestinationFolder="$(OutDir)tls" SkipUnchangedFiles="true" />
   </Target>
   <Target Name="CopyProviders" AfterTargets="Build" Condition="Exists('$(SolutionDir)providers')">

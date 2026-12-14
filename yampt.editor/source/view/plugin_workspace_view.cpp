@@ -1,6 +1,7 @@
 #include "plugin_workspace_view.hpp"
 #include "../dialog/filter_dialog.hpp"
 #include "../dialog/plugin_select_dialog.hpp"
+#include "../model/conflict_sub_record_filter.hpp"
 #include "../model/filter_composer.hpp"
 #include "../session/lua_scan_worker.hpp"
 #include "../session/plugin_session.hpp"
@@ -72,6 +73,7 @@ plugin_workspace_view_t::plugin_workspace_view_t(settings_store_t & settings, QW
 	m_record_view->model()->set_editable_columns(&m_editable_columns);
 	m_record_view->model()->set_display_codepage(static_cast<codepage_t>(m_settings.display_codepage()));
 	m_nav_view->set_display_codepage(static_cast<codepage_t>(m_settings.display_codepage()));
+	apply_conflict_display_scope();
 	m_content_splitter->insertWidget(1, m_record_view);
 	m_content_splitter->setSizes({ 300, 600 });
 
@@ -334,12 +336,19 @@ void plugin_workspace_view_t::rebuild_after_load()
 	emit active_plugin_changed(active_plugin_filename());
 }
 
+void plugin_workspace_view_t::apply_merge_excludes()
+{
+	const auto merge_excludes = m_settings.merge_excludes();
+	m_nav_view->set_merge_excludes(merge_excludes);
+	m_record_view->model()->set_merge_excludes(merge_excludes);
+}
+
 void plugin_workspace_view_t::on_settings_changed()
 {
 	const auto codepage = static_cast<codepage_t>(m_settings.display_codepage());
 	m_record_view->model()->set_display_codepage(codepage);
 	m_nav_view->set_display_codepage(codepage);
-	m_nav_view->set_merge_excludes(m_settings.merge_excludes());
+	apply_merge_excludes();
 
 	if (m_session->scan().plugin_count() > 0)
 		refresh_all_views();
@@ -592,6 +601,8 @@ void plugin_workspace_view_t::on_advanced_filter()
 	dlg_state.lua_severity_set = m_advanced_filter.lua_severity_set;
 	dlg_state.filter_lua_interface = m_advanced_filter.filter_lua_interface;
 	dlg_state.lua_interface_set = m_advanced_filter.lua_interface_set;
+	dlg_state.show_cell_nam0_conflicts = m_advanced_filter.show_cell_nam0_conflicts;
+	dlg_state.show_ltex_intv_conflicts = m_advanced_filter.show_ltex_intv_conflicts;
 	dlg.set_state(dlg_state);
 
 	if (dlg.exec() != QDialog::Accepted)
@@ -612,6 +623,8 @@ void plugin_workspace_view_t::on_advanced_filter()
 	m_advanced_filter.lua_severity_set = result.lua_severity_set;
 	m_advanced_filter.filter_lua_interface = result.filter_lua_interface;
 	m_advanced_filter.lua_interface_set = result.lua_interface_set;
+	m_advanced_filter.show_cell_nam0_conflicts = result.show_cell_nam0_conflicts;
+	m_advanced_filter.show_ltex_intv_conflicts = result.show_ltex_intv_conflicts;
 
 	apply_effective_filter();
 }
@@ -1032,12 +1045,20 @@ nav_tree_model_t::filter_state_t plugin_workspace_view_t::build_effective_filter
 	return filter_composer::compose_filter(m_conflicts_only, m_advanced_filter, m_search_filter);
 }
 
+void plugin_workspace_view_t::apply_conflict_display_scope()
+{
+	const auto scope = conflict_sub_record_filter::scope_for(m_advanced_filter);
+	m_session->set_ignored_conflict_sub_records(scope.ignored);
+	m_record_view->model()->set_conflict_display_scope(scope);
+}
+
 void plugin_workspace_view_t::apply_effective_filter()
 {
+	apply_conflict_display_scope();
 	const auto state = build_effective_filter();
 	const auto merge_excludes = m_settings.merge_excludes();
 
-	m_nav_view->set_merge_excludes(merge_excludes);
+	apply_merge_excludes();
 	app_logger_t::add_log(
 	    "[debug] filter applied: locked only " + std::to_string(state.filter_locked_only) + ", excluded only " +
 	        std::to_string(state.filter_excluded_only) + ", exclusion rules " +

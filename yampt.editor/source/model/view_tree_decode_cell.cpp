@@ -516,7 +516,7 @@ void view_tree_model_t::set_record_cell(record_context_t & context)
 
 	for (const auto & slot : header_slots)
 	{
-		if (slot.type == "NAM0")
+		if (is_row_omitted(slot.type))
 			continue;
 
 		auto row = build_slot_row(col_count, all_subs, col_header_indices, slot);

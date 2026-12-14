@@ -52,6 +52,7 @@
     <ClCompile Include="source\scanner\record_conflict.cpp" />
     <ClCompile Include="source\scanner\auto_merge.cpp" />
     <ClCompile Include="source\scanner\merge_exclusions.cpp" />
+    <ClCompile Include="source\scanner\merged_patch_exclusion.cpp" />
     <ClCompile Include="source\scanner\batch_cleaner.cpp" />
     <ClCompile Include="source\scanner\header_repair.cpp" />
     <ClCompile Include="source\decoder\field_validator.cpp" />
@@ -150,6 +151,7 @@
     <ClInclude Include="source\scanner\cell_name_fixer.hpp" />
     <ClInclude Include="source\scanner\auto_merge.hpp" />
     <ClInclude Include="source\scanner\merge_exclusions.hpp" />
+    <ClInclude Include="source\scanner\merged_patch_exclusion.hpp" />
     <ClInclude Include="source\scanner\batch_cleaner.hpp" />
     <ClInclude Include="source\scanner\header_repair.hpp" />
     <ClInclude Include="source\scanner\omwscripts_parser.hpp" />

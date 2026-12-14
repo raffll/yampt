@@ -362,24 +362,6 @@ TEST_CASE("record_conflict::find_conflict_policy, unknown type returns default",
 	REQUIRE(policy.skip_non_existent == false);
 }
 
-TEST_CASE("record_conflict::find_conflict_policy, CELL NAM0 ignores conflict", "[u]")
-{
-	const auto policy = record_conflict::find_conflict_policy("CELL", "NAM0");
-	REQUIRE(policy.ignore_conflict == true);
-}
-
-TEST_CASE("record_conflict::find_conflict_policy, CELL DATA does not ignore conflict", "[u]")
-{
-	const auto policy = record_conflict::find_conflict_policy("CELL", "DATA");
-	REQUIRE(policy.ignore_conflict == false);
-}
-
-TEST_CASE("record_conflict::find_conflict_policy, unknown type does not ignore conflict", "[u]")
-{
-	const auto policy = record_conflict::find_conflict_policy("NPC_", "DATA");
-	REQUIRE(policy.ignore_conflict == false);
-}
-
 TEST_CASE("record_conflict::non_existent_value, cannot collide with format_value_full", "[u]")
 {
 	REQUIRE(non_existent_value[0] == '\0');

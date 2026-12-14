@@ -527,7 +527,8 @@ void plugin_scan_t::compute_conflict(conflict_entry_t & entry)
 	{
 		const auto & policy = cached_conflict_policy(entry.rec_type, slot.key.type);
 
-		if (policy.ignore_conflict)
+		if (!m_ignored_conflict_sub_records.empty() &&
+		    m_ignored_conflict_sub_records.contains({ entry.rec_type, slot.key.type }))
 			continue;
 
 		std::vector<std::string> slot_values(ver_count);
@@ -849,6 +850,64 @@ void plugin_scan_t::recompute_single_conflict(const std::string & rec_type, cons
 
 	if (entry.versions.size() >= 2)
 		compute_conflict(entry);
+}
+
+void plugin_scan_t::set_ignored_conflict_sub_records(const sub_record_key_set_t & ignored)
+{
+	const auto changed_types = record_conflict::changed_record_types(m_ignored_conflict_sub_records, ignored);
+	m_ignored_conflict_sub_records = ignored;
+
+	std::vector<size_t> entry_indices;
+	for (size_t entry_index = 0; entry_index < m_entries.size(); ++entry_index)
+	{
+		const auto & entry = m_entries[entry_index];
+		if (entry.versions.size() >= 2 && changed_types.contains(entry.rec_type))
+			entry_indices.push_back(entry_index);
+	}
+
+	recompute_entries(entry_indices);
+}
+
+const sub_record_key_set_t & plugin_scan_t::ignored_conflict_sub_records() const
+{
+	return m_ignored_conflict_sub_records;
+}
+
+void plugin_scan_t::recompute_entries(const std::vector<size_t> & entry_indices)
+{
+	if (entry_indices.empty())
+		return;
+
+	const unsigned int hardware_threads = std::thread::hardware_concurrency();
+	const size_t worker_count = hardware_threads == 0 ? 1 : static_cast<size_t>(hardware_threads);
+	const size_t chunk = (entry_indices.size() + worker_count - 1) / worker_count;
+
+	std::vector<std::vector<std::string>> worker_errors((entry_indices.size() + chunk - 1) / chunk);
+	std::vector<std::thread> workers;
+	for (size_t worker_index = 0; worker_index < worker_errors.size(); ++worker_index)
+	{
+		const size_t begin_pos = worker_index * chunk;
+		const size_t end_pos = std::min(begin_pos + chunk, entry_indices.size());
+		auto & error_log = worker_errors[worker_index];
+		workers.emplace_back(
+		    [this, &entry_indices, begin_pos, end_pos, &error_log]
+		{
+			for (size_t pos = begin_pos; pos < end_pos; ++pos)
+			{
+				auto & entry = m_entries[entry_indices[pos]];
+				guard_entry_computation(entry, [this, &entry] { compute_conflict(entry); }, error_log);
+			}
+		});
+	}
+
+	for (auto & worker : workers)
+		worker.join();
+
+	for (const auto & error_log : worker_errors)
+	{
+		for (const auto & message : error_log)
+			app_logger_t::add_log(message);
+	}
 }
 
 std::string plugin_scan_t::read_record_content(int plugin_idx, size_t record_index)

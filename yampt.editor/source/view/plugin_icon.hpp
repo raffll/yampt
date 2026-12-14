@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../session/merged_patch_name.hpp"
+#include "merged_patch_exclusion_text.hpp"
 #include <utility/plugin_icon_glyphs.hpp>
 #include <utility/plugin_icon_tiers.hpp>
 #include <QCoreApplication>
@@ -31,6 +32,8 @@ inline QString prefix(const tier_flags_t & flags)
 
 	if (flags.is_active)
 		icons += QCoreApplication::translate("yEditor", "[Active]") + " ";
+	if (flags.is_excluded)
+		icons += merged_patch_exclusion_text::excluded_label() + " ";
 
 	return icons;
 }

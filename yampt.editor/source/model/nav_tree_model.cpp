@@ -1,5 +1,6 @@
 #include "nav_tree_model.hpp"
 #include "../session/merged_patch_name.hpp"
+#include "../view/merged_patch_exclusion_text.hpp"
 #include "../view/record_type_name.hpp"
 #include "editable_column_set.hpp"
 #include <io/codepage.hpp>
@@ -74,6 +75,7 @@ nav_tree_model_t::nav_tree_model_t(plugin_scan_t & scan, QObject * parent)
     , m_scan(scan)
 {
 	m_appearance.set_scan(&m_scan);
+	m_appearance.set_merge_exclusions(&m_record_exclusions);
 	install_filter_resolvers();
 }
 
@@ -89,7 +91,7 @@ void nav_tree_model_t::install_filter_resolvers()
 	});
 
 	m_filter.set_excluded_resolver([this](const std::string & rec_type, const std::string & record_id)
-	{ return m_record_exclusions.is_record_excluded(rec_type, record_id); });
+	{ return merged_patch_exclusion::record_mark(m_record_exclusions, rec_type, record_id).is_marked(); });
 }
 
 void nav_tree_model_t::set_merge_excludes(const std::string & serialized)
@@ -659,6 +661,9 @@ QVariant nav_tree_model_t::data_for_file_node(int row, int column, int role) con
 	if (role == Qt::DisplayRole && column == 0)
 		return file_node_display_text(file_node);
 
+	if (role == Qt::ToolTipRole && column == 0)
+		return m_appearance.plugin_exclusion_tooltip(file_node.plugin_idx);
+
 	if (role == Qt::BackgroundRole || role == Qt::ForegroundRole || role == Qt::FontRole)
 		return file_node_appearance(file_node, role);
 
@@ -739,16 +744,21 @@ QVariant nav_tree_model_t::data_for_type_group(size_t file_idx, int row, int col
 	const auto & entries = m_scan.entries();
 	const auto & group = m_tree[file_idx].groups[static_cast<size_t>(row)];
 
+	if (role == Qt::ToolTipRole && column == 0)
+		return merged_patch_exclusion_text::reasons(
+		    merged_patch_exclusion::record_type_mark(m_record_exclusions, group.type));
+
 	if (role == Qt::DisplayRole && column == 0)
 	{
+		const auto exclusion_prefix = type_group_exclusion_label(group.type);
 		if (group.type == "TES3")
-			return tr("File Header");
+			return exclusion_prefix + tr("File Header");
 
 		const char * display_name = type_to_display_name(group.type);
 		if (display_name)
-			return QString("%1 [%2]").arg(display_name).arg(group.records.size());
+			return exclusion_prefix + QString("%1 [%2]").arg(display_name).arg(group.records.size());
 
-		return QString("%1 (%2)").arg(QString::fromStdString(group.type)).arg(group.records.size());
+		return exclusion_prefix + QString("%1 (%2)").arg(QString::fromStdString(group.type)).arg(group.records.size());
 	}
 
 	if (role != Qt::BackgroundRole && role != Qt::ForegroundRole && role != Qt::FontRole)
@@ -788,6 +798,18 @@ QVariant nav_tree_model_t::data_for_type_group(size_t file_idx, int row, int col
 	return {};
 }
 
+QString nav_tree_model_t::record_exclusion_label(const conflict_entry_t & entry) const
+{
+	return merged_patch_exclusion_text::excluded_prefix(
+	    merged_patch_exclusion::record_mark(m_record_exclusions, entry.rec_type, entry.record_id));
+}
+
+QString nav_tree_model_t::type_group_exclusion_label(const std::string & rec_type) const
+{
+	return merged_patch_exclusion_text::excluded_prefix(
+	    merged_patch_exclusion::record_type_mark(m_record_exclusions, rec_type));
+}
+
 QVariant nav_tree_model_t::data_for_record(size_t file_idx, size_t group_idx, int row, int column, int role) const
 {
 	const auto & entries = m_scan.entries();
@@ -807,8 +829,7 @@ QVariant nav_tree_model_t::data_for_record(size_t file_idx, size_t group_idx, in
 		{
 			auto display_id = QString::fromUtf8(decode_to_utf8(entry.record_id, m_display_codepage));
 			display_id.replace('|', " #");
-
-			return display_id;
+			return record_exclusion_label(entry) + display_id;
 		}
 
 		if (column == 1)
@@ -822,6 +843,10 @@ QVariant nav_tree_model_t::data_for_record(size_t file_idx, size_t group_idx, in
 			return QString::fromUtf8(decode_to_utf8(entry.dial_name, m_display_codepage));
 		}
 	}
+
+	if (role == Qt::ToolTipRole && column == 0)
+		return merged_patch_exclusion_text::reasons(
+		    merged_patch_exclusion::record_mark(m_record_exclusions, entry.rec_type, entry.record_id));
 
 	const int plugin_idx = m_tree[file_idx].plugin_idx;
 	const bool is_merged_patch_active =

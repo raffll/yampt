@@ -31,6 +31,7 @@
     <ClCompile Include="source\dialog\settings\merge_settings_view.cpp" />
     <ClCompile Include="source\dialog\settings\cleaning_settings_view.cpp" />
     <ClCompile Include="source\model\nav_tree_filter.cpp" />
+    <ClCompile Include="source\model\conflict_sub_record_filter.cpp" />
     <ClCompile Include="source\model\filter_composer.cpp" />
     <ClCompile Include="source\patcher\patch_builder.cpp" />
     <ClCompile Include="source\view\nav_tree_view.cpp" />
@@ -42,6 +43,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="source\model\nav_tree_filter.hpp" />
+    <ClInclude Include="source\model\conflict_sub_record_filter.hpp" />
     <ClInclude Include="source\model\filter_composer.hpp" />
     <ClInclude Include="source\model\editable_column_set.hpp" />
     <ClInclude Include="source\model\editor_appearance.hpp" />

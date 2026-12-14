@@ -1,5 +1,6 @@
 #pragma once
 
+#include "conflict_sub_record_filter.hpp"
 #include "editor_appearance.hpp"
 #include <decoder/content_alignment.hpp>
 #include <decoder/sub_record_iter.hpp>
@@ -7,6 +8,8 @@
 #include <io/codepage.hpp>
 #include <scanner/conflict_detector.hpp>
 #include <scanner/handler_parser.hpp>
+#include <scanner/merge_exclusions.hpp>
+#include <scanner/merged_patch_exclusion.hpp>
 #include <scanner/plugin_scan.hpp>
 #include <scanner/record_conflict.hpp>
 #include <conflict_types.hpp>
@@ -71,6 +74,8 @@ public:
 	}
 
 	void set_patch_plugins(const std::set<std::string> * patch);
+	void set_merge_excludes(const std::string & serialized);
+	void set_conflict_display_scope(const conflict_sub_record_filter::display_scope_t & scope);
 	void set_editable_columns(const editable_column_set_t * editable);
 	bool is_active_column(int section) const;
 	int active_column() const;
@@ -144,6 +149,9 @@ public:
 private:
 	static void compute_group_ranges(view_node_t & group_node, size_t col_count);
 	static void mark_deleted_recursive(view_node_t & node);
+	bool is_conflict_ignored(const std::string & sub_type) const;
+	bool is_row_omitted(const std::string & sub_type) const;
+	exclusion_mark_t sub_record_mark_for(const QModelIndex & index, const view_node_t & node) const;
 	void reset_lua_state();
 
 	struct record_context_t
@@ -258,6 +266,8 @@ private:
 	const editable_column_set_t * m_editable_columns = nullptr;
 	plugin_scan_t * m_scan_for_header = nullptr;
 	editor_appearance_t m_appearance;
+	merge_exclusions_t m_exclusions;
+	conflict_sub_record_filter::display_scope_t m_conflict_scope = conflict_sub_record_filter::scope_for({});
 	codepage_t m_display_codepage = codepage_t::windows_1252;
 	bool m_show_deleted_strikeout = false;
 	bool m_show_optional_placeholders = false;

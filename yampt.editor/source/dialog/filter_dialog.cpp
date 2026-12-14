@@ -9,12 +9,13 @@ filter_dialog_t::filter_dialog_t(const std::vector<std::string> & available_type
 {
 	setWindowTitle(tr("Advanced Filters"));
 	setModal(true);
-	resize(560, 500);
+	resize(780, 400);
 
 	auto * outer_layout = new QVBoxLayout(this);
 	auto * columns_layout = new QHBoxLayout();
 
 	auto * left_column = new QVBoxLayout();
+	auto * middle_column = new QVBoxLayout();
 
 	m_grp_conflict_all = new QGroupBox(tr("Conflict All"), this);
 	auto * ca_layout = new QVBoxLayout(m_grp_conflict_all);
@@ -50,9 +51,12 @@ filter_dialog_t::filter_dialog_t(const std::vector<std::string> & available_type
 	special_layout->addWidget(m_chk_deleted);
 	special_layout->addWidget(m_chk_locked_only);
 	special_layout->addWidget(m_chk_excluded_only);
-	left_column->addWidget(grp_special);
+	middle_column->addWidget(grp_special);
+
+	setup_conflict_display_group(middle_column);
 
 	left_column->addStretch();
+	middle_column->addStretch();
 
 	auto * right_column = new QVBoxLayout();
 
@@ -76,6 +80,7 @@ filter_dialog_t::filter_dialog_t(const std::vector<std::string> & available_type
 	setup_lua_group(right_column);
 
 	columns_layout->addLayout(left_column, 1);
+	columns_layout->addLayout(middle_column, 1);
 	columns_layout->addLayout(right_column, 1);
 
 	outer_layout->addLayout(columns_layout);
@@ -85,6 +90,21 @@ filter_dialog_t::filter_dialog_t(const std::vector<std::string> & available_type
 
 	connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
 	connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+}
+
+void filter_dialog_t::setup_conflict_display_group(QVBoxLayout * parent_layout)
+{
+	auto * grp_display = new QGroupBox(tr("Conflict Display"), this);
+	auto * display_layout = new QVBoxLayout(grp_display);
+
+	m_chk_show_cell_nam0 = new QCheckBox(tr("Show CELL:NAM0 conflicts"), grp_display);
+	m_chk_show_cell_nam0->setToolTip(tr("Show differences in the cell object count as conflicts"));
+	m_chk_show_ltex_intv = new QCheckBox(tr("Show LTEX:INTV conflicts"), grp_display);
+	m_chk_show_ltex_intv->setToolTip(tr("Show differences in the land texture index as conflicts"));
+
+	display_layout->addWidget(m_chk_show_cell_nam0);
+	display_layout->addWidget(m_chk_show_ltex_intv);
+	parent_layout->addWidget(grp_display);
 }
 
 void filter_dialog_t::setup_lua_group(QVBoxLayout * parent_layout)
@@ -151,6 +171,8 @@ filter_dialog_t::filter_state_t filter_dialog_t::state() const
 	s.filter_deleted = m_chk_deleted->isChecked();
 	s.filter_locked_only = m_chk_locked_only->isChecked();
 	s.filter_excluded_only = m_chk_excluded_only->isChecked();
+	s.show_cell_nam0_conflicts = m_chk_show_cell_nam0->isChecked();
+	s.show_ltex_intv_conflicts = m_chk_show_ltex_intv->isChecked();
 
 	s.lua_severity_set = read_lua_severity_state();
 	s.filter_lua_severity = !s.lua_severity_set.empty() && s.lua_severity_set.size() < 3;
@@ -185,6 +207,8 @@ void filter_dialog_t::set_state(const filter_state_t & state)
 	m_chk_deleted->setChecked(state.filter_deleted);
 	m_chk_locked_only->setChecked(state.filter_locked_only);
 	m_chk_excluded_only->setChecked(state.filter_excluded_only);
+	m_chk_show_cell_nam0->setChecked(state.show_cell_nam0_conflicts);
+	m_chk_show_ltex_intv->setChecked(state.show_ltex_intv_conflicts);
 
 	apply_lua_severity_state(state.lua_severity_set);
 	apply_lua_interface_state(state.lua_interface_set);

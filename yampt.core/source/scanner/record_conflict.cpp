@@ -1,6 +1,8 @@
 #include "record_conflict.hpp"
 #include "../utility/record_behavior.hpp"
+#include <algorithm>
 #include <cstdint>
+#include <iterator>
 
 conflict_all_t record_conflict::compute_conflict_all(const std::vector<std::string> & values)
 {
@@ -214,9 +216,22 @@ conflict_policy_t record_conflict::find_conflict_policy(const std::string & reco
 	const bool wildcard_skips =
 	    behavior->wildcard_rule && has_flag(behavior->wildcard_rule->flags, sub_rule_flag_t::skip_non_existent);
 
-	const bool ignore_conflict = has_flag(rule->flags, sub_rule_flag_t::ignore_conflict);
+	return { rule_skips || wildcard_skips };
+}
 
-	return { rule_skips || wildcard_skips, ignore_conflict };
+std::set<std::string> record_conflict::changed_record_types(
+    const sub_record_key_set_t & before,
+    const sub_record_key_set_t & after)
+{
+	sub_record_key_set_t changed_keys;
+	std::set_symmetric_difference(
+	    before.begin(), before.end(), after.begin(), after.end(), std::inserter(changed_keys, changed_keys.end()));
+
+	std::set<std::string> record_types;
+	for (const auto & [record_type, sub_type] : changed_keys)
+		record_types.insert(record_type);
+
+	return record_types;
 }
 
 std::vector<conflict_this_t> record_conflict::combine_worst_this(

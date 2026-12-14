@@ -163,14 +163,26 @@
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <PropertyGroup>
+    <VcpkgRuntimeRoot>$(SolutionDir)vcpkg_installed\x64-windows\x64-windows</VcpkgRuntimeRoot>
+    <VcpkgOtherRuntimeRoot>$(SolutionDir)vcpkg_installed\x64-windows\x64-windows\debug</VcpkgOtherRuntimeRoot>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+    <VcpkgRuntimeRoot>$(SolutionDir)vcpkg_installed\x64-windows\x64-windows\debug</VcpkgRuntimeRoot>
+    <VcpkgOtherRuntimeRoot>$(SolutionDir)vcpkg_installed\x64-windows\x64-windows</VcpkgOtherRuntimeRoot>
+  </PropertyGroup>
   <Import Project="$(SolutionDir)dictionaries.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
   <Target Name="CopyCTranslate2Dll" AfterTargets="Build" Condition="Exists('$(SolutionDir)external\CTranslate2\build\Release\ctranslate2.dll')">
     <Copy SourceFiles="$(SolutionDir)external\CTranslate2\build\Release\ctranslate2.dll" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
     <ItemGroup>
-      <VcpkgDlls Include="$(SolutionDir)vcpkg_installed\x64-windows\x64-windows\bin\*.dll" />
+      <VcpkgDlls Include="$(VcpkgRuntimeRoot)\bin\*.dll" />
+      <VcpkgDllsOther Include="$(VcpkgOtherRuntimeRoot)\bin\*.dll" />
+      <VcpkgDllsOtherName Include="@(VcpkgDllsOther->'%(Filename)%(Extension)')" Exclude="@(VcpkgDlls->'%(Filename)%(Extension)')" />
+      <VcpkgDllsStale Include="@(VcpkgDllsOtherName->'$(OutDir)%(Identity)')" />
     </ItemGroup>
+    <Delete Files="@(VcpkgDllsStale)" />
     <Copy SourceFiles="@(VcpkgDlls)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
   </Target>
   <Target Name="CopyModels" AfterTargets="Build" Condition="Exists('$(SolutionDir)external\models\nllb-600M')" Inputs="$(SolutionDir)external\models\nllb-600M\**\*" Outputs="$(OutDir)models\nllb-600M\sentencepiece.bpe.model">

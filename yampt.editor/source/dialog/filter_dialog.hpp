@@ -39,6 +39,8 @@ public:
 
 		bool filter_lua_interface = false;
 		std::set<std::string> lua_interface_set;
+		bool show_cell_nam0_conflicts = false;
+		bool show_ltex_intv_conflicts = false;
 	};
 
 	filter_state_t state() const;
@@ -64,6 +66,8 @@ private:
 	QCheckBox * m_chk_deleted = nullptr;
 	QCheckBox * m_chk_locked_only = nullptr;
 	QCheckBox * m_chk_excluded_only = nullptr;
+	QCheckBox * m_chk_show_cell_nam0 = nullptr;
+	QCheckBox * m_chk_show_ltex_intv = nullptr;
 
 	QGroupBox * m_grp_lua = nullptr;
 	QCheckBox * m_chk_lua_blocking = nullptr;
@@ -71,6 +75,7 @@ private:
 	QCheckBox * m_chk_lua_overlapping = nullptr;
 	QListWidget * m_lst_lua_interfaces = nullptr;
 
+	void setup_conflict_display_group(QVBoxLayout * parent_layout);
 	void setup_lua_group(QVBoxLayout * parent_layout);
 	std::set<conflict_severity_t> read_lua_severity_state() const;
 	std::set<std::string> read_lua_interface_state() const;

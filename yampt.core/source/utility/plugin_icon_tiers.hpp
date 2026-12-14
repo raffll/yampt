@@ -12,6 +12,7 @@ struct tier_flags_t
 	bool is_overridden = false;
 	bool is_guard = false;
 	bool is_active = false;
+	bool is_excluded = false;
 };
 
 inline bool has_esm_extension(std::string_view filename)

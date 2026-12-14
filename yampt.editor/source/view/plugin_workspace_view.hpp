@@ -123,6 +123,7 @@ private:
 	void log_message(const std::string & msg);
 	void rebuild_nav_preserving_state();
 	void refresh_all_views();
+	void apply_merge_excludes();
 	void on_merge_lock_changed(const std::string & rec_type, const std::string & record_id);
 	void clear_views_if_record_filtered_out();
 	void load_plugins_from_paths(const std::vector<std::string> & paths, const std::string & base_path);
@@ -132,6 +133,7 @@ private:
 	void start_lua_scan();
 	void on_lua_scan_complete(const lua_scan_result_t & result);
 	nav_tree_model_t::filter_state_t build_effective_filter() const;
+	void apply_conflict_display_scope();
 	void apply_effective_filter();
 	void show_progress(const QString & label);
 	void update_progress(int done, int total);

@@ -220,6 +220,9 @@ void view_context_menu_t::apply_record_exclusion(const exclude_rule_t & rule, bo
 	        merge_exclusions_t::kind_token(rule.kind) + ":" + rule.target + ", " + std::to_string(rules.size()) +
 	        " rules saved\n",
 	    true);
+
+	if (m_on_settings_changed)
+		m_on_settings_changed();
 }
 
 void view_context_menu_t::show_view_menu(const QPoint & global_pos, const QModelIndex & index)
