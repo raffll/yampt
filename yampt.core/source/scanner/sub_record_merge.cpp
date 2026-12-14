@@ -1068,6 +1068,33 @@ std::string sub_record_merge_t::reconstruct_armor(
 	return result;
 }
 
+// A part the winner leaves as the master has it is removed when the last plugin before the winner that changed the
+// part removed it (merge-truth-table.md, "Removal From Master Is Intentional").
+bool sub_record_merge_t::is_armor_part_removed_by_intermediate(
+    const armor_merge_context_t & context,
+    uint8_t armor_index,
+    const armor_part_group_t & first_group,
+    const armor_part_group_t & winner_group)
+{
+	if (winner_group.sub_records != first_group.sub_records)
+		return false;
+
+	for (size_t version_idx = context.versions.size() - 2; version_idx >= 1; --version_idx)
+	{
+		const auto inter_part = partition_armor(context.versions[version_idx], context.rec_type);
+		const auto inter_map = build_armor_part_map(inter_part.groups);
+		const auto it_inter = inter_map.find(armor_index);
+
+		if (it_inter == inter_map.end())
+			return true;
+
+		if (it_inter->second.sub_records != first_group.sub_records)
+			return false;
+	}
+
+	return false;
+}
+
 void sub_record_merge_t::merge_winner_armor_groups(const armor_merge_context_t & context)
 {
 	for (const auto & [armor_index, winner_group] : context.winner_map)
@@ -1080,6 +1107,9 @@ void sub_record_merge_t::merge_winner_armor_groups(const armor_merge_context_t &
 
 			continue;
 		}
+
+		if (is_armor_part_removed_by_intermediate(context, armor_index, it_first->second, winner_group))
+			continue;
 
 		auto merged_subs = winner_group.sub_records;
 

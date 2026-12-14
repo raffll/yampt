@@ -481,18 +481,10 @@ static void extract_armor_groups(
 		const auto & subs = parsed[i];
 		for (size_t j = 0; j < subs.size(); ++j)
 		{
-			if (subs[j].type != "INDX" || subs[j].size < 4)
+			if (subs[j].type != "INDX" || subs[j].size != armor_part_layout::index_size)
 				continue;
 
-			bool has_bnam_or_cnam_after =
-			    (j + 1 < subs.size()) && (subs[j + 1].type == "BNAM" || subs[j + 1].type == "CNAM");
-
-			if (!has_bnam_or_cnam_after)
-				continue;
-
-			uint32_t indx_value = 0;
-			std::memcpy(&indx_value, subs[j].data, object_index_layout::index_size);
-			auto indx_key = std::to_string(indx_value);
+			auto indx_key = std::to_string(static_cast<uint8_t>(subs[j].data[0]));
 
 			size_t bnam_idx = SIZE_MAX;
 			size_t cnam_idx = SIZE_MAX;

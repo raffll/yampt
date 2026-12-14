@@ -202,6 +202,11 @@ private:
 		std::string rec_type;
 	};
 
+	static bool is_armor_part_removed_by_intermediate(
+	    const armor_merge_context_t & context,
+	    uint8_t armor_index,
+	    const armor_part_group_t & first_group,
+	    const armor_part_group_t & winner_group);
 	static void merge_winner_armor_groups(const armor_merge_context_t & context);
 	static void collect_intermediate_armor_additions(const armor_merge_context_t & context);
 };

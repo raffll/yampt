@@ -30,16 +30,10 @@ static std::string make_string(const std::string & text)
 	return text + std::string(1, '\0');
 }
 
-static std::string make_uint32(uint32_t value)
-{
-	std::string result(4, '\0');
-	std::memcpy(result.data(), &value, 4);
-	return result;
-}
 
-static std::string make_body_part(uint32_t index, const std::string & male, const std::string & female)
+static std::string make_body_part(uint8_t index, const std::string & male, const std::string & female)
 {
-	return make_sub("INDX", make_uint32(index)) + make_sub("BNAM", make_string(male)) +
+	return make_sub("INDX", std::string(1, static_cast<char>(index))) + make_sub("BNAM", make_string(male)) +
 	       make_sub("CNAM", make_string(female));
 }
 
@@ -70,11 +64,9 @@ TEST_CASE("conflict_slots::build, aligns body parts by INDX value", "[u]")
 
 		if (has_v1 && has_v2)
 		{
-			uint32_t v1_val = 0;
-			std::memcpy(&v1_val, result.parsed[0][slot.indices[0]].data, 4);
+			const auto v1_val = static_cast<uint8_t>(result.parsed[0][slot.indices[0]].data[0]);
 
-			uint32_t v2_val = 0;
-			std::memcpy(&v2_val, result.parsed[1][slot.indices[1]].data, 4);
+			const auto v2_val = static_cast<uint8_t>(result.parsed[1][slot.indices[1]].data[0]);
 
 			REQUIRE(v1_val == v2_val);
 
@@ -110,8 +102,7 @@ TEST_CASE("conflict_slots::build, missing part shows SIZE_MAX", "[u]")
 
 		if (slot.indices[0] != SIZE_MAX && slot.indices[1] == SIZE_MAX)
 		{
-			uint32_t val = 0;
-			std::memcpy(&val, result.parsed[0][slot.indices[0]].data, 4);
+			const auto val = static_cast<uint8_t>(result.parsed[0][slot.indices[0]].data[0]);
 			if (val == 1)
 				found_missing = true;
 		}
