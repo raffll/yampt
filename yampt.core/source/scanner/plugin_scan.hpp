@@ -113,6 +113,11 @@ public:
 		return m_active_store;
 	}
 
+	// Other copies of a plugin that the load order skipped (MO2 priority), keyed by lower-case file name.
+	using shadowed_copies_t = std::unordered_map<std::string, std::vector<std::string>>;
+	void set_shadowed_copies(const shadowed_copies_t & copies);
+	const std::vector<std::string> & shadowed_copies(const std::string & filename) const;
+
 	size_t itm_count(int plugin_idx) const;
 	std::vector<const conflict_entry_t *> itm_entries(int plugin_idx) const;
 
@@ -168,6 +173,7 @@ private:
 	std::vector<conflict_entry_t> m_entries;
 	std::unordered_map<std::string, size_t> m_entry_lookup;
 	sub_record_key_set_t m_ignored_conflict_sub_records;
+	shadowed_copies_t m_shadowed_copies;
 	std::unordered_map<std::string, conflict_policy_t> m_conflict_policy_cache;
 	std::unique_ptr<std::shared_mutex> m_conflict_policy_mutex = std::make_unique<std::shared_mutex>();
 };

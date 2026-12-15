@@ -1216,7 +1216,7 @@ QVariant view_tree_model_t::headerData(int section, Qt::Orientation orientation,
 		if (col < 0 || col >= static_cast<int>(m_column_plugin_indices.size()))
 			return {};
 
-		return m_appearance.plugin_exclusion_tooltip(m_column_plugin_indices[col]);
+		return m_appearance.plugin_tooltip(m_column_plugin_indices[col]);
 	}
 
 	if (role == Qt::ForegroundRole)

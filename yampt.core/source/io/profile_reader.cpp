@@ -123,6 +123,40 @@ std::string profile_reader_t::resolve_single_openmw_content(
 	return {};
 }
 
+std::vector<std::string> profile_reader_t::mo2_plugin_candidates(
+    const std::string & plugin_name,
+    const std::string & overwrite_path,
+    const std::vector<std::string> & enabled_mods,
+    const std::string & mods_path,
+    const std::string & game_data_path,
+    const file_exists_fn_t & file_exists)
+{
+std::vector<std::string> candidates;
+
+if (!overwrite_path.empty())
+{
+const auto candidate = overwrite_path + "/" + plugin_name;
+if (file_exists(candidate))
+candidates.push_back(candidate);
+}
+
+for (const auto & mod_name : enabled_mods)
+{
+const auto candidate = mods_path + "/" + mod_name + "/" + plugin_name;
+if (file_exists(candidate))
+candidates.push_back(candidate);
+}
+
+if (!game_data_path.empty())
+{
+const auto candidate = game_data_path + "/" + plugin_name;
+if (file_exists(candidate))
+candidates.push_back(candidate);
+}
+
+return candidates;
+}
+
 std::string profile_reader_t::resolve_mo2_plugin(
     const std::string & plugin_name,
     const std::string & overwrite_path,
@@ -131,28 +165,9 @@ std::string profile_reader_t::resolve_mo2_plugin(
     const std::string & game_data_path,
     const file_exists_fn_t & file_exists)
 {
-	if (!overwrite_path.empty())
-	{
-		const auto candidate = overwrite_path + "/" + plugin_name;
-		if (file_exists(candidate))
-			return candidate;
-	}
-
-	for (const auto & mod_name : enabled_mods)
-	{
-		const auto candidate = mods_path + "/" + mod_name + "/" + plugin_name;
-		if (file_exists(candidate))
-			return candidate;
-	}
-
-	if (!game_data_path.empty())
-	{
-		const auto candidate = game_data_path + "/" + plugin_name;
-		if (file_exists(candidate))
-			return candidate;
-	}
-
-	return {};
+const auto candidates =
+    mo2_plugin_candidates(plugin_name, overwrite_path, enabled_mods, mods_path, game_data_path, file_exists);
+return candidates.empty() ? std::string() : candidates.front();
 }
 
 bool profile_reader_t::is_openmw_stub_name(const std::string & plugin_name)

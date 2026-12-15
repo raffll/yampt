@@ -662,7 +662,7 @@ QVariant nav_tree_model_t::data_for_file_node(int row, int column, int role) con
 		return file_node_display_text(file_node);
 
 	if (role == Qt::ToolTipRole && column == 0)
-		return m_appearance.plugin_exclusion_tooltip(file_node.plugin_idx);
+		return m_appearance.plugin_tooltip(file_node.plugin_idx);
 
 	if (role == Qt::BackgroundRole || role == Qt::ForegroundRole || role == Qt::FontRole)
 		return file_node_appearance(file_node, role);

@@ -182,3 +182,108 @@ TEST_CASE("plugin_session_t::patch_plugins, empty while guard patch is hidden", 
 	if (!plugin_session_t::guard_patch_enabled)
 		CHECK(session.patch_plugins().empty());
 }
+
+namespace {
+
+// A minimal MO2 install under a temp folder: ModOrganizer.ini, one profile, one enabled mod, overwrite and game Data.
+struct mo2_fixture_t
+{
+	std::filesystem::path root;
+	std::filesystem::path profile;
+	std::filesystem::path mod;
+	std::filesystem::path overwrite;
+	std::filesystem::path data;
+
+	explicit mo2_fixture_t(const std::string & name)
+	    : root(std::filesystem::temp_directory_path() / name)
+	    , profile(root / "profiles" / "Default")
+	    , mod(root / "mods" / "ModA")
+	    , overwrite(root / "overwrite")
+	    , data(root / "game" / "Data Files")
+	{
+		namespace fs = std::filesystem;
+		std::error_code error;
+		fs::remove_all(root, error);
+		for (const auto & dir : { profile, mod, overwrite, data })
+			fs::create_directories(dir);
+
+		std::ofstream ini(root / "ModOrganizer.ini");
+		ini << "[General]\ngamePath=" << (root / "game").generic_string() << "\n";
+		std::ofstream modlist(profile / "modlist.txt");
+		modlist << "+ModA\n";
+		write_synthetic_plugin(data, "Morrowind.esm");
+	}
+
+	~mo2_fixture_t()
+	{
+		std::error_code error;
+		std::filesystem::remove_all(root, error);
+	}
+
+	void write_load_order(const std::vector<std::string> & names) const
+	{
+		std::ofstream load_order(profile / "loadorder.txt");
+		for (const auto & name : names)
+			load_order << name << "\n";
+	}
+};
+
+std::vector<std::string> loaded_filenames(const plugin_scan_t & scan)
+{
+	std::vector<std::string> names;
+	for (int i = 0; i < static_cast<int>(scan.plugin_count()); ++i)
+		names.push_back(scan.plugin_filename(i));
+	return names;
+}
+
+} // namespace
+
+TEST_CASE("plugin_session_t::load_from_mo2_profile, merged patch in a mod folder is loaded from there", "[u][qt]")
+{
+	const mo2_fixture_t mo2("yampt_session_mo2_mod");
+	write_synthetic_plugin(mo2.mod, "Other.esp");
+	write_synthetic_plugin(mo2.mod, "Merged Patch.esp");
+	mo2.write_load_order({ "Morrowind.esm", "Merged Patch.esp", "Other.esp" });
+
+	plugin_session_t session;
+	session.load_from_mo2_profile(QString::fromStdString(mo2.profile.generic_string()));
+
+	const auto & scan = session.scan();
+	REQUIRE(loaded_filenames(scan) == std::vector<std::string> { "Morrowind.esm", "Merged Patch.esp", "Other.esp" });
+	REQUIRE(scan.active_plugin_index() == 1);
+	CHECK(std::filesystem::path(scan.plugin_path(1)) == mo2.mod / "Merged Patch.esp");
+	CHECK(scan.shadowed_copies("Merged Patch.esp").empty());
+}
+
+TEST_CASE(
+    "plugin_session_t::load_from_mo2_profile, overwrite copy of the merged patch wins over the mod folder",
+    "[u][qt]")
+{
+	const mo2_fixture_t mo2("yampt_session_mo2_overwrite");
+	write_synthetic_plugin(mo2.mod, "Merged Patch.esp");
+	write_synthetic_plugin(mo2.overwrite, "Merged Patch.esp");
+	mo2.write_load_order({ "Morrowind.esm", "Merged Patch.esp" });
+
+	plugin_session_t session;
+	session.load_from_mo2_profile(QString::fromStdString(mo2.profile.generic_string()));
+
+	const auto & scan = session.scan();
+	REQUIRE(loaded_filenames(scan) == std::vector<std::string> { "Morrowind.esm", "Merged Patch.esp" });
+	CHECK(std::filesystem::path(scan.plugin_path(1)) == mo2.overwrite / "Merged Patch.esp");
+	const auto & skipped = scan.shadowed_copies("Merged Patch.esp");
+	REQUIRE(skipped.size() == 1);
+	CHECK(std::filesystem::path(skipped.front()) == mo2.mod / "Merged Patch.esp");
+}
+
+TEST_CASE("plugin_session_t::load_from_mo2_profile, merged patch not in the load order is not listed", "[u][qt]")
+{
+	const mo2_fixture_t mo2("yampt_session_mo2_unlisted");
+	write_synthetic_plugin(mo2.overwrite, "Merged Patch.esp");
+	mo2.write_load_order({ "Morrowind.esm" });
+
+	plugin_session_t session;
+	session.load_from_mo2_profile(QString::fromStdString(mo2.profile.generic_string()));
+
+	CHECK(loaded_filenames(session.scan()) == std::vector<std::string> { "Morrowind.esm" });
+	CHECK_FALSE(session.scan().has_active());
+}
