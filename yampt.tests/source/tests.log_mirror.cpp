@@ -1,3 +1,4 @@
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <utility/app_logger.hpp>
 #include <filesystem>
@@ -51,7 +52,7 @@ TEST_CASE("log_mirror_t::default_log_path, app log file in the temp folder", "[u
 
 TEST_CASE("log_mirror_t::write, appends stamped lines to a fresh log file", "[i]")
 {
-	const auto log_path = (std::filesystem::temp_directory_path() / "yampt_log_mirror_test.log").string();
+	const auto log_path = (test_temp::dir() / "yampt_log_mirror_test.log").string();
 	{
 		std::ofstream stale(log_path);
 		stale << "stale content from an earlier run\n";

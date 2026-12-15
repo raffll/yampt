@@ -1,4 +1,5 @@
 #include "../../yampt.editor/source/model/view_tree_model.hpp"
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <scanner/plugin_scan.hpp>
 #include <algorithm>
@@ -92,7 +93,7 @@ std::string make_cont(const std::vector<std::string> & items)
 
 std::string write_plugin_file(const std::string & filename, const std::string & body)
 {
-	const auto path = (std::filesystem::temp_directory_path() / filename).string();
+	const auto path = (test_temp::dir() / filename).string();
 	std::ofstream file(path, std::ios::binary);
 	file.write(body.data(), body.size());
 	return path;

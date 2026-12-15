@@ -1,3 +1,4 @@
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <scanner/auto_merge.hpp>
 #include <scanner/dialogue_arranger.hpp>
@@ -177,7 +178,7 @@ std::string make_dialogue_plugin(const info_fields_t & fields)
 
 std::string write_temp_plugin(const std::string & filename, const std::string & body)
 {
-	const auto path = (std::filesystem::temp_directory_path() / filename).string();
+	const auto path = (test_temp::dir() / filename).string();
 	std::ofstream file(path, std::ios::binary);
 	file.write(body.data(), static_cast<std::streamsize>(body.size()));
 	return path;

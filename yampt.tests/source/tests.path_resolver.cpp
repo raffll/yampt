@@ -1,3 +1,4 @@
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <filesystem>
 #include <path_resolver.hpp>
@@ -10,7 +11,7 @@ namespace {
 std::string make_temp_dir(const std::string & suffix)
 {
 	namespace fs = std::filesystem;
-	const auto base = fs::temp_directory_path() / ("yampt_test_" + suffix);
+	const auto base = test_temp::dir() / ("yampt_test_" + suffix);
 	fs::create_directories(base);
 	return base.string();
 }

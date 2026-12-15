@@ -1,3 +1,4 @@
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <creator/dict_creator.hpp>
 #include <creator/eet_dict_builder.hpp>
@@ -57,8 +58,8 @@ TEST_CASE("eet import, real EET against its source plugin", "[.real]")
 	if (eet_path.empty() || plugin_path.empty())
 		SKIP("set YAMPT_REAL_EET and YAMPT_REAL_PLUGIN");
 
-	const auto out_dir = env_or_empty("YAMPT_REAL_OUT").empty() ? std::filesystem::temp_directory_path().string()
-	                                                            : env_or_empty("YAMPT_REAL_OUT");
+	const auto out_dir =
+	    env_or_empty("YAMPT_REAL_OUT").empty() ? test_temp::dir().string() : env_or_empty("YAMPT_REAL_OUT");
 
 	app_logger_t::reset_log();
 	dict_creator_t creator(plugin_path);

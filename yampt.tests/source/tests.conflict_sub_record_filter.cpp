@@ -1,5 +1,6 @@
 #include "../../yampt.editor/source/model/conflict_sub_record_filter.hpp"
 #include "../../yampt.editor/source/model/view_tree_model.hpp"
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <scanner/plugin_scan.hpp>
 #include <scanner/record_conflict.hpp>
@@ -72,7 +73,7 @@ struct scan_fixture_t
 
 	void add_plugin(const std::string & filename, const std::string & content)
 	{
-		const auto path = (std::filesystem::temp_directory_path() / filename).string();
+		const auto path = (test_temp::dir() / filename).string();
 		std::ofstream file(path, std::ios::binary);
 		file.write(content.data(), static_cast<std::streamsize>(content.size()));
 		file.close();

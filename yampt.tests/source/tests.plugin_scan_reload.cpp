@@ -1,3 +1,4 @@
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <scanner/plugin_scan.hpp>
 #include <cstdint>
@@ -39,7 +40,7 @@ std::string make_tes3_header_record()
 
 std::string temp_plugin_path(const std::string & filename)
 {
-	return (std::filesystem::temp_directory_path() / filename).string();
+	return (test_temp::dir() / filename).string();
 }
 
 void write_plugin_file(const std::string & path, const std::string & body)

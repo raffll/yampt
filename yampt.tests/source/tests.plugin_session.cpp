@@ -1,3 +1,4 @@
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <patcher/patch_builder.hpp>
 #include <rapidcheck/catch.h>
@@ -84,7 +85,7 @@ TEST_CASE("plugin_session_t::save, persistence round-trip", "[pbt]")
 		const auto patch = *gen_plugin_set();
 
 		namespace fs = std::filesystem;
-		const auto temp_path = fs::temp_directory_path() / "yampt_pbt_session.ini";
+		const auto temp_path = test_temp::dir() / "yampt_pbt_session.ini";
 		const auto ini_path = QString::fromStdString(temp_path.string());
 
 		plugin_session_t original;
@@ -145,8 +146,8 @@ TEST_CASE("plugin_session_t::load_from_folder, unloads previous folder before lo
 {
 	namespace fs = std::filesystem;
 
-	const auto folder_a = fs::temp_directory_path() / "yampt_session_reload_a";
-	const auto folder_b = fs::temp_directory_path() / "yampt_session_reload_b";
+	const auto folder_a = test_temp::dir() / "yampt_session_reload_a";
+	const auto folder_b = test_temp::dir() / "yampt_session_reload_b";
 	fs::create_directories(folder_a);
 	fs::create_directories(folder_b);
 

@@ -1,3 +1,4 @@
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <model/sidebar_model.hpp>
 #include <session/session.hpp>
@@ -138,7 +139,7 @@ TEST_CASE("sidebar_model::build_render_model, groups files by root correctly", "
 {
 	namespace fs = std::filesystem;
 
-	const auto temp_root = fs::temp_directory_path() / "yampt_sidebar_test";
+	const auto temp_root = test_temp::dir() / "yampt_sidebar_test";
 	std::error_code ec;
 	fs::create_directories(temp_root, ec);
 

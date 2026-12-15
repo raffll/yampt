@@ -1,3 +1,4 @@
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <io/dict_writer.hpp>
 #include <model/dict_document.hpp>
@@ -11,7 +12,7 @@ namespace {
 std::string create_dict(const dict_t & data)
 {
 	namespace fs = std::filesystem;
-	auto path = (fs::temp_directory_path() / "yampt_sc_test.json").string();
+	auto path = (test_temp::dir() / "yampt_sc_test.json").string();
 	path = string_utils::normalize_path(path);
 	app_logger_t::reset_log();
 	dict_writer_t::write(data, path);

@@ -1,3 +1,4 @@
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <io/codepage.hpp>
 #include <model/loc_document.hpp>
@@ -9,7 +10,7 @@ namespace {
 
 std::string create_temp_loc(const std::string & name, const std::string & content)
 {
-	const auto path = (std::filesystem::temp_directory_path() / name).string();
+	const auto path = (test_temp::dir() / name).string();
 	std::ofstream stream(path, std::ios::binary);
 	stream << content;
 	stream.close();

@@ -1,3 +1,4 @@
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <io/file_list.hpp>
 #include <model/sidebar_model.hpp>
@@ -495,7 +496,7 @@ TEST_CASE("file_list_t::scan, workspace round-trip", "[i]")
 {
 	namespace fs = std::filesystem;
 
-	const auto temp_dir = fs::temp_directory_path() / "yampt_test_workspace";
+	const auto temp_dir = test_temp::dir() / "yampt_test_workspace";
 	fs::remove_all(temp_dir);
 	fs::create_directories(temp_dir);
 	fs::create_directories(temp_dir / "en");
@@ -552,7 +553,7 @@ TEST_CASE("file_list_t::scan, finds nested files", "[i]")
 {
 	namespace fs = std::filesystem;
 
-	const auto temp_dir = fs::temp_directory_path() / "yampt_test_depth";
+	const auto temp_dir = test_temp::dir() / "yampt_test_depth";
 	fs::remove_all(temp_dir);
 	fs::create_directories(temp_dir / "en" / "deep");
 
@@ -574,7 +575,7 @@ TEST_CASE("file_list_t::scan, rescan after file deletion", "[i]")
 {
 	namespace fs = std::filesystem;
 
-	const auto temp_dir = fs::temp_directory_path() / "yampt_test_rescan";
+	const auto temp_dir = test_temp::dir() / "yampt_test_rescan";
 	fs::remove_all(temp_dir);
 	fs::create_directories(temp_dir);
 

@@ -1,3 +1,4 @@
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <filesystem>
 #include <QSettings>
@@ -7,7 +8,7 @@ namespace {
 
 std::string temp_settings_path()
 {
-	auto result = (std::filesystem::temp_directory_path() / "yampt_test_app_settings.ini").string();
+	auto result = (test_temp::dir() / "yampt_test_app_settings.ini").string();
 	return result;
 }
 

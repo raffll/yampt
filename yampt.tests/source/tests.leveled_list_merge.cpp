@@ -1,3 +1,4 @@
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <controller/save_routing.hpp>
 #include <decoder/sub_record_iter.hpp>
@@ -515,7 +516,7 @@ static void write_plugin_file(const std::string & path, const std::string & body
 
 static std::string temp_plugin_path(const std::string & filename)
 {
-	return (std::filesystem::temp_directory_path() / filename).string();
+	return (test_temp::dir() / filename).string();
 }
 
 TEST_CASE("auto_merge_t::execute, leveled list entry level merges from plugin file", "[i]")

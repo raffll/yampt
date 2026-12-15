@@ -1,3 +1,4 @@
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <editor/edit_history.hpp>
 #include <editor/find_replace.hpp>
@@ -31,7 +32,7 @@ public:
 std::string create_service_dict(const dict_t & data)
 {
 	namespace fs = std::filesystem;
-	auto path = (fs::temp_directory_path() / "yampt_frs_test.json").string();
+	auto path = (test_temp::dir() / "yampt_frs_test.json").string();
 	path = string_utils::normalize_path(path);
 
 	app_logger_t::reset_log();

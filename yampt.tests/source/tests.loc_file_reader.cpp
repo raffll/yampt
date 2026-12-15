@@ -1,3 +1,4 @@
+#include "test_temp.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <io/loc_file_reader.hpp>
 #include <filesystem>
@@ -7,7 +8,7 @@ namespace fs = std::filesystem;
 
 static std::string temp_path(const std::string & name)
 {
-	auto path = (fs::temp_directory_path() / name).string();
+	auto path = (test_temp::dir() / name).string();
 	return path;
 }
 

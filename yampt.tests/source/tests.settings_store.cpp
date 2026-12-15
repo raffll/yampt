@@ -1,3 +1,4 @@
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <rapidcheck/catch.h>
 #include <utility/string_utils.hpp>
@@ -50,7 +51,7 @@ TEST_CASE("settings_store_t::save, round-trip", "[pbt]")
 	    "saved settings reload to the same values",
 	    []()
 	{
-		const auto filename = QString("yampt_pbt_settings_store_test.ini");
+		const auto filename = QString::fromStdString((test_temp::dir() / "yampt_pbt_settings_store_test.ini").string());
 
 		{
 			settings_store_t store(filename);
@@ -113,7 +114,7 @@ TEST_CASE("settings_store_t::save, round-trip", "[pbt]")
 			RC_ASSERT(std::abs(read_ratio - split_ratio) < 0.001f);
 		}
 
-		const auto full_path = settings_store_t::settings_dir() + "/" + filename;
+		const auto full_path = filename;
 		QFile::remove(full_path);
 	});
 }

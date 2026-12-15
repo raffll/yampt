@@ -1,4 +1,5 @@
-﻿#include <catch2/catch_all.hpp>
+﻿#include "test_temp.hpp"
+#include <catch2/catch_all.hpp>
 #include <converter/esm_converter.hpp>
 #include <io/dict_writer.hpp>
 #include <utility/app_logger.hpp>
@@ -8,7 +9,7 @@
 
 static std::string get_temp_path(const std::string & filename)
 {
-	return (std::filesystem::temp_directory_path() / filename).string();
+	return (test_temp::dir() / filename).string();
 }
 
 static std::string make_sub_record(const std::string & sub_id, const std::string & content)

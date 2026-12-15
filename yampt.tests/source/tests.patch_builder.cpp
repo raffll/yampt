@@ -1,3 +1,4 @@
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <patcher/patch_builder.hpp>
 #include <rapidcheck/catch.h>
@@ -157,7 +158,7 @@ TEST_CASE("patch_builder_t::add_record, collection invariants", "[pbt]")
 TEST_CASE("patch_builder_t::save, creates ESP file on disk", "[i]")
 {
 	namespace fs = std::filesystem;
-	const auto output_path = (fs::temp_directory_path() / "yampt_pb_save_test.esp").string();
+	const auto output_path = (test_temp::dir() / "yampt_pb_save_test.esp").string();
 
 	patch_builder_t builder;
 	builder.add_record_raw("NPC_", "test_npc", std::string(32, 'A'));

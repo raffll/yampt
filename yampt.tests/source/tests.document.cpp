@@ -1,3 +1,4 @@
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <io/dict_writer.hpp>
 #include <model/dict_document.hpp>
@@ -13,7 +14,7 @@ namespace {
 std::string create_temp_dict_json(const dict_t & data)
 {
 	namespace fs = std::filesystem;
-	auto path = (fs::temp_directory_path() / "yampt_test_dict.json").string();
+	auto path = (test_temp::dir() / "yampt_test_dict.json").string();
 	path = string_utils::normalize_path(path);
 
 	app_logger_t::reset_log();
@@ -138,7 +139,7 @@ namespace {
 std::string create_temp_yaml_native(const std::vector<std::pair<std::string, std::string>> & entries)
 {
 	namespace fs = std::filesystem;
-	const auto temp_dir = fs::temp_directory_path() / "yampt_yaml_doc_test";
+	const auto temp_dir = test_temp::dir() / "yampt_yaml_doc_test";
 	fs::create_directories(temp_dir);
 
 	auto en_path = string_utils::normalize_path((temp_dir / "en.yaml").string());
@@ -157,7 +158,7 @@ void cleanup_temp_yaml(const std::string & path)
 	(void)path;
 	namespace fs = std::filesystem;
 	std::error_code ec;
-	const auto temp_dir = fs::temp_directory_path() / "yampt_yaml_doc_test";
+	const auto temp_dir = test_temp::dir() / "yampt_yaml_doc_test";
 	fs::remove_all(temp_dir, ec);
 }
 
@@ -264,7 +265,7 @@ TEST_CASE("yaml_document_t::translated_count, invariant", "[i]")
 TEST_CASE("yaml_document_t::is_native_file, foreign file detection", "[i]")
 {
 	namespace fs = std::filesystem;
-	const auto temp_dir = fs::temp_directory_path() / "yampt_yaml_native_test";
+	const auto temp_dir = test_temp::dir() / "yampt_yaml_native_test";
 	fs::create_directories(temp_dir);
 
 	const auto en_path = string_utils::normalize_path((temp_dir / "en.yaml").string());
@@ -280,7 +281,7 @@ TEST_CASE("yaml_document_t::is_native_file, foreign file detection", "[i]")
 TEST_CASE("yaml_document_t::is_native_file, native file detection", "[i]")
 {
 	namespace fs = std::filesystem;
-	const auto temp_dir = fs::temp_directory_path() / "yampt_yaml_native_test2";
+	const auto temp_dir = test_temp::dir() / "yampt_yaml_native_test2";
 	fs::create_directories(temp_dir);
 
 	const auto en_path = (temp_dir / "en.yaml").string();
@@ -299,7 +300,7 @@ TEST_CASE("yaml_document_t::is_native_file, native file detection", "[i]")
 TEST_CASE("yaml_document_t::permissions, foreign file is exportable", "[i]")
 {
 	namespace fs = std::filesystem;
-	const auto temp_dir = fs::temp_directory_path() / "yampt_yaml_perm_test";
+	const auto temp_dir = test_temp::dir() / "yampt_yaml_perm_test";
 	fs::create_directories(temp_dir);
 
 	const auto en_path = string_utils::normalize_path((temp_dir / "en.yaml").string());
@@ -317,7 +318,7 @@ TEST_CASE("yaml_document_t::permissions, foreign file is exportable", "[i]")
 TEST_CASE("yaml_document_t::permissions, native file is editable", "[i]")
 {
 	namespace fs = std::filesystem;
-	const auto temp_dir = fs::temp_directory_path() / "yampt_yaml_perm_test2";
+	const auto temp_dir = test_temp::dir() / "yampt_yaml_perm_test2";
 	fs::create_directories(temp_dir);
 
 	const auto en_path = (temp_dir / "en.yaml").string();
@@ -339,7 +340,7 @@ TEST_CASE("yaml_document_t::permissions, native file is editable", "[i]")
 TEST_CASE("yaml_document_t::export_native, creates native file", "[i]")
 {
 	namespace fs = std::filesystem;
-	const auto temp_dir = fs::temp_directory_path() / "yampt_yaml_export_test";
+	const auto temp_dir = test_temp::dir() / "yampt_yaml_export_test";
 	fs::create_directories(temp_dir);
 
 	const auto en_path = string_utils::normalize_path((temp_dir / "en.yaml").string());
@@ -358,7 +359,7 @@ TEST_CASE("yaml_document_t::export_native, creates native file", "[i]")
 TEST_CASE("yaml_document_t::total_count, matches key count", "[i]")
 {
 	namespace fs = std::filesystem;
-	const auto temp_dir = fs::temp_directory_path() / "yampt_yaml_count_test";
+	const auto temp_dir = test_temp::dir() / "yampt_yaml_count_test";
 	fs::create_directories(temp_dir);
 
 	const auto en_path = string_utils::normalize_path((temp_dir / "en.yaml").string());
@@ -578,7 +579,7 @@ TEST_CASE("dict_document_t::commit, invalid record_index fails", "[i]")
 TEST_CASE("yaml_document_t::commit, intent in_progress sets status", "[i]")
 {
 	namespace fs = std::filesystem;
-	const auto temp_dir = fs::temp_directory_path() / "yampt_yaml_commit_test1";
+	const auto temp_dir = test_temp::dir() / "yampt_yaml_commit_test1";
 	fs::create_directories(temp_dir);
 
 	const auto en_path = (temp_dir / "en.yaml").string();
@@ -609,7 +610,7 @@ TEST_CASE("yaml_document_t::commit, intent in_progress sets status", "[i]")
 TEST_CASE("yaml_document_t::commit, intent model sets status", "[i]")
 {
 	namespace fs = std::filesystem;
-	const auto temp_dir = fs::temp_directory_path() / "yampt_yaml_commit_test2";
+	const auto temp_dir = test_temp::dir() / "yampt_yaml_commit_test2";
 	fs::create_directories(temp_dir);
 
 	const auto en_path = (temp_dir / "en.yaml").string();
@@ -640,7 +641,7 @@ TEST_CASE("yaml_document_t::commit, intent model sets status", "[i]")
 TEST_CASE("yaml_document_t::commit, read-only foreign file fails", "[i]")
 {
 	namespace fs = std::filesystem;
-	const auto temp_dir = fs::temp_directory_path() / "yampt_yaml_commit_test3";
+	const auto temp_dir = test_temp::dir() / "yampt_yaml_commit_test3";
 	fs::create_directories(temp_dir);
 
 	const auto en_path = string_utils::normalize_path((temp_dir / "en.yaml").string());
@@ -666,7 +667,7 @@ TEST_CASE("yaml_document_t::commit, read-only foreign file fails", "[i]")
 TEST_CASE("yaml_document_t::commit, invalid record_index fails", "[i]")
 {
 	namespace fs = std::filesystem;
-	const auto temp_dir = fs::temp_directory_path() / "yampt_yaml_commit_test4";
+	const auto temp_dir = test_temp::dir() / "yampt_yaml_commit_test4";
 	fs::create_directories(temp_dir);
 
 	const auto en_path = (temp_dir / "en.yaml").string();
@@ -713,7 +714,7 @@ TEST_CASE("dict_document_t::kind, returns dict", "[i]")
 TEST_CASE("yaml_document_t::kind, returns yaml", "[i]")
 {
 	namespace fs = std::filesystem;
-	const auto temp_dir = fs::temp_directory_path() / "yampt_yaml_kind_test";
+	const auto temp_dir = test_temp::dir() / "yampt_yaml_kind_test";
 	fs::create_directories(temp_dir);
 
 	const auto en_path = (temp_dir / "en.yaml").string();
@@ -817,7 +818,7 @@ TEST_CASE("dict_document_t::dict_kind, returns correct kind", "[i]")
 TEST_CASE("yaml_document_t::reset_to_original, clears native value", "[i]")
 {
 	namespace fs = std::filesystem;
-	const auto temp_dir = fs::temp_directory_path() / "yampt_yaml_reset_test";
+	const auto temp_dir = test_temp::dir() / "yampt_yaml_reset_test";
 	fs::create_directories(temp_dir);
 
 	const auto en_path = (temp_dir / "en.yaml").string();

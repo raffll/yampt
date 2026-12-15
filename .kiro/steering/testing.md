@@ -1,0 +1,1 @@
+Tests that write temp files build their paths with `test_temp::dir()` from `yampt.tests/source/test_temp.hpp`, which gives each test process its own folder (`%TEMP%\yampt-tests-<pid>\`), never `temp_directory_path()` directly.

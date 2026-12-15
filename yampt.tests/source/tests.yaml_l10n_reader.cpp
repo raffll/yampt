@@ -1,3 +1,4 @@
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <io/yaml_l10n_reader.hpp>
 #include <utility/string_utils.hpp>
@@ -9,7 +10,7 @@ namespace {
 std::string create_temp_yaml(const std::string & filename, const std::string & content)
 {
 	namespace fs = std::filesystem;
-	auto path = (fs::temp_directory_path() / filename).string();
+	auto path = (test_temp::dir() / filename).string();
 	path = string_utils::normalize_path(path);
 
 	std::ofstream out(path, std::ios::binary);

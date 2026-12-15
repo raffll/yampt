@@ -1,3 +1,4 @@
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <io/dict_writer.hpp>
 #include <model/dict_document.hpp>
@@ -13,7 +14,7 @@ namespace {
 std::string create_session_dict(const std::string & filename, const dict_t & data)
 {
 	namespace fs = std::filesystem;
-	auto path = (fs::temp_directory_path() / "yampt_session_test" / filename).string();
+	auto path = (test_temp::dir() / "yampt_session_test" / filename).string();
 	fs::create_directories(fs::path(path).parent_path());
 	path = string_utils::normalize_path(path);
 	app_logger_t::reset_log();
@@ -26,7 +27,7 @@ void cleanup_session()
 {
 	namespace fs = std::filesystem;
 	std::error_code error_code;
-	fs::remove_all(fs::temp_directory_path() / "yampt_session_test", error_code);
+	fs::remove_all(test_temp::dir() / "yampt_session_test", error_code);
 }
 
 dict_t make_minimal_dict()
@@ -61,7 +62,7 @@ TEST_CASE("session_t::open, loads dict document by json extension", "[i][qt]")
 TEST_CASE("session_t::open, loads yaml document by yaml extension", "[i][qt]")
 {
 	namespace fs = std::filesystem;
-	const auto temp_dir = fs::temp_directory_path() / "yampt_session_test";
+	const auto temp_dir = test_temp::dir() / "yampt_session_test";
 	fs::create_directories(temp_dir);
 
 	const auto en_path = (temp_dir / "en.yaml").string();
@@ -161,7 +162,7 @@ TEST_CASE("session_t::has_any_unsaved, true after commit", "[i][qt]")
 TEST_CASE("session_t::all_dicts, returns only dict documents", "[i][qt]")
 {
 	namespace fs = std::filesystem;
-	const auto temp_dir = fs::temp_directory_path() / "yampt_session_test";
+	const auto temp_dir = test_temp::dir() / "yampt_session_test";
 	fs::create_directories(temp_dir);
 
 	const auto dict_path = create_session_dict("dict.json", make_minimal_dict());

@@ -1,3 +1,4 @@
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <settings_store.hpp>
 #include <string>
@@ -7,11 +8,12 @@
 
 namespace {
 
-const QString merge_keys_filename = "yampt_settings_merge_keys_test.ini";
+const QString merge_keys_filename =
+    QString::fromStdString((test_temp::dir() / "yampt_settings_merge_keys_test.ini").string());
 
 QString merge_keys_path()
 {
-	return QDir(settings_store_t::settings_dir()).filePath(merge_keys_filename);
+	return merge_keys_filename;
 }
 
 void rewrite_from_second_writer()

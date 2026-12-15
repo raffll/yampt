@@ -180,6 +180,7 @@
     <ClInclude Include="..\yampt.translator\source\editor\glossary_line_preparer.hpp" />
     <ClInclude Include="..\yampt.translator\source\editor\edit_history.hpp" />
     <ClInclude Include="..\yampt.translator\source\editor\byte_limit_validator.hpp" />
+    <ClInclude Include="source\test_temp.hpp" />
     <ClInclude Include="..\yampt.translator\source\editor\find_replace.hpp" />
     <ClInclude Include="..\yampt.translator\source\model\row_source.hpp" />
     <ClInclude Include="..\yampt.editor\source\session\profile_file_reader.hpp" />

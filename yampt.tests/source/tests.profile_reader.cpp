@@ -1,3 +1,4 @@
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <io/profile_reader.hpp>
 #include <set>
@@ -409,7 +410,7 @@ TEST_CASE("profile_reader_t::resolve_mo2_plugin, no merge returns empty", "[u]")
 TEST_CASE("profile_reader_t::resolve_merge_output_path, session restore", "[i]")
 {
 	namespace fs = std::filesystem;
-	const auto temp_root = fs::temp_directory_path() / "yampt_test_session";
+	const auto temp_root = test_temp::dir() / "yampt_test_session";
 	const auto data_dir = temp_root / "Data Files";
 	fs::create_directories(data_dir);
 
@@ -429,7 +430,7 @@ TEST_CASE("profile_reader_t::resolve_merge_output_path, session restore", "[i]")
 TEST_CASE("profile_reader_t::resolve_mo2_plugin, session restore overwrite", "[i]")
 {
 	namespace fs = std::filesystem;
-	const auto temp_root = fs::temp_directory_path() / "yampt_test_mo2_session";
+	const auto temp_root = test_temp::dir() / "yampt_test_mo2_session";
 	const auto profiles_dir = temp_root / "profiles" / "Default";
 	const auto overwrite_dir = temp_root / "overwrite";
 	fs::create_directories(profiles_dir);
@@ -450,7 +451,7 @@ TEST_CASE("profile_reader_t::resolve_mo2_plugin, session restore overwrite", "[i
 TEST_CASE("profile_reader_t::resolve_merge_output_path, openmw session", "[i]")
 {
 	namespace fs = std::filesystem;
-	const auto temp_root = fs::temp_directory_path() / "yampt_test_openmw_session";
+	const auto temp_root = test_temp::dir() / "yampt_test_openmw_session";
 	const auto data_dir = temp_root / "data";
 	fs::create_directories(data_dir);
 

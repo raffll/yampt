@@ -1,3 +1,4 @@
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <patcher/patch_builder.hpp>
 #include <utility/domain_types.hpp>
@@ -204,7 +205,7 @@ TEST_CASE("build_tes3_header, yEditor-created plugin header is unchanged", "[u]"
 
 TEST_CASE("patch_builder_t::save_with_header, writes the preserved header to disk", "[u]")
 {
-	const auto path = (std::filesystem::temp_directory_path() / "yampt_header_preserve_test.esp").string();
+	const auto path = (test_temp::dir() / "yampt_header_preserve_test.esp").string();
 	const auto original = make_original_header({ morrowind, tribunal }, 7);
 
 	patch_builder_t builder;

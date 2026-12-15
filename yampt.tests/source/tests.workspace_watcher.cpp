@@ -1,3 +1,4 @@
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <session/workspace_watcher.hpp>
 #include <filesystem>
@@ -12,7 +13,7 @@ namespace {
 std::string make_temp_dir(const std::string & suffix)
 {
 	namespace fs = std::filesystem;
-	const auto base = fs::temp_directory_path() / ("yampt_watcher_" + suffix);
+	const auto base = test_temp::dir() / ("yampt_watcher_" + suffix);
 	fs::create_directories(base);
 	return base.string();
 }

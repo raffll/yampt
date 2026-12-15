@@ -1,3 +1,4 @@
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <utility/color_palette.hpp>
 #include <utility/theme_enums.hpp>
@@ -397,10 +398,10 @@ TEST_CASE("theme_system_t::get_status_color, dark saturation lower than light", 
 
 TEST_CASE("settings_store_t::theme, round-trip", "[i]")
 {
-	const auto path = settings_store_t::settings_dir() + "/test_theme_settings.ini";
+	const auto path = QString::fromStdString((test_temp::dir() / "test_theme_settings.ini").string());
 
 	{
-		settings_store_t settings("test_theme_settings.ini");
+		settings_store_t settings(path);
 		settings.set_theme(theme_t::dark);
 		REQUIRE(settings.theme() == theme_t::dark);
 		settings.set_theme(theme_t::light);
@@ -412,11 +413,11 @@ TEST_CASE("settings_store_t::theme, round-trip", "[i]")
 
 TEST_CASE("settings_store_t::theme, default is light", "[i]")
 {
-	const auto path = settings_store_t::settings_dir() + "/test_theme_empty.ini";
+	const auto path = QString::fromStdString((test_temp::dir() / "test_theme_empty.ini").string());
 	QFile::remove(path);
 
 	{
-		settings_store_t settings("test_theme_empty.ini");
+		settings_store_t settings(path);
 		REQUIRE(settings.theme() == theme_t::light);
 	}
 
@@ -425,7 +426,7 @@ TEST_CASE("settings_store_t::theme, default is light", "[i]")
 
 TEST_CASE("settings_store_t::theme, invalid defaults to light", "[i]")
 {
-	const auto path = settings_store_t::settings_dir() + "/test_theme_invalid.ini";
+	const auto path = QString::fromStdString((test_temp::dir() / "test_theme_invalid.ini").string());
 
 	{
 		QSettings raw(path, QSettings::IniFormat);
@@ -434,7 +435,7 @@ TEST_CASE("settings_store_t::theme, invalid defaults to light", "[i]")
 	}
 
 	{
-		settings_store_t settings2("test_theme_invalid.ini");
+		settings_store_t settings2(path);
 		REQUIRE(settings2.theme() == theme_t::light);
 	}
 

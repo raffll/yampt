@@ -1,4 +1,5 @@
-﻿#include <catch2/catch_all.hpp>
+﻿#include "test_temp.hpp"
+#include <catch2/catch_all.hpp>
 #include <creator/cell_matcher.hpp>
 #include <creator/dict_creator.hpp>
 #include <utility/app_logger.hpp>
@@ -139,7 +140,7 @@ TEST_CASE("cell_matcher_t::make_cell_key_text, different input produces differen
 
 TEST_CASE("dict_creator_t::make_fnam, enchantment field populated for WEAP with ENAM", "[i]")
 {
-	const auto path = (std::filesystem::temp_directory_path() / "yampt_test_enchant_creator.esm").string();
+	const auto path = (test_temp::dir() / "yampt_test_enchant_creator.esm").string();
 
 	auto make_sub = [](const std::string & sub_id, const std::string & content) -> std::string
 	{

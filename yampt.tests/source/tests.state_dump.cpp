@@ -1,3 +1,4 @@
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <controller/state_dump.hpp>
 #include <model/view_tree_model.hpp>
@@ -39,7 +40,7 @@ std::string make_weapon(const std::string & id, const std::string & name)
 
 std::string write_plugin(const std::string & filename, const std::string & records)
 {
-	const auto path = (std::filesystem::temp_directory_path() / filename).string();
+	const auto path = (test_temp::dir() / filename).string();
 	std::ofstream file(path, std::ios::binary);
 	const auto body = make_record("TES3", make_sub("HEDR", std::string(300, '\0'))) + records;
 	file.write(body.data(), static_cast<std::streamsize>(body.size()));

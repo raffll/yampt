@@ -200,6 +200,9 @@
     <ClCompile Include="..\yampt.translator\source\translator\translation_example_ops.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="source\test_temp.hpp" />
+  </ItemGroup>
+  <ItemGroup>
     <None Include="source\cpp.hint" />
   </ItemGroup>
 </Project>

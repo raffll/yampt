@@ -1,3 +1,4 @@
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <scanner/dial_info_align.hpp>
 #include <scanner/plugin_scan.hpp>
@@ -64,7 +65,7 @@ static std::string make_info_record(
 
 static std::string get_temp_path(const std::string & filename)
 {
-	return (std::filesystem::temp_directory_path() / filename).string();
+	return (test_temp::dir() / filename).string();
 }
 
 static void write_binary_file(const std::string & path, const std::string & content)

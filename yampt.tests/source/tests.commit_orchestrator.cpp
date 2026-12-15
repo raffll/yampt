@@ -1,3 +1,4 @@
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <editor/commit_orchestrator.hpp>
 #include <io/dict_writer.hpp>
@@ -13,7 +14,7 @@ namespace {
 std::string create_dict(const dict_t & data)
 {
 	namespace fs = std::filesystem;
-	auto path = (fs::temp_directory_path() / "yampt_co_test.json").string();
+	auto path = (test_temp::dir() / "yampt_co_test.json").string();
 	path = string_utils::normalize_path(path);
 	app_logger_t::reset_log();
 	dict_writer_t::write(data, path);
@@ -159,7 +160,7 @@ TEST_CASE("commit_orchestrator::execute, updates glossary for dict", "[i][qt]")
 TEST_CASE("commit_orchestrator::execute, does not update glossary for yaml", "[i][qt]")
 {
 	namespace fs = std::filesystem;
-	const auto temp_dir = fs::temp_directory_path() / "yampt_co_yaml_test";
+	const auto temp_dir = test_temp::dir() / "yampt_co_yaml_test";
 	fs::create_directories(temp_dir);
 
 	const auto en_path = (temp_dir / "en.yaml").string();

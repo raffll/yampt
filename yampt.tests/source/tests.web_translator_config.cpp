@@ -1,3 +1,4 @@
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <translator/web_translator_config.hpp>
 #include <filesystem>
@@ -8,7 +9,7 @@ namespace {
 
 std::string temp_providers_dir()
 {
-	auto path = std::filesystem::temp_directory_path() / "yampt_test_providers";
+	auto path = test_temp::dir() / "yampt_test_providers";
 	std::filesystem::create_directories(path);
 	return path.string();
 }

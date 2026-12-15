@@ -1,3 +1,4 @@
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <scanner/plugin_scan.hpp>
 #include <filesystem>
@@ -37,7 +38,7 @@ static std::string make_minimal_esm()
 static std::string write_temp_esm(const std::string & filename)
 {
 	namespace fs = std::filesystem;
-	const auto path = (fs::temp_directory_path() / filename).string();
+	const auto path = (test_temp::dir() / filename).string();
 	std::ofstream file(path, std::ios::binary);
 	const auto content = make_minimal_esm();
 	file.write(content.data(), static_cast<std::streamsize>(content.size()));

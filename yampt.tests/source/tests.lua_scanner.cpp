@@ -1,3 +1,4 @@
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <scanner/lua_scanner.hpp>
 #include <algorithm>
@@ -10,7 +11,7 @@ namespace {
 
 struct temp_data_dir_t
 {
-	std::filesystem::path root = std::filesystem::temp_directory_path() / "yampt_lua_scan_root";
+	std::filesystem::path root = test_temp::dir() / "yampt_lua_scan_root";
 
 	temp_data_dir_t()
 	{

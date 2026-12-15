@@ -1,3 +1,4 @@
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <io/dict_reader.hpp>
 #include <io/dict_writer.hpp>
@@ -11,7 +12,7 @@ namespace fs = std::filesystem;
 
 static std::string temp_path(const std::string & name)
 {
-	auto path = (fs::temp_directory_path() / name).string();
+	auto path = (test_temp::dir() / name).string();
 	return string_utils::normalize_path(path);
 }
 

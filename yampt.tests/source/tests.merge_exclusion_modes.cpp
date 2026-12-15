@@ -1,3 +1,4 @@
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <controller/save_routing.hpp>
 #include <decoder/sub_record_iter.hpp>
@@ -150,7 +151,7 @@ static merged_patch_t merge_plugins(const plugin_files_t & files, const std::vec
 	plugin_scan_t scan;
 	for (const auto & [name, body] : files)
 	{
-		const auto path = (fs::temp_directory_path() / name).string();
+		const auto path = (test_temp::dir() / name).string();
 		std::ofstream file(path, std::ios::binary);
 		file.write(body.data(), static_cast<std::streamsize>(body.size()));
 		file.close();
@@ -205,7 +206,7 @@ static merged_patch_t merge_plugins(const plugin_files_t & files, const std::vec
 		    scan.active_record_type(i) + ":" + scan.active_record_id(i), scan.active_record_content(i));
 
 	for (const auto & [name, body] : files)
-		fs::remove(fs::temp_directory_path() / name);
+		fs::remove(test_temp::dir() / name);
 
 	return patch;
 }
