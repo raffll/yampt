@@ -500,6 +500,7 @@ std::vector<std::string> plugin_session_t::parse_mo2_profile(const QString & pro
 	context.mods_path = mods_path;
 	context.game_data_path = game_data_path;
 	context.overwrite_path = mo2_root.absolutePath() + "/overwrite";
+	m_mo2_context = context;
 
 	auto paths = resolve_mo2_plugins(plugin_names, context);
 
@@ -702,6 +703,7 @@ std::vector<std::string> plugin_session_t::parse_openmw_cfg(const QString & cfg_
 	}
 	cfg_file.close();
 
+	m_openmw_data_dirs = data_dirs;
 	auto paths = resolve_openmw_content(content_names, data_dirs);
 	append_output_plugins_from_data_dirs(paths, data_dirs);
 	return paths;
@@ -748,6 +750,31 @@ std::vector<std::string> plugin_session_t::resolve_openmw_content(
 		emit log_message("[warning] no plugins resolved from openmw.cfg");
 
 	return paths;
+}
+
+std::string plugin_session_t::game_plugin_copy(const std::string & filename) const
+{
+	if (m_load_source == load_source_t::mo2_profile)
+		return profile_reader_t::resolve_mo2_plugin(
+		    filename,
+		    m_mo2_context.overwrite_path.toStdString(),
+		    m_mo2_context.enabled_mods,
+		    m_mo2_context.mods_path.toStdString(),
+		    m_mo2_context.game_data_path.toStdString(),
+		    [](const std::string & path) { return QFile::exists(QString::fromStdString(path)); });
+
+	if (m_load_source == load_source_t::openmw_cfg)
+		return resolve_single_content(filename, m_openmw_data_dirs);
+
+	if (m_load_source == load_source_t::folder)
+	{
+		const auto candidate =
+		    QDir(QString::fromStdString(m_load_base_path)).filePath(QString::fromStdString(filename));
+		if (QFile::exists(candidate))
+			return candidate.toStdString();
+	}
+
+	return {};
 }
 
 std::string plugin_session_t::resolve_single_content(
