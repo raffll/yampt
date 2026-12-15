@@ -28,12 +28,11 @@ Ordered by priority, highest first. Wrong merge results come before everything e
 
 ## Merged patch location (yEditor)
 Rules from the discussion:
-1. The list shows only what the load source gives: Open Folder the selected folder's files; MO2 the load order, each file taken from where MO2 finds it (overwrite, then the mod with the highest priority, then game Data); OpenMW the `content=` list, each file taken from the last `data=` folder that holds it.
-2. The merged patch is always saved to the output folder.
-3. After saving, the list is refreshed from the load source under rule 1.
-4. Plugins loaded from MO2 overwrite show an `[Overwrite]` label next to the icon (the icon stays); the tooltip lists the copies MO2 does not use. No extra rows for those copies.
-Open: should yEditor warn in the log when the saved patch is not the copy the list shows?
-
+1. The list shows only what the load mode sees. Open Folder: the files in the selected folder. MO2: the load order, each file taken from where MO2 finds it: overwrite, then the enabled mods from the highest priority, then game Data (the base ESMs). OpenMW: the `content=` list, each file taken from the last `data=` folder that holds it.
+2. The output folder is the save path for new files: the merged patch, cleaned plugins and new plugins. By default it points to a location the mode sees: the selected folder for Open Folder, overwrite for MO2, a `data=` folder for OpenMW.
+3. After saving to a location the mode sees, the list is refreshed from the load mode under rule 1. After saving to a location the mode does not see, the list stays as it is and a warning is written to the log.
+4. The merged patch is always last in the list, so every save gives it the current modified time.
+5. Plugins loaded from MO2 overwrite show an `[Overwrite]` label next to the icon (the icon stays); the tooltip lists the copies MO2 does not use. No extra rows for those copies.
 Current behavior (read from plugin_session.cpp, merge_controller.cpp, plugin_workspace_view.cpp, not run):
 
 | # | Mode | Where `Merged Patch.esp` is | Listed | Position in the list | Saved to |
