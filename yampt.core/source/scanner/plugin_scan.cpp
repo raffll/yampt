@@ -70,33 +70,83 @@ std::vector<std::string> plugin_scan_t::missing_masters(
 	return missing;
 }
 
-uint64_t plugin_scan_t::resolve_frmr(int plugin_idx, uint32_t raw_frmr) const
+int plugin_scan_t::find_master_loaded_before(int plugin_idx, const std::string & master_filename) const
 {
-	const uint32_t local_master = (raw_frmr & 0xFF000000) >> 24;
-	const uint32_t ref_index = raw_frmr & 0x00FFFFFF;
+	for (int i = 0; i < plugin_idx; ++i)
+	{
+		if (string_utils::case_insensitive_equal(plugin_filename(i), master_filename))
+			return i;
+	}
 
+	return -1;
+}
+
+plugin_scan_t::frmr_master_state_t plugin_scan_t::frmr_master_state(int plugin_idx, uint32_t raw_frmr) const
+{
+	const uint32_t local_master = raw_frmr >> 24;
 	if (local_master == 0)
-		return (static_cast<uint64_t>(plugin_idx) << 32) | ref_index;
+		return frmr_master_state_t::own;
 
 	const auto & masters = m_plugins[plugin_idx]->master_files;
-	const size_t master_array_idx = local_master - 1;
-	if (master_array_idx >= masters.size())
+	if (local_master > masters.size())
+		return frmr_master_state_t::invalid_master;
+
+	if (find_master_loaded_before(plugin_idx, masters[local_master - 1]) < 0)
+		return frmr_master_state_t::master_not_loaded_before;
+
+	return frmr_master_state_t::master;
+}
+
+uint64_t plugin_scan_t::resolve_frmr(int plugin_idx, uint32_t raw_frmr) const
+{
+	const uint64_t own_owner = static_cast<uint64_t>(plugin_idx) << 32;
+
+	switch (frmr_master_state(plugin_idx, raw_frmr))
 	{
-		app_logger_t::add_log(
-		    "[error] resolve_frmr: plugin_idx=" + std::to_string(plugin_idx) + " raw_frmr=" + std::to_string(raw_frmr) +
-		    " references local master index " + std::to_string(local_master) + " but the plugin declares only " +
-		    std::to_string(masters.size()) + " masters\r\n");
-		return frmr_unresolved_identity;
+	case frmr_master_state_t::own:
+	case frmr_master_state_t::master_not_loaded_before:
+		return own_owner | (raw_frmr & 0x00FFFFFF);
+	case frmr_master_state_t::invalid_master:
+		return own_owner | raw_frmr;
+	case frmr_master_state_t::master:
+		break;
 	}
 
-	const auto & master_filename = masters[master_array_idx];
-	for (int i = 0; i < static_cast<int>(m_plugins.size()); ++i)
+	const auto & master_filename = m_plugins[plugin_idx]->master_files[(raw_frmr >> 24) - 1];
+	return (static_cast<uint64_t>(find_master_loaded_before(plugin_idx, master_filename)) << 32) |
+	       (raw_frmr & 0x00FFFFFF);
+}
+
+std::vector<plugin_scan_t::frmr_master_problems_t> plugin_scan_t::count_frmr_master_problems()
+{
+	std::vector<frmr_master_problems_t> problems(m_plugins.size());
+
+	for (int plugin_idx = 0; plugin_idx < static_cast<int>(m_plugins.size()); ++plugin_idx)
 	{
-		if (plugin_filename(i) == master_filename)
-			return (static_cast<uint64_t>(i) << 32) | ref_index;
+		for (const auto & rec : m_plugins[plugin_idx]->index.entries())
+		{
+			if (rec.rec_type != "CELL")
+				continue;
+
+			const auto content = read_record_content(plugin_idx, rec.record_index);
+			sub_record_iter_t iter(content);
+			sub_record_view_t sub_view;
+
+			while (iter.next(sub_view))
+			{
+				if (sub_view.type != "FRMR")
+					continue;
+
+				const auto state = frmr_master_state(plugin_idx, read_frmr_raw_index(sub_view.data, sub_view.size));
+				if (state == frmr_master_state_t::master_not_loaded_before)
+					++problems[plugin_idx].master_not_loaded_before;
+				else if (state == frmr_master_state_t::invalid_master)
+					++problems[plugin_idx].invalid_master;
+			}
+		}
 	}
 
-	return (static_cast<uint64_t>(plugin_idx) << 32) | ref_index;
+	return problems;
 }
 
 std::string plugin_scan_t::frmr_owner_file(int plugin_idx, uint32_t raw_frmr) const

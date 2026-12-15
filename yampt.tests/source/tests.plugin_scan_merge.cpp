@@ -697,18 +697,61 @@ TEST_CASE("plugin_scan_t::build_slot_result_for, rebuilds alignment on demand", 
 	REQUIRE_FALSE(slot_result->aligned.empty());
 }
 
-TEST_CASE("plugin_scan_t::resolve_frmr, out of range master yields sentinel", "[i]")
+static std::string make_tes3_record_with_masters(const std::vector<std::string> & masters)
+{
+	auto body = make_sub_record("HEDR", std::string(300, '\0'));
+	for (const auto & master : masters)
+		body += make_sub_record("MAST", master + std::string(1, '\0')) + make_sub_record("DATA", std::string(8, '\0'));
+	return make_record("TES3", body);
+}
+
+static uint64_t frmr_identity(uint64_t plugin_idx, uint32_t value)
+{
+	return (plugin_idx << 32) | value;
+}
+
+TEST_CASE("plugin_scan_t::resolve_frmr, out of range master keeps the raw value under the plugin", "[i]")
 {
 	slot_result_fixture_t fixture;
 
-	const auto plugin_a = make_plugin({ make_weap_record("iron_dagger", "Iron Dagger") });
-	fixture.add_plugin("yampt_test_frmr_oor.esp", plugin_a);
+	fixture.add_plugin("yampt_frmr_oor_m.esm", make_plugin({ make_weap_record("dagger_m", "M") }));
+	fixture.add_plugin(
+	    "yampt_frmr_oor_a.esp",
+	    make_tes3_record_with_masters({ "yampt_frmr_oor_m.esm" }) + make_weap_record("dagger_a", "A"));
+	fixture.add_plugin(
+	    "yampt_frmr_oor_b.esp",
+	    make_tes3_record_with_masters({ "yampt_frmr_oor_m.esm" }) + make_weap_record("dagger_b", "B"));
 
-	const uint32_t raw_frmr = 0x05000010;
-	const uint64_t result = fixture.scan.resolve_frmr(0, raw_frmr);
+	const uint64_t from_a = fixture.scan.resolve_frmr(1, 0x05000010);
+	const uint64_t from_b = fixture.scan.resolve_frmr(2, 0x05000010);
 
-	REQUIRE(result == plugin_scan_t::frmr_unresolved_identity);
-	REQUIRE(result != ((static_cast<uint64_t>(0) << 32) | 0x10));
+	CHECK(from_a == frmr_identity(1, 0x05000010));
+	CHECK(from_b == frmr_identity(2, 0x05000010));
+	CHECK(from_a != fixture.scan.resolve_frmr(1, 0x00000010));
+}
+
+TEST_CASE("plugin_scan_t::resolve_frmr, master name matches the loaded file in any letter case", "[i]")
+{
+	slot_result_fixture_t fixture;
+
+	fixture.add_plugin("Yampt_Frmr_Case_M.esm", make_plugin({ make_weap_record("dagger_m", "M") }));
+	fixture.add_plugin(
+	    "yampt_frmr_case_p.esp",
+	    make_tes3_record_with_masters({ "yampt_frmr_case_m.ESM" }) + make_weap_record("dagger_p", "P"));
+
+	CHECK(fixture.scan.resolve_frmr(1, 0x01000010) == frmr_identity(0, 0x10));
+}
+
+TEST_CASE("plugin_scan_t::resolve_frmr, master loaded after the plugin is not used", "[i]")
+{
+	slot_result_fixture_t fixture;
+
+	fixture.add_plugin(
+	    "yampt_frmr_late_p.esp",
+	    make_tes3_record_with_masters({ "yampt_frmr_late_m.esm" }) + make_weap_record("dagger_p", "P"));
+	fixture.add_plugin("yampt_frmr_late_m.esm", make_plugin({ make_weap_record("dagger_m", "M") }));
+
+	CHECK(fixture.scan.resolve_frmr(0, 0x01000010) == frmr_identity(0, 0x10));
 }
 
 TEST_CASE("plugin_scan_t::resolve_frmr, in range high byte zero unchanged", "[i]")
@@ -724,6 +767,63 @@ TEST_CASE("plugin_scan_t::resolve_frmr, in range high byte zero unchanged", "[i]
 	REQUIRE(result == ((static_cast<uint64_t>(0) << 32) | 0x10));
 }
 
+static std::string make_cell_record_with_refs(const std::string & cell_name, const std::vector<uint32_t> & raw_frmrs)
+{
+	auto subs = make_sub_record("NAME", null_terminated(cell_name)) + make_sub_record("DATA", std::string(12, '\0'));
+	for (const auto raw_frmr : raw_frmrs)
+	{
+		subs += make_sub_record("FRMR", std::string(reinterpret_cast<const char *>(&raw_frmr), 4));
+		subs += make_sub_record("NAME", null_terminated("misc_com_bottle_01"));
+	}
+	return make_record("CELL", subs);
+}
+
+TEST_CASE("plugin_scan_t::frmr_master_state, classifies the master byte the way OpenMW does", "[i]")
+{
+	slot_result_fixture_t fixture;
+
+	fixture.add_plugin("yampt_frmr_state_early.esm", make_plugin({ make_weap_record("dagger_e", "E") }));
+	fixture.add_plugin(
+	    "yampt_frmr_state_p.esp",
+	    make_tes3_record_with_masters({ "yampt_frmr_state_late.esm", "Yampt_Frmr_State_Early.ESM" }) +
+	        make_weap_record("dagger_p", "P"));
+	fixture.add_plugin(
+	    "yampt_frmr_state_q.esp",
+	    make_tes3_record_with_masters({ "yampt_frmr_state_early.esm" }) + make_weap_record("dagger_q", "Q"));
+	fixture.add_plugin("yampt_frmr_state_late.esm", make_plugin({ make_weap_record("dagger_l", "L") }));
+
+	using state_t = plugin_scan_t::frmr_master_state_t;
+	CHECK(fixture.scan.frmr_master_state(2, 0x00000010) == state_t::own);
+	CHECK(fixture.scan.frmr_master_state(2, 0x01000010) == state_t::master);
+	CHECK(fixture.scan.frmr_master_state(2, 0x02000010) == state_t::invalid_master);
+	CHECK(fixture.scan.frmr_master_state(2, 0xFF000010) == state_t::invalid_master);
+	CHECK(fixture.scan.frmr_master_state(1, 0x01000010) == state_t::master_not_loaded_before);
+	CHECK(fixture.scan.frmr_master_state(1, 0x02000010) == state_t::master);
+	CHECK(fixture.scan.frmr_master_state(1, 0x03000010) == state_t::invalid_master);
+}
+
+TEST_CASE("plugin_scan_t::count_frmr_master_problems, counts placed references per plugin", "[i]")
+{
+	slot_result_fixture_t fixture;
+
+	fixture.add_plugin("yampt_frmr_count_m.esm", make_plugin({ make_cell_record_with_refs("Seyda Neen", { 1, 2 }) }));
+	fixture.add_plugin(
+	    "yampt_frmr_count_p.esp",
+	    make_tes3_record_with_masters({ "yampt_frmr_count_m.esm", "yampt_frmr_count_late.esm" }) +
+	        make_cell_record_with_refs(
+	            "Seyda Neen", { 0x00000010, 0x01000011, 0x02000012, 0x02000013, 0x07000014, 0x09000015 }));
+	fixture.add_plugin("yampt_frmr_count_late.esm", make_plugin({ make_weap_record("dagger_l", "L") }));
+
+	const auto problems = fixture.scan.count_frmr_master_problems();
+
+	REQUIRE(problems.size() == 3);
+	CHECK(problems[0].master_not_loaded_before == 0);
+	CHECK(problems[0].invalid_master == 0);
+	CHECK(problems[1].master_not_loaded_before == 2);
+	CHECK(problems[1].invalid_master == 2);
+	CHECK(problems[2].master_not_loaded_before == 0);
+	CHECK(problems[2].invalid_master == 0);
+}
 TEST_CASE("plugin_scan_t::guard_entry_computation, successful work returns true and logs nothing", "[u]")
 {
 	conflict_entry_t entry;

@@ -287,3 +287,116 @@ TEST_CASE("view_tree_model_t::set_record, dialogue conditions are shown by posit
 	std::filesystem::remove(master_path);
 	std::filesystem::remove(plugin_path);
 }
+
+namespace {
+std::string make_tes3_with_masters(const std::vector<std::string> & masters)
+{
+	auto subs = make_sub("HEDR", std::string(300, '\0'));
+	for (const auto & master : masters)
+		subs += make_sub("MAST", make_string_field(master)) + make_sub("DATA", std::string(8, '\0'));
+	return make_record("TES3", subs);
+}
+
+std::string make_cell_with_refs(const std::vector<uint32_t> & raw_frmrs)
+{
+	auto subs = make_sub("NAME", make_string_field("Frmr Test Cell")) + make_sub("DATA", make_uint32(1) + std::string(8, '\0'));
+	for (const auto raw_frmr : raw_frmrs)
+		subs += make_sub("FRMR", make_uint32(raw_frmr)) + make_sub("NAME", make_string_field("misc_com_bottle_01"));
+	return make_record("CELL", subs);
+}
+
+void collect_cell_texts(
+    const view_tree_model_t & model,
+    const QModelIndex & parent,
+    std::vector<std::string> & displays,
+    std::vector<std::string> & tooltips)
+{
+	for (int row = 0; row < model.rowCount(parent); ++row)
+	{
+		for (int column = 1; column < model.columnCount(parent); ++column)
+		{
+			const auto index = model.index(row, column, parent);
+			displays.push_back(model.data(index, Qt::DisplayRole).toString().toStdString());
+			tooltips.push_back(model.data(index, Qt::ToolTipRole).toString().toStdString());
+		}
+		collect_cell_texts(model, model.index(row, 0, parent), displays, tooltips);
+	}
+}
+} // namespace
+
+TEST_CASE("view_tree_model_t::format_frmr_cell, label and tooltip follow the master state", "[u]")
+{
+	const auto early_path = write_plugin_file("yampt_fmt_early.esm", make_tes3_header_record());
+	const auto plugin_path = write_plugin_file(
+	    "yampt_fmt_p.esp", make_tes3_with_masters({ "yampt_fmt_late.esm", "YAMPT_FMT_EARLY.ESM" }) + make_cont({}));
+	const auto late_path = write_plugin_file("yampt_fmt_late.esm", make_tes3_header_record());
+
+	plugin_scan_t scan;
+	REQUIRE(scan.load_plugin(early_path));
+	REQUIRE(scan.load_plugin(plugin_path));
+	REQUIRE(scan.load_plugin(late_path));
+
+	const auto not_loaded = view_tree_model_t::format_frmr_cell(scan, 1, (1ull << 32) | 16, 0x01000010);
+	CHECK(not_loaded.label == "yampt_fmt_p.esp, master 1, ref 16 \xE2\x9A\xA0 master not loaded before this plugin");
+	CHECK(
+	    not_loaded.tooltip == "OpenMW treats this as a new object added by yampt_fmt_p.esp, because its master "
+	                          "yampt_fmt_late.esm is not loaded before it.");
+
+	const auto invalid = view_tree_model_t::format_frmr_cell(scan, 1, (1ull << 32) | 0x05000010, 0x05000010);
+	CHECK(invalid.label == "yampt_fmt_p.esp, master 5, ref 16 \xE2\x9A\xA0 invalid master: plugin has 2 masters");
+	CHECK(
+	    invalid.tooltip == "OpenMW treats this as a new object added by yampt_fmt_p.esp, because master 5 does not "
+	                       "exist; yampt_fmt_p.esp has 2 masters.");
+
+	const auto resolved = view_tree_model_t::format_frmr_cell(scan, 1, (0ull << 32) | 16, 0x02000010);
+	CHECK(resolved.label == "yampt_fmt_early.esm, master 2, ref 16");
+	CHECK(resolved.tooltip.empty());
+
+	std::filesystem::remove(early_path);
+	std::filesystem::remove(plugin_path);
+	std::filesystem::remove(late_path);
+}
+
+TEST_CASE("view_tree_model_t::set_record, placed reference cells carry the master warning and tooltip", "[u]")
+{
+	const auto master_path = write_plugin_file(
+	    "yampt_vt_frmr_m.esm", make_tes3_header_record() + make_cell_with_refs({ 0x00000010, 0x00000011 }));
+	const auto plugin_path = write_plugin_file(
+	    "yampt_vt_frmr_p.esp",
+	    make_tes3_with_masters({ "yampt_vt_frmr_m.esm", "yampt_vt_frmr_late.esm" }) +
+	        make_cell_with_refs({ 0x01000010, 0x02000011, 0x05000012 }));
+	const auto late_path = write_plugin_file("yampt_vt_frmr_late.esm", make_tes3_header_record());
+
+	plugin_scan_t scan;
+	view_tree_model_t model;
+	REQUIRE(scan.load_plugin(master_path));
+	REQUIRE(scan.load_plugin(plugin_path));
+	REQUIRE(scan.load_plugin(late_path));
+	scan.rebuild_conflicts();
+	const auto * entry = scan.find("CELL", "Frmr Test Cell");
+	REQUIRE(entry != nullptr);
+	model.set_record(scan, *entry);
+
+	std::vector<std::string> displays;
+	std::vector<std::string> tooltips;
+	collect_cell_texts(model, QModelIndex(), displays, tooltips);
+
+	const auto has = [](const std::vector<std::string> & texts, const std::string & wanted) {
+		return std::find(texts.begin(), texts.end(), wanted) != texts.end();
+	};
+	CHECK(has(displays, "yampt_vt_frmr_m.esm, master 1, ref 16"));
+	CHECK(has(displays, "yampt_vt_frmr_p.esp, master 2, ref 17 \xE2\x9A\xA0 master not loaded before this plugin"));
+	CHECK(has(displays, "yampt_vt_frmr_p.esp, master 5, ref 18 \xE2\x9A\xA0 invalid master: plugin has 2 masters"));
+	CHECK(has(
+	    tooltips,
+	    "OpenMW treats this as a new object added by yampt_vt_frmr_p.esp, because its master yampt_vt_frmr_late.esm "
+	    "is not loaded before it."));
+	CHECK(
+	    has(tooltips,
+	        "OpenMW treats this as a new object added by yampt_vt_frmr_p.esp, because master 5 does not exist; "
+	        "yampt_vt_frmr_p.esp has 2 masters."));
+
+	std::filesystem::remove(master_path);
+	std::filesystem::remove(plugin_path);
+	std::filesystem::remove(late_path);
+}

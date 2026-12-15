@@ -434,12 +434,37 @@ void plugin_session_t::load_plugins_internal(const std::vector<std::string> & pa
 		return;
 
 	warn_missing_masters();
+	warn_frmr_master_problems();
 
 	emit load_phase(QCoreApplication::translate("yEditor", "Computing conflicts...").toStdString());
 	emit load_progress(0, 1);
 	m_scan.rebuild_conflicts([this](size_t done, size_t total)
 	{ emit load_progress(static_cast<int>(done), static_cast<int>(total)); });
 	emit plugins_loaded();
+}
+
+void plugin_session_t::warn_frmr_master_problems()
+{
+	const auto problems = m_scan.count_frmr_master_problems();
+	for (int plugin_idx = 0; plugin_idx < static_cast<int>(problems.size()); ++plugin_idx)
+	{
+		const auto & counts = problems[static_cast<size_t>(plugin_idx)];
+		const auto filename = m_scan.plugin_filename(plugin_idx);
+		if (counts.master_not_loaded_before == 0 && counts.invalid_master == 0)
+			continue;
+		std::string problem_text;
+		if (counts.master_not_loaded_before > 0)
+			problem_text = std::to_string(counts.master_not_loaded_before) +
+			               " placed references name a master that is not loaded before it";
+		if (counts.invalid_master > 0)
+		{
+			if (!problem_text.empty())
+				problem_text += ", ";
+			problem_text += std::to_string(counts.invalid_master) + " placed references have an invalid master number";
+		}
+		emit log_message(
+		    "[warning] " + filename + ": " + problem_text + "; OpenMW treats them as new objects of this plugin");
+	}
 }
 
 void plugin_session_t::warn_missing_masters()

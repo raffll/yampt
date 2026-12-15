@@ -42,7 +42,7 @@ public:
 	void register_created_plugin(const std::string & filename);
 	const std::set<std::string> & created_plugins() const;
 
-	// Guard patch is hidden until it follows its requirements (.kiro/docs/reference/guard-patch-requirements.md).
+	// Guard patch is hidden until it follows its requirements (docs/dev/reference/guard-patch-requirements.md).
 	// While off, patch_plugins() is empty everywhere (merge, icons, menu); saved marks are kept untouched.
 	static constexpr bool guard_patch_enabled = false;
 
@@ -91,6 +91,7 @@ private:
 	void unload_if_loaded();
 	void reset_scan();
 	void warn_missing_masters();
+	void warn_frmr_master_problems();
 	void restore_folder_session();
 	void restore_active_plugin(const std::string & active_path);
 	void build_lua_paths_for_mo2(const QString & profile_dir);

@@ -35,7 +35,21 @@ struct conflict_entry_t
 class plugin_scan_t
 {
 public:
-	static constexpr uint64_t frmr_unresolved_identity = 0xFFFFFFFFFFFFFFFFull;
+	// How the master byte of a placed reference resolves, following OpenMW (components/esm3/loadcell.cpp
+	// adjustRefNum and esmreader.cpp resolveParentFileIndices).
+	enum class frmr_master_state_t
+	{
+		own,                      // master byte 0: a new reference of the plugin itself
+		master,                   // names a master loaded before the plugin: a change to that master's reference
+		master_not_loaded_before, // names a master that is not loaded before the plugin: OpenMW treats it as own
+		invalid_master            // master byte larger than the plugin's master count: OpenMW treats it as own
+	};
+
+	struct frmr_master_problems_t
+	{
+		size_t master_not_loaded_before = 0;
+		size_t invalid_master = 0;
+	};
 
 	bool load_plugin(const std::string & path);
 	void set_active_plugin(const std::string & filename);
@@ -62,7 +76,13 @@ public:
 	    const conflict_entry_t & entry,
 	    const std::function<void()> & work,
 	    std::vector<std::string> & error_log);
+	// Identity (owner plugin << 32 | reference number) the way OpenMW builds its RefNum: master names match in any
+	// letter case and only among plugins loaded before this one; an out-of-range master byte keeps the whole raw
+	// value under the plugin itself.
 	uint64_t resolve_frmr(int plugin_idx, uint32_t raw_frmr) const;
+	frmr_master_state_t frmr_master_state(int plugin_idx, uint32_t raw_frmr) const;
+	// Per plugin, how many placed references in its CELL records have a master byte OpenMW cannot resolve.
+	std::vector<frmr_master_problems_t> count_frmr_master_problems();
 	std::vector<uint64_t> cell_ref_identities(int plugin_idx, const std::string & content) const;
 	using owner_filter_fn_t = std::function<bool(const std::string & owner_file)>;
 	std::string frmr_owner_file(int plugin_idx, uint32_t raw_frmr) const;
@@ -137,6 +157,7 @@ private:
 	    const conflict_entry_t & entry,
 	    const std::vector<std::string> & contents) const;
 	void insert_or_update_version(version_descriptor_t desc);
+	int find_master_loaded_before(int plugin_idx, const std::string & master_filename) const;
 
 	struct loaded_plugin_t
 	{

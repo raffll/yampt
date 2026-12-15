@@ -117,6 +117,7 @@ public:
 		int schema_field_index = -1;
 		bool show_group_value = false;
 		std::vector<std::string> values;
+		std::vector<std::string> tooltips;
 		std::vector<binary_range_t> binary_ranges;
 		std::vector<conflict_this_t> cell_conflict_this;
 		conflict_all_t row_conflict_all = conflict_all_t::only_one;
@@ -142,6 +143,20 @@ public:
 	{
 		return m_col_type_indices;
 	}
+
+	struct frmr_cell_text_t
+	{
+		std::string label;
+		std::string tooltip;
+	};
+
+	// Label and tooltip of a placed reference cell. The label is "<owner file>, master <n>, ref <number>" with a
+	// warning appended when OpenMW cannot resolve the master byte for the plugin at plugin_idx.
+	static frmr_cell_text_t format_frmr_cell(
+	    const plugin_scan_t & scan,
+	    int plugin_idx,
+	    uint64_t identity_refnum,
+	    uint32_t raw_frmr);
 
 	const view_node_t * node_from_index(const QModelIndex & index) const;
 	std::string full_value_at(const QModelIndex & index) const;
@@ -225,7 +240,6 @@ private:
 	    const ref_key_t & identity,
 	    const sub_slot_t & slot);
 
-	std::string format_frmr_label(const ref_key_t & identity, uint32_t raw_frmr) const;
 	view_node_t build_ref_child(
 	    size_t col_count,
 	    const std::vector<std::vector<sub_record_view_t>> & all_subs,

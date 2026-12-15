@@ -844,6 +844,15 @@ static QVariant sub_record_display(const view_tree_model_t::view_node_t & row, i
 	return truncate_for_display(row.values[col]);
 }
 
+static QString sub_record_tooltip(const view_tree_model_t::view_node_t & row, int column)
+{
+	const auto & source = hoists_single_leaf_child(row) ? row.children[0] : row;
+	const int col = column - 1;
+	if (col < 0 || col >= static_cast<int>(source.tooltips.size()))
+		return {};
+
+	return QString::fromStdString(source.tooltips[col]);
+}
 static QVariant sub_record_background(const view_tree_model_t::view_node_t & row, int column)
 {
 	if (row.row_conflict_all < conflict_all_t::no_conflict)
@@ -1004,7 +1013,7 @@ QVariant view_tree_model_t::data(const QModelIndex & index, int role) const
 
 	case Qt::ToolTipRole:
 		if (index.column() != 0)
-			return {};
+			return sub_record_tooltip(*node, index.column());
 
 		return merged_patch_exclusion_text::reasons(sub_record_mark_for(index, *node));
 

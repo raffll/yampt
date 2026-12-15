@@ -61,14 +61,39 @@ static std::string format_hex_chunk(const char * data_ptr, size_t data_size, siz
 	return hex_text;
 }
 
-std::string view_tree_model_t::format_frmr_label(const ref_key_t & identity, uint32_t raw_frmr) const
+view_tree_model_t::frmr_cell_text_t view_tree_model_t::format_frmr_cell(
+    const plugin_scan_t & scan,
+    int plugin_idx,
+    uint64_t identity_refnum,
+    uint32_t raw_frmr)
 {
-	const uint32_t owner_index = static_cast<uint32_t>(identity.refnum >> 32);
-	const bool owner_known = m_scan_for_header && identity.refnum != plugin_scan_t::frmr_unresolved_identity &&
-	                         owner_index < m_scan_for_header->plugin_count();
-	const std::string owner = owner_known ? m_scan_for_header->plugin_filename(static_cast<int>(owner_index)) : "?";
+	const uint32_t master_number = raw_frmr >> 24;
+	const auto state = scan.frmr_master_state(plugin_idx, raw_frmr);
+	const bool owner_is_plugin = state == plugin_scan_t::frmr_master_state_t::master_not_loaded_before ||
+	                             state == plugin_scan_t::frmr_master_state_t::invalid_master;
+	const auto owner_index = owner_is_plugin ? plugin_idx : static_cast<int>(identity_refnum >> 32);
+	const auto plugin_name = scan.plugin_filename(plugin_idx);
 
-	return owner + ", master " + std::to_string(raw_frmr >> 24) + ", ref " + std::to_string(raw_frmr & 0x00FFFFFF);
+	frmr_cell_text_t text;
+	text.label = scan.plugin_filename(owner_index) + ", master " + std::to_string(master_number) + ", ref " +
+	             std::to_string(raw_frmr & 0x00FFFFFF);
+
+	if (state == plugin_scan_t::frmr_master_state_t::master_not_loaded_before)
+	{
+		text.label += " \xE2\x9A\xA0 master not loaded before this plugin";
+		text.tooltip = "OpenMW treats this as a new object added by " + plugin_name + ", because its master " +
+		               scan.master_list(plugin_idx)[master_number - 1] + " is not loaded before it.";
+	}
+	else if (state == plugin_scan_t::frmr_master_state_t::invalid_master)
+	{
+		const auto master_count = scan.master_list(plugin_idx).size();
+		const auto masters_text = std::to_string(master_count) + (master_count == 1 ? " master" : " masters");
+		text.label += " \xE2\x9A\xA0 invalid master: plugin has " + masters_text;
+		text.tooltip = "OpenMW treats this as a new object added by " + plugin_name + ", because master " +
+		               std::to_string(master_number) + " does not exist; " + plugin_name + " has " + masters_text + ".";
+	}
+
+	return text;
 }
 
 static uint32_t read_object_index(const sub_record_view_t & sub_rec)
@@ -451,6 +476,7 @@ view_tree_model_t::view_node_t view_tree_model_t::build_ref_child(
 	child_field.values.resize(col_count);
 	child_field.binary_ranges.resize(col_count);
 	std::vector<std::string> frmr_labels(col_count);
+	child_field.tooltips.resize(col_count);
 
 	for (size_t col = 0; col < col_count; ++col)
 	{
@@ -471,7 +497,13 @@ view_tree_model_t::view_node_t view_tree_model_t::build_ref_child(
 		if (slot.type == "FRMR")
 		{
 			child_field.values[col] = std::to_string(read_frmr_ref_index(result.view.data, result.view.size));
-			frmr_labels[col] = format_frmr_label(identity, read_frmr_raw_index(result.view.data, result.view.size));
+			const auto cell_text = format_frmr_cell(
+			    *m_scan_for_header,
+			    m_column_plugin_indices[col],
+			    identity.refnum,
+			    read_frmr_raw_index(result.view.data, result.view.size));
+			frmr_labels[col] = cell_text.label;
+			child_field.tooltips[col] = cell_text.tooltip;
 		}
 		else if (slot.type == "DELE")
 			child_field.values[col] = "DELETED";
