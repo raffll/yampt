@@ -117,7 +117,6 @@ public:
 	using shadowed_copies_t = std::unordered_map<std::string, std::vector<std::string>>;
 	void set_shadowed_copies(const shadowed_copies_t & copies);
 	const std::vector<std::string> & shadowed_copies(const std::string & filename) const;
-	void replace_listed_copy(const std::string & filename, const std::string & old_path, const std::string & new_path);
 
 	size_t itm_count(int plugin_idx) const;
 	std::vector<const conflict_entry_t *> itm_entries(int plugin_idx) const;

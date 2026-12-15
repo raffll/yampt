@@ -129,8 +129,6 @@ private:
 	    const std::string & source_content);
 	int find_plugin_column(int plugin_idx) const;
 	int find_merged_patch_index() const;
-	bool saves_merged_patch_to_output_folder() const;
-	void switch_listed_merged_patch(const std::string & saved_path);
 	std::string merged_patch_locks_path() const;
 	void save_merged_patch_locks() const;
 	void load_merged_patch_locks();

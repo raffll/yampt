@@ -809,20 +809,6 @@ const std::vector<std::string> & plugin_scan_t::shadowed_copies(const std::strin
 	return it_copies == m_shadowed_copies.end() ? none : it_copies->second;
 }
 
-void plugin_scan_t::replace_listed_copy(
-    const std::string & filename,
-    const std::string & old_path,
-    const std::string & new_path)
-{
-	auto & copies = m_shadowed_copies[string_utils::to_lower(filename)];
-	const auto same_file = [](const std::string & lhs, const std::string & rhs)
-	{ return std::filesystem::path(lhs).lexically_normal() == std::filesystem::path(rhs).lexically_normal(); };
-	std::erase_if(
-	    copies, [&](const std::string & copy) { return same_file(copy, new_path) || same_file(copy, old_path); });
-	if (!old_path.empty() && !same_file(old_path, new_path))
-		copies.insert(copies.begin(), old_path);
-}
-
 bool plugin_scan_t::is_active_plugin(int idx) const
 {
 	return idx == m_active_plugin_idx;

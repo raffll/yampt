@@ -807,7 +807,7 @@ std::string merge_controller_t::resolve_active_output_path() const
 {
 	const int active_idx = m_session.scan().active_plugin_index();
 
-	if (active_idx >= 0 && !saves_merged_patch_to_output_folder())
+	if (active_idx >= 0)
 	{
 		const auto & original_path = m_session.scan().plugin_path(active_idx);
 		const bool is_loaded_plugin = original_path.find_first_of("/\\") != std::string::npos;
@@ -824,52 +824,6 @@ std::string merge_controller_t::resolve_active_output_path() const
 	    active_idx >= 0 ? m_session.scan().plugin_filename(active_idx) : std::string(merged_patch::filename);
 
 	return QDir(QString::fromStdString(output_dir)).filePath(QString::fromStdString(filename)).toStdString();
-}
-
-// With an MO2 profile or an OpenMW config the merged patch is always written to the output folder, even when the
-// load order lists a copy somewhere else. Open Folder saves back to the listed file.
-bool merge_controller_t::saves_merged_patch_to_output_folder() const
-{
-	const auto & scan = m_session.scan();
-	const int active_idx = scan.active_plugin_index();
-	if (active_idx < 0 ||
-	    !string_utils::case_insensitive_equal(scan.plugin_filename(active_idx), merged_patch::filename))
-		return false;
-
-	return m_session.load_source() == plugin_session_t::load_source_t::mo2_profile ||
-	       m_session.load_source() == plugin_session_t::load_source_t::openmw_cfg;
-}
-
-void merge_controller_t::switch_listed_merged_patch(const std::string & saved_path)
-{
-	auto & scan = m_session.scan();
-	const int active_idx = scan.active_plugin_index();
-	const auto old_path = scan.plugin_path(active_idx);
-	const bool old_is_file = old_path.find_first_of("/\\") != std::string::npos;
-	const auto same_file = [](const std::string & lhs, const std::string & rhs)
-	{ return std::filesystem::path(lhs).lexically_normal() == std::filesystem::path(rhs).lexically_normal(); };
-
-	if (!old_is_file || !same_file(old_path, saved_path))
-	{
-		scan.reload_active_plugin(saved_path);
-		scan.replace_listed_copy(std::string(merged_patch::filename), old_is_file ? old_path : std::string(), saved_path);
-		scan.rebuild_conflicts();
-		if (m_refresh)
-			m_refresh();
-		else
-			m_nav_view.rebuild_preserving_state();
-		m_log("[info] merged patch is now listed from " + saved_path);
-	}
-
-	const auto game_copy = m_session.game_plugin_copy(std::string(merged_patch::filename));
-	if (!game_copy.empty() && !same_file(game_copy, saved_path))
-		m_log(
-		    "[warning] " + std::string(merged_patch::filename) + " was saved to " + saved_path +
-		    ", but the game loads another copy: " + game_copy);
-	else if (game_copy.empty())
-		m_log(
-		    "[warning] " + std::string(merged_patch::filename) + " was saved to " + saved_path +
-		    ", an output folder the game does not read");
 }
 
 std::string merge_controller_t::output_dir_relative_for_source() const
@@ -917,17 +871,12 @@ void merge_controller_t::save_active_plugin()
 	const bool saved = is_editor_created_plugin(output_filename)
 	                       ? save_active_to_file(output_path, "yEditor", description)
 	                       : save_loaded_plugin_to_file(output_path);
-	if (!saved)
-	{
+	if (saved)
+		m_log(
+		    "[info] saved " + output_path + " (" + std::to_string(m_session.scan().active_record_count()) +
+		    " records)");
+	else
 		m_log("[error] failed to save " + output_path);
-		return;
-	}
-
-	m_log(
-	    "[info] saved " + output_path + " (" + std::to_string(m_session.scan().active_record_count()) + " records)");
-
-	if (saves_merged_patch_to_output_folder())
-		switch_listed_merged_patch(output_path);
 }
 
 bool merge_controller_t::save_active_to_file(

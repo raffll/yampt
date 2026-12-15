@@ -55,8 +55,6 @@ public:
 
 	const std::vector<std::string> & lua_data_paths() const;
 	const std::vector<std::string> & lua_mod_names() const;
-	// The copy of the plugin the game loads, by the rules of the current load source, or an empty string.
-	std::string game_plugin_copy(const std::string & filename) const;
 
 signals:
 	void plugins_loaded();
@@ -88,9 +86,7 @@ private:
 	std::vector<std::string> resolve_openmw_content(
 	    const std::vector<std::string> & content_names,
 	    const std::vector<std::string> & data_dirs);
-	static std::string resolve_single_content(
-	    const std::string & content_name,
-	    const std::vector<std::string> & data_dirs);
+	std::string resolve_single_content(const std::string & content_name, const std::vector<std::string> & data_dirs);
 	void load_plugins_internal(const std::vector<std::string> & paths);
 	void unload_if_loaded();
 	void reset_scan();
@@ -111,6 +107,4 @@ private:
 	std::vector<std::string> m_lua_data_paths;
 	std::vector<std::string> m_lua_mod_names;
 	plugin_scan_t::shadowed_copies_t m_shadowed_copies;
-	mo2_resolve_context_t m_mo2_context;
-	std::vector<std::string> m_openmw_data_dirs;
 };

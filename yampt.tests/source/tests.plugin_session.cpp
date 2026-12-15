@@ -275,17 +275,15 @@ TEST_CASE(
 	CHECK(std::filesystem::path(skipped.front()) == mo2.mod / "Merged Patch.esp");
 }
 
-TEST_CASE("plugin_session_t::game_plugin_copy, MO2 picks overwrite over the mod folder", "[u][qt]")
+TEST_CASE("plugin_session_t::load_from_mo2_profile, merged patch not in the load order is not listed", "[u][qt]")
 {
-const mo2_fixture_t mo2("yampt_session_mo2_game_copy");
-write_synthetic_plugin(mo2.mod, "Merged Patch.esp");
-mo2.write_load_order({ "Morrowind.esm", "Merged Patch.esp" });
+	const mo2_fixture_t mo2("yampt_session_mo2_unlisted");
+	write_synthetic_plugin(mo2.overwrite, "Merged Patch.esp");
+	mo2.write_load_order({ "Morrowind.esm" });
 
-plugin_session_t session;
-session.load_from_mo2_profile(QString::fromStdString(mo2.profile.generic_string()));
-CHECK(std::filesystem::path(session.game_plugin_copy("Merged Patch.esp")) == mo2.mod / "Merged Patch.esp");
+	plugin_session_t session;
+	session.load_from_mo2_profile(QString::fromStdString(mo2.profile.generic_string()));
 
-write_synthetic_plugin(mo2.overwrite, "Merged Patch.esp");
-CHECK(std::filesystem::path(session.game_plugin_copy("Merged Patch.esp")) == mo2.overwrite / "Merged Patch.esp");
-CHECK(session.game_plugin_copy("Missing.esp").empty());
+	CHECK(loaded_filenames(session.scan()) == std::vector<std::string> { "Morrowind.esm" });
+	CHECK_FALSE(session.scan().has_active());
 }
