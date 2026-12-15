@@ -21,9 +21,6 @@
 - [CHANGE] In the record view, the reference row of a placed object now shows the plugin that placed it, the stored master number and the reference number, for example Morrowind.esm, master 1, ref 12345, instead of the reference number alone
 - [FIX] The merged patch now removes an armor or clothing body part that an earlier plugin removed, when the winning plugin left that part as the master has it. Previously the part was kept
 - [FIX] The record view now lines up armor and clothing body parts by body slot across plugins, including parts that have no male or female model. Previously every part was shown in file order, so a plugin that added or removed a part made the remaining parts look changed
-- [NEW] Plugins loaded from MO2's overwrite folder now show an [Overwrite] label next to their icon, the merged patch included. Hovering over the plugin row shows where it was loaded from and lists the other copies MO2 does not use
-- [FIX] yEditor now uses the copy of the merged patch the game loads and saves back to that file. With an MO2 profile, a merged patch in a mod folder is now listed and used in its place in the load order; when overwrite also has a copy, the overwrite copy is used. Previously only the copy in overwrite was used and it was always moved to the end of the list
-- [CHANGE] A merged patch that is only in the output folder and not in the load order is no longer listed, because the game does not load it. yEditor writes a warning to the log instead. Create Merged Patch still saves a new patch to the output folder
 ## [0.1321] - 2026-11-30
 
 ### yEditor

@@ -106,5 +106,4 @@ private:
 	std::string m_load_base_path;
 	std::vector<std::string> m_lua_data_paths;
 	std::vector<std::string> m_lua_mod_names;
-	plugin_scan_t::shadowed_copies_t m_shadowed_copies;
 };

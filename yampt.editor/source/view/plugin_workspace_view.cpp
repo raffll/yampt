@@ -228,7 +228,6 @@ void plugin_workspace_view_t::on_load_mo2_profile()
 	show_progress(tr("Loading plugins..."));
 	m_session->load_from_mo2_profile(profile_dir);
 	m_merge_controller->sync_active_locks();
-	m_merge_controller->load_existing_merged_patch();
 	hide_progress();
 	m_settings.set_last_directory(profile_dir.toStdString());
 }
@@ -246,7 +245,6 @@ void plugin_workspace_view_t::on_load_openmw_cfg()
 	show_progress(tr("Loading plugins..."));
 	m_session->load_from_openmw_cfg(cfg_path);
 	m_merge_controller->sync_active_locks();
-	m_merge_controller->load_existing_merged_patch();
 	hide_progress();
 	const auto cfg_dir = QFileInfo(cfg_path).absolutePath();
 	m_settings.set_last_directory(cfg_dir.toStdString());
@@ -901,7 +899,6 @@ void plugin_workspace_view_t::restore_session_state()
 	show_progress(tr("Loading plugins..."));
 	m_session->restore_session_state(ini_path);
 	m_merge_controller->sync_active_locks();
-	m_merge_controller->load_existing_merged_patch();
 	hide_progress();
 
 	emit active_plugin_changed(active_plugin_filename());

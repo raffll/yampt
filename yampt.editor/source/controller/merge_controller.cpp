@@ -134,33 +134,51 @@ bool merge_controller_t::create_merged_patch()
 
 void merge_controller_t::load_existing_merged_patch()
 {
-auto & scan = m_session.scan();
-const int merged_idx = find_merged_patch_index();
-if (merged_idx >= 0)
-{
-if (scan.has_active())
-return;
+	const auto path = resolve_active_output_path();
+	if (path.empty())
+		return;
 
-scan.set_active_from_loaded(merged_idx);
-load_merged_patch_locks();
-scan.rebuild_conflicts();
-m_log("[info] tagged existing plugin as merge: " + scan.plugin_filename(merged_idx));
-return;
-}
+	if (!std::filesystem::exists(path))
+	{
+		m_log("[warning] merged patch not found: " + path);
+		return;
+	}
 
-const auto output_dir = resolve_output_directory();
-if (output_dir.empty())
-return;
+	if (m_session.scan().has_active())
+		return;
 
-const auto unlisted_path =
-    QDir(QString::fromStdString(output_dir)).filePath(QString::fromStdString(std::string(merged_patch::filename)));
-if (!QFile::exists(unlisted_path))
-return;
+	auto merge_filename = std::filesystem::path(path).filename().string();
 
-m_log(
-    "[warning] " + std::string(merged_patch::filename) + " in the output folder is not in the load order, so it is "
-    "not listed and the game does not load it: " + unlisted_path.toStdString() +
-    ". Add it to the load order and load again to use it. Create Merged Patch writes a new patch to that file.");
+	for (int i = 0; i < static_cast<int>(m_session.scan().plugin_count()); ++i)
+	{
+		if (m_session.scan().plugin_filename(i) == merge_filename)
+		{
+			m_session.scan().set_active_from_loaded(i);
+			load_merged_patch_locks();
+			m_session.scan().rebuild_conflicts();
+			m_log("[info] tagged existing plugin as merge: " + merge_filename);
+			return;
+		}
+	}
+
+	try
+	{
+		if (!m_session.scan().load_plugin(path))
+		{
+			m_log("[error] cannot load merged patch (not a TES3 file): " + path);
+			return;
+		}
+
+		const int loaded_idx = static_cast<int>(m_session.scan().plugin_count()) - 1;
+		m_session.scan().set_active_from_loaded(loaded_idx);
+		load_merged_patch_locks();
+		m_session.scan().rebuild_conflicts();
+		m_log("[info] loaded existing merged patch: " + path);
+	}
+	catch (const std::exception & error)
+	{
+		m_log("[error] cannot load merged patch: " + std::string(error.what()));
+	}
 }
 
 static void stamp_current_modified_time(const std::string & path)
@@ -1158,7 +1176,7 @@ int merge_controller_t::find_merged_patch_index() const
 	const auto & scan = m_session.scan();
 	for (int i = 0; i < static_cast<int>(scan.plugin_count()); ++i)
 	{
-		if (string_utils::case_insensitive_equal(scan.plugin_filename(i), merged_patch::filename))
+		if (scan.plugin_filename(i) == merged_patch::filename)
 			return i;
 	}
 
@@ -1168,9 +1186,7 @@ int merge_controller_t::find_merged_patch_index() const
 void merge_controller_t::sync_active_locks()
 {
 	const int active_idx = m_session.scan().active_plugin_index();
-	const bool active_is_merged_patch = active_idx >= 0 && string_utils::case_insensitive_equal(
-	                                                       m_session.scan().plugin_filename(active_idx), merged_patch::filename);
-	if (active_is_merged_patch)
+	if (active_idx >= 0 && m_session.scan().plugin_filename(active_idx) == merged_patch::filename)
 		load_merged_patch_locks();
 	else
 		m_session.scan().set_active_locks({});

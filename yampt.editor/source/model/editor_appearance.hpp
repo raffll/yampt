@@ -17,7 +17,7 @@ public:
 
 	void set_merge_exclusions(const merge_exclusions_t * exclusions);
 	QString plugin_prefix(int plugin_idx) const;
-	QString plugin_tooltip(int plugin_idx) const;
+	QString plugin_exclusion_tooltip(int plugin_idx) const;
 
 	QBrush foreground_brush(conflict_this_t cls) const;
 	QBrush background_brush(conflict_all_t cls) const;

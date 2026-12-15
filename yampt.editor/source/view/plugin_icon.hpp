@@ -30,8 +30,6 @@ inline QString prefix(const tier_flags_t & flags)
 {
 	QString icons = role_icon(flags) + " ";
 
-	if (flags.is_overridden)
-		icons += QCoreApplication::translate("yEditor", "[Overwrite]") + " ";
 	if (flags.is_active)
 		icons += QCoreApplication::translate("yEditor", "[Active]") + " ";
 	if (flags.is_excluded)

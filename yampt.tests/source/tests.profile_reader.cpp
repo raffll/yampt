@@ -465,34 +465,3 @@ TEST_CASE("profile_reader_t::resolve_merge_output_path, openmw session", "[i]")
 
 	fs::remove_all(temp_root);
 }
-
-TEST_CASE("profile_reader_t::mo2_plugin_candidates, every copy in MO2 priority order", "[u]")
-{
-	std::set<std::string> existing = {
-		"/overwrite/plugin.esp",
-		"/mods/ModB/plugin.esp",
-		"/mods/ModA/plugin.esp",
-		"/game/Data Files/plugin.esp",
-	};
-	auto file_exists = [&](const std::string & path) { return existing.count(path) > 0; };
-
-	const auto result = profile_reader_t::mo2_plugin_candidates(
-	    "plugin.esp", "/overwrite", { "ModA", "ModB" }, "/mods", "/game/Data Files", file_exists);
-
-	REQUIRE(
-	    result == std::vector<std::string> {
-	                  "/overwrite/plugin.esp",
-	                  "/mods/ModA/plugin.esp",
-	                  "/mods/ModB/plugin.esp",
-	                  "/game/Data Files/plugin.esp",
-	              });
-}
-
-TEST_CASE("profile_reader_t::mo2_plugin_candidates, empty when no copy exists", "[u]")
-{
-	auto file_exists = [](const std::string &) { return false; };
-
-	REQUIRE(
-	    profile_reader_t::mo2_plugin_candidates("plugin.esp", "/overwrite", { "ModA" }, "/mods", "/game", file_exists)
-	        .empty());
-}

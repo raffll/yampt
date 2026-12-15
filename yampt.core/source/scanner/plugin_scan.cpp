@@ -797,18 +797,6 @@ const plugin_index_t & plugin_scan_t::index(int idx) const
 	return m_plugins[idx]->index;
 }
 
-void plugin_scan_t::set_shadowed_copies(const shadowed_copies_t & copies)
-{
-	m_shadowed_copies = copies;
-}
-
-const std::vector<std::string> & plugin_scan_t::shadowed_copies(const std::string & filename) const
-{
-	static const std::vector<std::string> none;
-	const auto it_copies = m_shadowed_copies.find(string_utils::to_lower(filename));
-	return it_copies == m_shadowed_copies.end() ? none : it_copies->second;
-}
-
 bool plugin_scan_t::is_active_plugin(int idx) const
 {
 	return idx == m_active_plugin_idx;

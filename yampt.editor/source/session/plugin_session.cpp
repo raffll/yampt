@@ -3,7 +3,6 @@
 #include "merged_patch_name.hpp"
 #include <io/folder_plugin_order.hpp>
 #include <io/profile_reader.hpp>
-#include <utility/string_utils.hpp>
 #include <algorithm>
 #include <QCoreApplication>
 #include <QDir>
@@ -30,7 +29,6 @@ void plugin_session_t::unload_if_loaded()
 void plugin_session_t::load_from_folder(const std::vector<std::string> & paths, const std::string & base_path)
 {
 	unload_if_loaded();
-	m_shadowed_copies.clear();
 	m_load_base_path = base_path;
 	m_load_source = load_source_t::folder;
 	m_lua_data_paths = { base_path };
@@ -80,7 +78,6 @@ void plugin_session_t::reset_scan()
 {
 	m_scan = plugin_scan_t();
 	m_scan.set_ignored_conflict_sub_records(m_ignored_conflict_sub_records);
-	m_scan.set_shadowed_copies(m_shadowed_copies);
 }
 
 void plugin_session_t::set_ignored_conflict_sub_records(const sub_record_key_set_t & ignored)
@@ -289,7 +286,6 @@ std::vector<std::string> plugin_session_t::list_folder_plugins(const std::string
 
 void plugin_session_t::restore_folder_session()
 {
-	m_shadowed_copies.clear();
 	const auto paths = list_folder_plugins(m_load_base_path);
 
 	if (paths.empty())
@@ -415,7 +411,7 @@ void plugin_session_t::load_plugins_internal(const std::vector<std::string> & pa
 
 			const int loaded_idx = static_cast<int>(m_scan.plugin_count()) - 1;
 
-			if (string_utils::case_insensitive_equal(filename, merged_patch::filename))
+			if (filename == merged_patch::filename)
 			{
 				m_scan.set_active_from_loaded(loaded_idx);
 				emit log_message("[info] loaded merge plugin: " + filename);
@@ -467,7 +463,6 @@ void plugin_session_t::warn_missing_masters()
 
 std::vector<std::string> plugin_session_t::parse_mo2_profile(const QString & profile_dir)
 {
-	m_shadowed_copies.clear();
 	auto plugin_names = read_load_order(profile_dir);
 	if (plugin_names.empty())
 		return {};
@@ -597,9 +592,8 @@ QString plugin_session_t::resolve_game_data_path(const QString & mo2_root_path)
 
 void plugin_session_t::append_output_plugins(std::vector<std::string> & paths, const QString & output_dir)
 {
-	// The merged patch stays where the load order put it; only created plugins are taken from the output folder.
 	std::set<std::string> output_names = m_created_plugins;
-	output_names.erase(std::string(merged_patch::filename));
+	output_names.insert(std::string(merged_patch::filename));
 
 	const auto matches_output = [&output_names](const std::string & path)
 	{
@@ -646,16 +640,6 @@ std::vector<std::string> plugin_session_t::resolve_mo2_plugins(
 			continue;
 		}
 
-		const auto candidates = profile_reader_t::mo2_plugin_candidates(
-		    name,
-		    context.overwrite_path.toStdString(),
-		    context.enabled_mods,
-		    context.mods_path.toStdString(),
-		    context.game_data_path.toStdString(),
-		    file_exists);
-		if (candidates.size() > 1)
-			m_shadowed_copies[string_utils::to_lower(name)] = { candidates.begin() + 1, candidates.end() };
-
 		if (profile_reader_t::is_openmw_stub_name(name) && resolved.size() == 1)
 			emit log_message("[warning] openmw stub " + name + ": real file not found, loading stub only");
 
@@ -670,7 +654,6 @@ std::vector<std::string> plugin_session_t::resolve_mo2_plugins(
 
 std::vector<std::string> plugin_session_t::parse_openmw_cfg(const QString & cfg_path)
 {
-	m_shadowed_copies.clear();
 	QFile cfg_file(cfg_path);
 	if (!cfg_file.open(QIODevice::ReadOnly | QIODevice::Text))
 	{
@@ -712,7 +695,7 @@ void plugin_session_t::append_output_plugins_from_data_dirs(
     const std::vector<std::string> & data_dirs)
 {
 	std::set<std::string> output_names = m_created_plugins;
-	output_names.erase(std::string(merged_patch::filename));
+	output_names.insert(std::string(merged_patch::filename));
 
 	for (auto it_dir = data_dirs.rbegin(); it_dir != data_dirs.rend(); ++it_dir)
 	{
