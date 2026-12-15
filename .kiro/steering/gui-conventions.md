@@ -16,7 +16,7 @@ table->verticalHeader()->setDefaultSectionSize(24);
 
 This applies to both yampt.translator and yampt.editor settings pages. The default Qt row height is too tall for dense data tables like provider lists and shortcut tables.
 
-GUI tests assert conventions like this one (for example a settings `QTableWidget`'s `verticalHeader()->defaultSectionSize() == 24`). This file remains the source of truth for the conventions themselves; for how such tests are built see `engineering-discipline.md` → "GUI (Widget) Tests".
+GUI tests for these conventions: see `.kiro/steering/testing.md`.
 
 ## Panel Padding
 
