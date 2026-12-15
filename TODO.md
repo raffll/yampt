@@ -3,7 +3,6 @@
 Ordered by priority, highest first. Wrong merge results come before everything else.
 
 ## Medium
-- Merged patch location: a merged patch can be in the loaded folder (Open Folder), in a mod folder or overwrite (MO2), in the per-mode output folder from Settings, or at a path the user sets. load_existing_merged_patch (merge_controller.cpp) only checks the output folder path, so a patch that is only in the load order is not used (logs "merged patch not found"), and with copies in both places the one picked is the loaded one by file name. Proposed rule: read the copy the game loads (the last Merged Patch.esp in the load order, overwrite included), else the user path or output folder; always save back to the file that was read (keeps b180c8d); create a new one at the user path, else the output folder. Reproduce each of the four places first and pin them with tests — yEditor
 - Cell reference master resolution (f5008a2 audit, not seen in real data): resolve_frmr (plugin_scan.cpp) matches master names case-sensitively while missing_masters matches case-insensitively, so a plugin that declares morrowind.esm against a loaded Morrowind.esm would not align with the master's objects; and every out-of-range master index maps to one shared frmr_unresolved_identity, so such objects from different plugins could share a row. scripts/analysis/find_frmr_master_issues.py found neither in the D: and NAS MO2 profiles — yEditor
 
 - Copying a cell by hand keeps the source plugin's master numbers: copying a whole CELL from a plugin into the merged patch in yEditor (plugin_scan_t::copy_record_to_active and the merge_controller copy paths) does not call localize_cell_refs_to_active, so its placed references keep the master numbers of the source plugin's master list, which can name a different file in the merged patch. Only the auto-merge path rewrites them. Write a failing test first — yEditor
@@ -26,3 +25,27 @@ Ordered by priority, highest first. Wrong merge results come before everything e
 - Lua scan counts `.omwscripts` files that are not in the load order: OpenMW only loads omwscripts listed as content files, but `lua_scanner_t::scan` (lua_scanner.cpp) parses every `.omwscripts` at each data-folder root, so a disabled script file can still produce Lua conflicts. Pass the load order in and skip files not in it — yEditor
 - guard_entry_computation (plugin_scan.cpp, from 9499737) catches every exception per conflict entry and skips it, so a real failure shows as a record without conflicts; nothing throws today (missing-master load of TR_Mainland without Tamriel_Data has no errors). Remove it if a no-fallbacks cleanup is done — yEditor
 - Guard patch is hidden (plugin_session_t::guard_patch_enabled = false): make the merge follow .kiro/docs/reference/guard-patch-requirements.md (follow the guard only where it disagrees with the plugins before it; a later plugin equal to the master does not undo the guard; per field, bit and list entry), pin shockball and Com_Chest_11_k01 as tests, add the grey/purple record view coloring, then re-enable the menu, icon, manual and README entries and the user guide (.kiro/docs/reference/guard-patch-guide, move it back to docs/) — yEditor
+
+## Merged patch location (yEditor)
+Rules from the discussion:
+1. The list shows only what the load source gives: Open Folder the selected folder's files; MO2 the load order, each file taken from where MO2 finds it (overwrite, then the mod with the highest priority, then game Data); OpenMW the `content=` list, each file taken from the last `data=` folder that holds it.
+2. The merged patch is always saved to the output folder.
+3. After saving, the list is refreshed from the load source under rule 1.
+4. Plugins loaded from MO2 overwrite show an `[Overwrite]` label next to the icon (the icon stays); the tooltip lists the copies MO2 does not use. No extra rows for those copies.
+Open: should yEditor warn in the log when the saved patch is not the copy the list shows?
+
+Current behavior (read from plugin_session.cpp, merge_controller.cpp, plugin_workspace_view.cpp, not run):
+
+| # | Mode | Where `Merged Patch.esp` is | Listed | Position in the list | Saved to |
+|---|---|---|---|---|---|
+| 1 | Open Folder | In the selected folder | Yes, that file | Its place in the folder order | That file |
+| 2 | Open Folder | Not in the folder, but in the output folder | Yes, loaded from the output folder after the folder loads | Added at the end | That file |
+| 3 | Open Folder | Nowhere | No, the log says "merged patch not found" | — | New patch to the output folder on Create Merged Patch |
+| 4 | MO2 | In overwrite, in `loadorder.txt` or not | Yes, the overwrite copy | Always moved to the end | The overwrite file |
+| 5 | MO2 | Only in a mod folder, listed in `loadorder.txt` | No, removed from the list | — | New patch to the output folder on Create Merged Patch |
+| 6 | MO2 | In a mod folder and in overwrite | Yes, the overwrite copy only | Always moved to the end | The overwrite file |
+| 7 | MO2 | Nowhere | No | — | New patch to the output folder on Create Merged Patch |
+| 8 | OpenMW | In one or more `data=` folders, in `content=` or not | Yes, the copy in the last `data=` folder that holds it | Always moved to the end | That file |
+| 9 | OpenMW | Nowhere | No | — | New patch to the output folder on Create Merged Patch |
+
+In every row: a loaded file named exactly `Merged Patch.esp` (case-sensitive) becomes the active plugin; saving goes back to the listed file and the output folder setting is used only when no merged patch is listed; in MO2 mode the patch is always read from overwrite, whatever the MO2 output folder setting is; plugins from overwrite get the ⚡ icon but the merged patch shows ⚙, and there is no text tag; the locks file is always in the output folder; other created plugins follow rows 4 and 8.
