@@ -190,8 +190,15 @@ void plugin_workspace_view_t::load_plugins_from_paths(
 	if (selected.empty())
 		return;
 
+	load_selected_plugins(selected, base_path);
+}
+
+void plugin_workspace_view_t::load_selected_plugins(
+    const std::vector<std::string> & paths,
+    const std::string & base_path)
+{
 	show_progress(tr("Loading plugins..."));
-	m_session->load_from_folder(selected, base_path);
+	m_session->load_from_folder(paths, base_path);
 	m_merge_controller->sync_active_locks();
 	hide_progress();
 }
@@ -257,16 +264,22 @@ void plugin_workspace_view_t::on_unload_all()
 
 void plugin_workspace_view_t::on_create_merged_patch()
 {
+	create_merged_patch_and_refresh();
+}
+
+bool plugin_workspace_view_t::create_merged_patch_and_refresh()
+{
 	m_progress_label = tr("Creating merged patch...");
 	const bool created = m_merge_controller->create_merged_patch();
 	hide_progress();
 	m_progress_label.clear();
 
 	if (!created)
-		return;
+		return false;
 
 	refresh_all_views();
 	update_status();
+	return true;
 }
 
 void plugin_workspace_view_t::on_create_new_plugin()
@@ -868,11 +881,8 @@ void plugin_workspace_view_t::save_session_state()
 	}
 }
 
-void plugin_workspace_view_t::restore_session_state()
+void plugin_workspace_view_t::apply_saved_view_settings(QSettings & settings)
 {
-	const auto ini_path = QDir(settings_store_t::settings_dir()).filePath("yEditor.ini");
-	QSettings settings(ini_path, QSettings::IniFormat);
-
 	m_conflicts_only = false;
 	m_hide_duplicates = settings.value("view/hide_duplicates", false).toBool();
 	m_show_openmw_stubs = settings.value("view/show_openmw_stubs", false).toBool();
@@ -883,6 +893,84 @@ void plugin_workspace_view_t::restore_session_state()
 	    settings.value("view/show_optional_placeholders", false).toBool());
 	m_nav_view->set_hide_duplicates(m_hide_duplicates);
 	m_nav_view->set_hide_openmw_stubs(!m_show_openmw_stubs);
+}
+
+void plugin_workspace_view_t::apply_saved_view_settings()
+{
+	QSettings settings(m_settings.file_path(), QSettings::IniFormat);
+	apply_saved_view_settings(settings);
+}
+
+void plugin_workspace_view_t::set_automation_mode(bool enabled)
+{
+	m_automation_mode = enabled;
+	m_merge_controller->set_automation_mode(enabled);
+}
+
+// Open Folder without the folder picker and with the plugin selection the dialog preselects (every plugin). The
+// last directory is not stored.
+bool plugin_workspace_view_t::automation_load_folder(const std::string & folder)
+{
+	const auto paths = plugin_session_t::list_folder_plugins(folder);
+	if (paths.empty())
+	{
+		log_message("[warning] no ESM/ESP files found in " + folder);
+		return false;
+	}
+
+	load_selected_plugins(paths, folder);
+	m_merge_controller->load_existing_merged_patch();
+	return m_session->scan().plugin_count() > 0;
+}
+
+// The given plugins in the given order, loaded as Open Folder loads its selection, with no folder: there is no output
+// folder, so no merged patch is taken from it and no locks file is read.
+bool plugin_workspace_view_t::automation_load_plugins(const std::vector<std::string> & paths)
+{
+	load_selected_plugins(paths, {});
+	return m_session->scan().plugin_count() == paths.size();
+}
+
+bool plugin_workspace_view_t::automation_create_merged_patch()
+{
+	return create_merged_patch_and_refresh();
+}
+
+const view_tree_model_t * plugin_workspace_view_t::automation_show_record(
+    const std::string & rec_type,
+    const std::string & record_id)
+{
+	const auto * entry = m_session->scan().find(rec_type, record_id);
+	if (entry == nullptr)
+	{
+		for (const auto & candidate : m_session->scan().entries())
+		{
+			if (candidate.rec_type == rec_type && string_utils::case_insensitive_equal(candidate.record_id, record_id))
+			{
+				entry = &candidate;
+				break;
+			}
+		}
+	}
+
+	if (entry == nullptr)
+		return nullptr;
+
+	display_record_in_view(*entry);
+	return m_record_view->model();
+}
+
+conflict_sub_record_filter::display_scope_t plugin_workspace_view_t::automation_conflict_scope() const
+{
+	return conflict_sub_record_filter::scope_for(m_advanced_filter);
+}
+
+void plugin_workspace_view_t::restore_session_state()
+{
+	const auto ini_path = QDir(settings_store_t::settings_dir()).filePath("yEditor.ini");
+	QSettings settings(ini_path, QSettings::IniFormat);
+
+	apply_saved_view_settings(settings);
 
 	auto nav_header_state = settings.value("view/nav_header").toByteArray();
 	if (!nav_header_state.isEmpty())
@@ -929,6 +1017,9 @@ void plugin_workspace_view_t::restore_session_state()
 
 void plugin_workspace_view_t::show_progress(const QString & label)
 {
+	if (m_automation_mode)
+		return;
+
 	if (!m_progress_dialog)
 	{
 		m_progress_dialog = new QProgressDialog(this);
@@ -957,6 +1048,9 @@ void plugin_workspace_view_t::show_progress(const QString & label)
 
 void plugin_workspace_view_t::update_progress(int done, int total)
 {
+	if (m_automation_mode)
+		return;
+
 	if (!m_progress_dialog || !m_progress_dialog->isVisible())
 		show_progress(m_progress_label.isEmpty() ? tr("Working...") : m_progress_label);
 
@@ -975,6 +1069,9 @@ void plugin_workspace_view_t::update_progress(int done, int total)
 
 void plugin_workspace_view_t::set_progress_phase(const QString & label)
 {
+	if (m_automation_mode)
+		return;
+
 	m_progress_label = label;
 
 	if (!m_progress_dialog || !m_progress_dialog->isVisible())
@@ -1005,6 +1102,9 @@ void plugin_workspace_view_t::refresh_views()
 
 void plugin_workspace_view_t::start_lua_scan()
 {
+	if (m_automation_mode)
+		return;
+
 	if (m_lua_scan_worker->isRunning())
 	{
 		m_lua_scan_worker->cancel_scan();

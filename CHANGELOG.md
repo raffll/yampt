@@ -21,6 +21,7 @@
 - [CHANGE] In the record view, the reference row of a placed object now shows the plugin that placed it, the stored master number and the reference number, for example Morrowind.esm, master 1, ref 12345, instead of the reference number alone
 - [FIX] The merged patch now removes an armor or clothing body part that an earlier plugin removed, when the winning plugin left that part as the master has it. Previously the part was kept
 - [FIX] The record view now lines up armor and clothing body parts by body slot across plugins, including parts that have no male or female model. Previously every part was shown in file order, so a plugin that added or removed a part made the remaining parts look changed
+- [NEW] yEditor can write the record view of chosen records to a JSON file from the command line, for automated checks: yEditor --dump-state out.json [--merge] --record TYPE:ID (--folder <path> | plugin1 plugin2 ...). It runs the same steps as the window with your settings, exclusion rules and locks, writes the rows exactly as the record view shows them, and closes without opening a window or saving anything else
 ## [0.1321] - 2026-11-30
 
 ### yEditor

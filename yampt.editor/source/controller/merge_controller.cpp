@@ -59,6 +59,9 @@ void merge_controller_t::set_phase_callback(phase_fn_t phase_fn)
 
 bool merge_controller_t::confirm_merged_patch_regeneration(int merged_idx)
 {
+	if (m_automation_mode)
+		return true;
+
 	const bool merged_exists =
 	    merged_idx >= 0 ||
 	    (m_session.scan().has_active() &&
@@ -869,8 +872,19 @@ std::string merge_controller_t::resolve_output_directory() const
 	return QDir::cleanPath(QDir(base).filePath(relative)).toStdString();
 }
 
+void merge_controller_t::set_automation_mode(bool enabled)
+{
+	m_automation_mode = enabled;
+}
+
 void merge_controller_t::save_active_plugin()
 {
+	if (m_automation_mode)
+	{
+		m_log("[info] automation: merged patch kept in memory, not written to disk");
+		return;
+	}
+
 	const auto output_path = resolve_active_output_path();
 	if (output_path.empty())
 	{

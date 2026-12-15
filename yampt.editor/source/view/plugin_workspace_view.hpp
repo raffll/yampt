@@ -2,6 +2,7 @@
 
 #include "../controller/merge_controller.hpp"
 #include "../controller/view_context_menu.hpp"
+#include "../model/conflict_sub_record_filter.hpp"
 #include "../model/edit_log.hpp"
 #include "../model/editable_column_set.hpp"
 #include "../model/lua_tree_model.hpp"
@@ -17,6 +18,7 @@
 #include <scanner/plugin_scan.hpp>
 #include <QLabel>
 #include <QProgressDialog>
+#include <QSettings>
 #include <QSplitter>
 #include <QTabWidget>
 #include <QWidget>
@@ -33,6 +35,29 @@ public:
 
 	void save_session_state();
 	void restore_session_state();
+
+	// Automation (yEditor --dump-state). Each call runs the same code as the matching action in the window; only the
+	// steps that need a person are replaced: the folder picker (the folder is given), the plugin selection dialog (every
+	// plugin, as the dialog preselects them), and the regenerate question (Yes). Progress dialogs and the Lua scan are
+	// skipped, and nothing is written to disk or to yEditor.ini.
+	void set_automation_mode(bool enabled);
+	void apply_saved_view_settings();
+	bool automation_load_folder(const std::string & folder);
+	bool automation_load_plugins(const std::vector<std::string> & paths);
+	bool automation_create_merged_patch();
+	const view_tree_model_t * automation_show_record(const std::string & rec_type, const std::string & record_id);
+
+	const plugin_session_t & automation_session() const
+	{
+		return *m_session;
+	}
+
+	const merge_controller_t & automation_merge_controller() const
+	{
+		return *m_merge_controller;
+	}
+
+	conflict_sub_record_filter::display_scope_t automation_conflict_scope() const;
 
 	void set_conflicts_only(bool value);
 	void set_show_deleted_strikeout(bool value);
@@ -173,5 +198,9 @@ private:
 	nav_tree_model_t::filter_state_t m_advanced_filter;
 	nav_tree_model_t::filter_state_t m_search_filter;
 	bool m_hide_duplicates = false;
+	bool m_automation_mode = false;
+	void apply_saved_view_settings(QSettings & settings);
+	void load_selected_plugins(const std::vector<std::string> & paths, const std::string & base_path);
+	bool create_merged_patch_and_refresh();
 	bool m_show_openmw_stubs = false;
 };

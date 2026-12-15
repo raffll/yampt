@@ -14,6 +14,11 @@ settings_store_t::settings_store_t(const QString & filename)
     : m_settings(QDir(settings_dir()).filePath(filename), QSettings::IniFormat)
 {}
 
+QString settings_store_t::file_path() const
+{
+	return m_settings.fileName();
+}
+
 int settings_store_t::encoding_index() const
 {
 	return m_settings.value("Language/EncodingIndex", 0).toInt();

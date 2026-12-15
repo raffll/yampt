@@ -13,6 +13,7 @@ public:
 	explicit settings_store_t(const QString & filename);
 
 	static QString settings_dir();
+	QString file_path() const;
 
 	int encoding_index() const;
 	void set_encoding_index(int index);

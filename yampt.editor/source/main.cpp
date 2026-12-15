@@ -1,3 +1,4 @@
+#include "controller/state_dump.hpp"
 #include "editor_window.hpp"
 #include <utility/app_logger.hpp>
 #include <launch_options.hpp>
@@ -41,6 +42,17 @@ int main(int argc, char * argv[])
 	settings_store_t startup_settings("yEditor.ini");
 	theme_system_t::instance().set_theme(startup_settings.theme());
 	theme_system_t::instance().apply_to_application();
+
+	const auto dump = state_dump::parse(arguments);
+	if (dump.requested)
+	{
+		if (!dump.options)
+		{
+			app_logger_t::add_log("[error] dump-state: " + dump.error + "\r\n");
+			return 2;
+		}
+		return state_dump::run(*dump.options);
+	}
 
 	editor_window_t window;
 	window.showMaximized();

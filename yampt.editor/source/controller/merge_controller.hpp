@@ -93,6 +93,10 @@ public:
 	bool is_active_locked(const merge_lock_t & lock) const;
 
 	void save_active_plugin();
+
+	// Automation (yEditor --dump-state): the regenerate question is answered Yes and nothing is written to disk.
+	void set_automation_mode(bool enabled);
+	std::string merged_patch_locks_path() const;
 	void clear_copy_sources();
 	void sync_active_locks();
 	void persist_active_locks();
@@ -129,7 +133,6 @@ private:
 	    const std::string & source_content);
 	int find_plugin_column(int plugin_idx) const;
 	int find_merged_patch_index() const;
-	std::string merged_patch_locks_path() const;
 	void save_merged_patch_locks() const;
 	void load_merged_patch_locks();
 	std::vector<patch_builder_t::master_entry_t> build_master_list() const;
@@ -138,6 +141,7 @@ private:
 	record_view_t & m_record_view;
 	nav_tree_view_t & m_nav_view;
 	settings_store_t & m_settings;
+	bool m_automation_mode = false;
 	log_fn_t m_log;
 	refresh_fn_t m_refresh;
 	lock_changed_fn_t m_lock_changed;
