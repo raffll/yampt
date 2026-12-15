@@ -3,7 +3,7 @@
 C4 diagrams of yEditor and yTranslator, from the system down to the main components. The diagrams use Mermaid's C4
 syntax, which GitHub renders. Names in the component diagrams are the C++ classes in the repository.
 
-Sources: `.kiro/docs/architecture/project-structure.md`, the project files and the headers under each `source/` folder.
+Sources: `docs/dev/architecture/project-structure.md`, the project files and the headers under each `source/` folder.
 Relations are drawn from the code as it is on `work-editor`; small helpers are left out.
 
 ## 1. System context

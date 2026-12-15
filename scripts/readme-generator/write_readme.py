@@ -1,8 +1,12 @@
-"""Write README.md and docs/README.bbcode from one feature list so they stay mirrored.
+"""Write README.md and docs/user/README.bbcode from one feature list so they stay mirrored.
 
 Edit the lists below (groups and items in order of importance, no bold), then run:
-  py scripts/release/write_readme.py
+  py scripts/readme-generator/write_readme.py
 """
+
+import os
+
+repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 title = "Yet Another Morrowind Plugin Toolkit"
 intro = ("A suite of tools for working with Morrowind plugins: a plugin conflict editor and merger, "
@@ -123,8 +127,8 @@ def bbcode():
     return "\n".join(out)
 
 
-for path, content in ((r"c:\OMEN\Morrowind\yampt\README.md", markdown()),
-                      (r"c:\OMEN\Morrowind\yampt\docs\README.bbcode", bbcode())):
+for path, content in ((os.path.join(repo_root, "README.md"), markdown()),
+                      (os.path.join(repo_root, "docs", "user", "README.bbcode"), bbcode())):
     with open(path, encoding="utf-8", newline="") as handle:
         newline = "\r\n" if "\r\n" in handle.read() else "\n"
     with open(path, "w", encoding="utf-8", newline="") as handle:

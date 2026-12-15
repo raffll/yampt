@@ -25,15 +25,40 @@ Use these as reference when implementing similar functionality (merge algorithms
 This repository keeps its helper scripts in `scripts/` (not `tools/`): many scripts and docs
 already live there, and yampt has no OpenMW Lua folder to clash with.
 
-Put each script in the subfolder for its purpose, never in `scripts/` itself:
+Put each script in the subfolder for its purpose, never in `scripts/` itself. Every folder has
+exactly one purpose that its name states. No catch-all folders: a script that fits no folder gets
+a new folder named for its purpose.
 
-- `analysis/` — read-only plugin, corpus and file analysis
-- `build/` — build, test runs, formatting, version and icons
-- `e2e/` — yEditor end-to-end scenarios
-- `model/` — translation model build, fine-tune and packing
-- `release/` — release packing, publishing, README writer
-- `ui/` — UI Automation driver and its reports
+- `app-icons/` — icon generation, called from the project pre-build steps
+- `background-runner/` — detached process runner
+- `external-build/` — external library builds (CTranslate2)
+- `plugin-inspection/` — read-only plugin, corpus and file analysis
+- `readme-generator/` — README generation
+- `release-packaging/` — version, release packing and publishing
+- `sample-plugins/` — test fixture plugin generators
+- `saved-plugin-checks/` — checks and comparisons of produced plugins
+- `source-code-checks/` — formatting and include checks on the C++ source
+- `test-runners/` — test runners (dump-state, integration, debug rebuild and test)
+- `translation-model/` — translation model fine-tune and packing
+- `yeditor-e2e-tests/` — yEditor end-to-end scenarios, UI Automation driver and its reports, MO2 sandbox, build snapshot
 
 Data files are not scripts: they go in `data/` (fine-tune dictionaries in `data/finetune/`).
-Scripts import siblings from their own folder and other groups through `sys.path`, and find
-the repo root two folders up.
+Scripts import siblings from their own folder and other folders through `sys.path`, and find
+the repo root with `dirname` three times from `__file__` (`scripts/<folder>/<file>`).
+
+### Script naming
+
+C++ file names follow `code-style.md` (File Names: snake_case). Script names follow the same
+underscore rule, plus the rules below.
+
+- Folders under `scripts/`: lowercase words joined by hyphens (`plugin-inspection`). One purpose
+  per folder, stated by the name. No catch-all folders: a script that fits no folder gets a new folder.
+- Script files: lowercase words joined by underscores, for Python and PowerShell alike. No hyphens
+  (`format_all_sources.ps1`, not a hyphenated name).
+- A script that is run is named verb then object and says what it does: `find_x`, `check_x`,
+  `run_x_tests`, `make_x`, `summarize_x`. A library imported by other scripts is named for what it
+  is: `x_reader`, `x_driver`, `x_actions` (`plugin_reader.py`, `ui_driver.py`, `yeditor_actions.py`).
+- Names are specific. No vague names such as `run_all` or `test`, and no unexplained
+  abbreviations. Domain terms (esp, eet, mo2, frmr, npc) are fine.
+- Renaming a script updates every import, call, docstring Usage line and doc reference in the same
+  change. Verify with `git grep` for the old base name.

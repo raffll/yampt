@@ -15,19 +15,19 @@ Audit the yampt codebase. Find issues from any of these categories:
 6. **Documentation drift** — README/CHANGELOG/manual text that contradicts current code behavior, or missing entries for shipped features
 7. **Steering contradictions** — two steering rules that conflict, or a steering rule that no longer matches reality
 8. **Better solutions** — a place where the current implementation is a workaround, shortcut, or overly complex compared to what the architecture supports
-9. **Knowledge-base drift** — a `.kiro/docs/` file that no longer matches the code: a resolved entry still listed in `reference/known-issues.md`, an outdated project-structure/dependency/architecture description, drifted ESM-format/schema/merge notes, or a design-decision that the code no longer honors
+9. **Knowledge-base drift** — a `docs/dev/` file that no longer matches the code: a resolved entry still listed in `reference/known-issues.md`, an outdated project-structure/dependency/architecture description, drifted ESM-format/schema/merge notes, or a design-decision that the code no longer honors
 
 ## Step 0 — Audit the Steering Rules and This Skill First
 
 Before auditing any code, audit the Kiro configuration itself. Read every file in
-`.kiro/steering/`, every file in `.kiro/docs/`, every hook in `.kiro/hooks/`, and
+`.kiro/steering/`, every file in `docs/dev/`, every hook in `.kiro/hooks/`, and
 every skill in `.kiro/skills/` (including this one, `.kiro/skills/audit/SKILL.md`),
 then check for:
 
 - **Internal contradictions** — two rules that conflict, a rule that contradicts a doc, or a rule that contradicts itself.
-- **Stale references** — a steering rule, doc, or hook pointing at a file, path, class, command, or doc that no longer exists or was renamed (e.g. a `.kiro/docs/` pointer that moved, a hook invoking a missing script).
+- **Stale references** — a steering rule, doc, or hook pointing at a file, path, class, command, or doc that no longer exists or was renamed (e.g. a `docs/dev/` pointer that moved, a hook invoking a missing script).
 - **Duplication** — the same content stated in two steering files, in both a steering file and a doc, or across two docs.
-- **Rule vs reference separation** — steering files must contain only behavioral rules; domain knowledge, formats, and architecture belong in `.kiro/docs/`. Flag domain content that leaked into steering, or rules buried in docs.
+- **Rule vs reference separation** — steering files must contain only behavioral rules; domain knowledge, formats, and architecture belong in `docs/dev/`. Flag domain content that leaked into steering, or rules buried in docs.
 - **Content that no longer matches reality** — a steering directive, doc, or hook describing structure or behavior that has since changed.
 - **Hook correctness** — each `.kiro/hooks/*.json` is valid (trigger, matcher, action), its command/script exists, and it does not conflict with another hook or a steering rule.
 - **Skill correctness** — each skill's frontmatter (`name`, `description`), referenced paths, and instructions are valid. For this audit skill specifically, confirm the categories, paths, and the `reference/known-issues.md` reference below are all still accurate.
@@ -39,7 +39,7 @@ and proceed to Step 1.
 
 ## Step 1 — Verify the Docs Against the Code
 
-Step 0 checks the config's internal consistency. Step 1 checks the `.kiro/docs/`
+Step 0 checks the config's internal consistency. Step 1 checks the `docs/dev/`
 knowledge base against the actual code (this step reads source, Step 0 does not).
 For each doc, confirm it still matches reality:
 
@@ -70,7 +70,7 @@ audit.
 **Proposed fix:** concrete description of the change (don't implement yet)
 
 - Do NOT implement the fix. Wait for my approval.
-- Do NOT report issues already listed in `.kiro/docs/reference/known-issues.md` — except in Step 1, where a listed issue the code has since fixed is reported as resolved.
+- Do NOT report issues already listed in `docs/dev/reference/known-issues.md` — except in Step 1, where a listed issue the code has since fixed is reported as resolved.
 - Do NOT report issues in test files unless they violate the "don't delete tests" rule.
 - Prioritize: GUI behavior > bugs > architecture violations > steering drift > dead code > docs > better solutions > contradictions.
 - If you found nothing after a thorough scan, say "No issues found" — do not invent problems.

@@ -60,14 +60,22 @@ yampt/
 ├── external/               # Third-party submodules (CTranslate2, dictionaries) + local-only build artifacts/models
 ├── models/                 # CTranslate2 translation models
 ├── scripts/                # automation scripts, by purpose:
-│   ├── analysis/           #   read-only plugin and corpus analysis (esp_inspect, find_*, catalog)
-│   ├── build/              #   build, test runs, formatting, version, icons
-│   ├── e2e/                #   yEditor end-to-end scenario suite
-│   ├── model/              #   translation model build, fine-tune, packing
-│   ├── release/            #   release packing and publishing, README writer
-│   └── ui/                 #   Windows UI Automation driver and its reports
+│   ├── app-icons/          #   icon generation
+│   ├── background-runner/  #   detached command runner
+│   ├── external-build/     #   external library builds (CTranslate2)
+│   ├── plugin-inspection/  #   read-only plugin and corpus analysis (plugin_reader, find_*, catalog)
+│   ├── readme-generator/   #   README generation
+│   ├── release-packaging/  #   version, packing, publishing
+│   ├── sample-plugins/     #   synthetic plugin generators
+│   ├── saved-plugin-checks/ #   pass/fail checks of plugin files
+│   ├── source-code-checks/ #   formatting and include-rule checks
+│   ├── test-runners/       #   test runners
+│   ├── translation-model/  #   translation model fine-tune, packing
+│   └── yeditor-e2e-tests/  #   drive the real yEditor window: scenarios, UI driver, helpers
 ├── data/finetune/          # base dictionaries used to fine-tune the translation model
-├── docs/dictionaries/      # Holds only LICENSE; .aff/.dic generated at build from external/dictionaries submodule
+├── docs/
+│   ├── user/               # shipped user docs: manuals (EN/PL), README.bbcode, dictionaries/ (LICENSE only)
+│   └── dev/                # developer docs: architecture/, reference/, QA notes (not shipped)
 ├── x64/Debug/              # Build output
 ├── yampt.sln               # VS 2026 solution
 └── vcpkg.json              # vcpkg manifest
@@ -123,83 +131,19 @@ Debug build:
 
 > First build is slow (~50 min on a cold vcpkg cache): vcpkg compiles Qt6 (qtbase) and other dependencies from source, and CTranslate2 builds on its first run. This is a one-time cost — once cached, subsequent builds take seconds to a few minutes. A long silent stretch during the Qt or CTranslate2 compile is normal progress, not a hang. A clean build ends with `Liczba błędów: 0` / `0 Error(s)` in the MSBuild summary.
 
-## Running Tests
+## Tests
 
-```
-x64\Debug\yampt.tests.exe
-```
+Test rules, test naming, running tests and the integration test output structure: see `.kiro/steering/testing.md`.
 
-Catch2 header-only, self-contained.
+## yEditor --dump-state Integration Tests
 
-## Integration Test Output Structure
-
-Integration tests live in `scripts/build/run_integration.ps1` (PowerShell). Run from repo root:
+`scripts/test-runners/run_dump_state_tests.py` (Python, no extra packages) builds synthetic plugins in a temp folder, writes a test `yEditor.ini` (and a `Merged Patch.esp.locks` file where a case needs one), runs the real `x64\<Config>\yEditor.exe --dump-state` and asserts specific values in the JSON (row labels, column values, found flags, the `context` block) and the exit codes. It prints PASS/FAIL per case, exits non-zero on any failure and removes its temp folder. Build yEditor first.
 
 ```powershell
-.\scripts\build\run_integration.ps1
+python scripts\test-runners\run_dump_state_tests.py [--config Debug|Release] [--case NAME] [--keep] [--self-check]
 ```
 
-Output goes to `tests/` relative to the working directory:
-
-```
-tests/
-├── en/
-│   ├── Morrowind_en.json
-│   ├── Tribunal_en.json
-│   ├── Bloodmoon_en.json
-│   └── Morrowind_en_with_base.json
-├── pl/
-│   ├── Morrowind_en_pl.json
-│   ├── Tribunal_en_pl.json
-│   ├── Bloodmoon_en_pl.json
-│   └── Merged_en_pl.json
-├── de/
-│   ├── Morrowind_en_de.json
-│   └── ...
-├── fr/
-│   ├── Morrowind_en_fr.json
-│   └── ...
-└── converted/
-    └── *.esp / *.omwaddon
-```
-
-## Integration Test Rules
-
-- All make-base tests require the translation engine. No inactive-heuristic tests.
-- Do not assert on `missing_count` or `heuristic_matches` — the logs capture this information. Tests only verify that output is produced and basic sanity (total > 0, cells non-empty).
-- Tests that depend on previous output (merge, make-with-base) read from `tests/`.
-
-## Unit Test Rules
-
-- Unit tests (`[u]` tag) are purely in-memory. They must never create, write, or read files on disk.
-- Integration tests (`[i]` tag) may read/write temporary files to the system temp directory (`std::filesystem::temp_directory_path()`). Clean up after each test.
-- Unit tests verify logic only: data structure operations, string manipulation, parsing from in-memory strings, algorithm correctness.
-- Never skip or weaken a test to make it pass. If a test fails, diagnose and fix the root cause.
-- No comments in test code. No spec references, requirement IDs, property descriptions, or explanatory prose. The test name is the documentation.
-
-## Unit Test Naming Convention
-
-Format: `"class_t::method, description"` or `"namespace::function, description"`
-
-Examples:
-- `"chapter_t::insert, new and duplicate keys"`
-- `"domain_types::is_fnam, true IDs"`
-- `"dict_merger_t::add_record, inserts entry"`
-- `"script_parser_t::convert_script, dial keywords"`
-- `"file_list_t::classify, edge cases"`
-- `"string_utils::trim_cr, no CR present"`
-- `"record_conflict::compute_conflict_all, override detected"`
-- `"merge_patch_store_t::add, inserts record"`
-- `"app_logger_t::add_log, sets error flag"`
-
-Rules:
-- Every test name must contain `::` — format is always `owner::member, description`
-- First part is the fully-qualified owner using `::` separators — class (`_t` suffix) or namespace
-- After `::` comes the method or function name being tested
-- Never use just the class name before the comma without `::` — pick the primary method the test exercises
-- Never use a bare function name without a class or namespace prefix
-- Description after the comma is a short lowercase phrase
-- Total test name has no hard length limit — the `.runsettings` uses `--reporter xml` for discovery which handles any length. Keep names concise for readability but don't truncate for tooling.
+`--self-check` also runs each case with its key expectations deliberately wrong; every case must fail then. Add a case with the `@case` decorator and route at least one expectation through `ctx.exp(...)` so the self-check can break it.
 
 ## Cell Heuristic Matching — Log Format
 
@@ -334,7 +278,7 @@ What is included:
 - `platforms/` folder (Qt platform plugins)
 - `providers/` folder (web translation provider configs)
 - `languages.json` (language definitions)
-- `docs/` folder (README.md, CHANGELOG.md, manuals)
+- `docs/` folder: README.md, CHANGELOG.md, and only the contents of `docs/user/` (manuals, README.bbcode); `docs/dev/` is never shipped
 
 What is NOT included:
 - `models/` — translation engine models are too large for distribution; users download them separately via `download_models.py`
@@ -442,9 +386,9 @@ The merged patch filename is always `Merged Patch.esp` — only the output direc
 
 All auxiliary files live in the solution root (`yampt/`), not inside project subfolders.
 
-- `scripts/` — PowerShell and Python scripts, grouped by purpose (`build/`, `release/`, `model/`, `analysis/`, `ui/`, `e2e/`)
+- `scripts/` — PowerShell and Python scripts, grouped by purpose (`app-icons/`, `background-runner/`, `external-build/`, `plugin-inspection/`, `readme-generator/`, `release-packaging/`, `sample-plugins/`, `saved-plugin-checks/`, `source-code-checks/`, `test-runners/`, `translation-model/`, `yeditor-e2e-tests/`)
 - `models/` — CTranslate2 translation models (nllb-600M/, etc.)
-- `docs/dictionaries/` — holds only `LICENSE`; the `.aff`/`.dic` files are generated at build time from the `external/dictionaries` submodule and are gitignored
+- `docs/user/dictionaries/` — holds only `LICENSE`; the `.aff`/`.dic` files are generated at build time from the `external/dictionaries` submodule and are gitignored
 - `external/` — git submodules for third-party sources: `external/CTranslate2` (`OpenNMT/CTranslate2`, pinned release tag) and `external/dictionaries` (`wooorm/dictionaries`, source of all Hunspell spellcheck dictionaries). Also holds local-only, gitignored content (built CTranslate2 artifacts, translation models, `7za.exe`).
 - `build/` — output of pack/release scripts (zip files, release artifacts)
 

@@ -2,7 +2,7 @@
 
 Status: draft for review. Nothing here is implemented.
 
-Source: the Refactoring section of TODO.md and `.kiro/docs/architecture/c4-diagrams.md`. Every step is internal: no
+Source: the Refactoring section of TODO.md and `docs/dev/architecture/c4-diagrams.md`. Every step is internal: no
 user-visible change, so nothing goes in the CHANGELOG, README or manuals (documentation.md). Each step is one commit
 series that leaves the build green.
 

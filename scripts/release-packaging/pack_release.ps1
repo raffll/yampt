@@ -1,6 +1,6 @@
 $repoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $outDir = Join-Path $repoRoot "x64\Release"
-$version = & "$PSScriptRoot\..\build\get_version.ps1"
+$version = & "$PSScriptRoot\get_version.ps1"
 $buildDir = Join-Path $repoRoot "build"
 $packDir = Join-Path $buildDir "yampt_$version"
 $zipName = Join-Path $buildDir "yampt_$version.7z"
@@ -11,7 +11,7 @@ if (!(Test-Path $sevenZip)) {
     exit 1
 }
 
-& "$PSScriptRoot\..\build\stamp_version.ps1"
+& "$PSScriptRoot\stamp_version.ps1"
 
 if (!(Test-Path $buildDir)) { New-Item -ItemType Directory -Force $buildDir | Out-Null }
 if (Test-Path $packDir) { Remove-Item -Recurse -Force $packDir }
@@ -51,9 +51,9 @@ $docsDst = Join-Path $packDir "docs"
 New-Item -ItemType Directory -Force $docsDst | Out-Null
 Copy-Item (Join-Path $repoRoot "README.md") $docsDst
 Copy-Item (Join-Path $repoRoot "CHANGELOG.md") $docsDst
-$docsSrc = Join-Path $repoRoot "docs"
+$docsSrc = Join-Path $repoRoot "docs\user"
 if (Test-Path $docsSrc) {
-    Copy-Item (Join-Path $docsSrc "*.md") $docsDst -Exclude "AUDIT.md"
+    Get-ChildItem (Join-Path $docsSrc "*") -File -Exclude "AUDIT.md" | Copy-Item -Destination $docsDst
 }
 
 Push-Location $buildDir

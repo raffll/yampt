@@ -45,20 +45,24 @@
   <Target Name="CopyDictionaries"
           AfterTargets="Build"
           Condition="Exists('$(UpstreamDictRoot)')">
-    <MakeDir Directories="$(OutDir)dictionaries" />
+    <MakeDir Directories="$(OutDir)dictionaries;$(SolutionDir)docs\user\dictionaries" />
     <ItemGroup>
       <DictAff Include="@(UpstreamDict)">
         <SourcePath>$(UpstreamDictRoot)\%(UpstreamDict.Folder)\index.aff</SourcePath>
         <DestPath>$(OutDir)dictionaries\%(UpstreamDict.Identity).aff</DestPath>
+        <UserPath>$(SolutionDir)docs\user\dictionaries\%(UpstreamDict.Identity).aff</UserPath>
       </DictAff>
       <DictDic Include="@(UpstreamDict)">
         <SourcePath>$(UpstreamDictRoot)\%(UpstreamDict.Folder)\index.dic</SourcePath>
         <DestPath>$(OutDir)dictionaries\%(UpstreamDict.Identity).dic</DestPath>
+        <UserPath>$(SolutionDir)docs\user\dictionaries\%(UpstreamDict.Identity).dic</UserPath>
       </DictDic>
     </ItemGroup>
     <Copy SourceFiles="%(DictAff.SourcePath)" DestinationFiles="%(DictAff.DestPath)" SkipUnchangedFiles="true" />
     <Copy SourceFiles="%(DictDic.SourcePath)" DestinationFiles="%(DictDic.DestPath)" SkipUnchangedFiles="true" />
-    <Copy SourceFiles="$(SolutionDir)docs\dictionaries\LICENSE" DestinationFolder="$(OutDir)dictionaries" SkipUnchangedFiles="true" Condition="Exists('$(SolutionDir)docs\dictionaries\LICENSE')" />
+    <Copy SourceFiles="%(DictAff.SourcePath)" DestinationFiles="%(DictAff.UserPath)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="%(DictDic.SourcePath)" DestinationFiles="%(DictDic.UserPath)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(SolutionDir)docs\user\dictionaries\LICENSE" DestinationFolder="$(OutDir)dictionaries" SkipUnchangedFiles="true" Condition="Exists('$(SolutionDir)docs\user\dictionaries\LICENSE')" />
   </Target>
 
 </Project>
