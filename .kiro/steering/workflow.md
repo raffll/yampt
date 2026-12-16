@@ -10,6 +10,13 @@ Work on one bug or one feature per task, workflow and explanation. Finish it (fi
 - Never mix two fixes in one explanation. Name which one you are talking about.
 - Say so when a second issue turns up during the work, and queue it. Do not fix it in the same change unless the user asks.
 
+## No Links
+
+Never create file system links of any kind: no junctions, symbolic links or hard links (`mklink`, `mklink /J`, `mklink /H`, `New-Item -ItemType Junction|SymbolicLink|HardLink`, `os.symlink`, `ln -s`). This applies to every agent, workflow step and script, in the repository, in worktrees and anywhere else.
+
+A link makes a delete follow it into the real folder: removing a worktree that linked `vcpkg_installed` to the main checkout deleted the main checkout's vcpkg packages. If a tool or build step seems to need a link (for example a worktree without `vcpkg_installed`), stop and report the underlying problem instead of working around it with a link.
+
+Before removing a worktree or deleting any folder, check it for links (`Get-ChildItem -Recurse -Force -Attributes ReparsePoint`). If one is found, do not delete; report it.
 ## Reference Sources
 
 Source code of other Morrowind modding tools is available at `c:\OMEN\Morrowind\sources\`:
