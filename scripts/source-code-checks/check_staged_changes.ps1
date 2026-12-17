@@ -1,0 +1,112 @@
+# Pre-commit check on the staged diff, plus a check of doc links.
+# Usage: powershell -File check_staged_changes.ps1 [-RepoRoot <folder>]
+# Exit 0: nothing found. Exit 1: problems printed, one per line.
+# Override (set by the user only, never by an agent): YAMPT_ALLOW_DELETIONS=1
+# skips the staged-diff rules. The doc link check always runs.
+param([string]$RepoRoot = (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent))
+$ErrorActionPreference = "Stop"
+$lossExtensions = @(".md", ".py", ".ps1", ".hpp", ".cpp")
+$lossMinLines = 40
+# Paths that docs name but that are not tracked: planned, created at run time, or outside this repo.
+$plannedPaths = @(
+    "scripts/local_paths.json",
+    ".kiro/audits",
+    "scripts/R3CoreLua/data.lua",
+    "scripts/translation-model/finetune_tmp"
+)
+$problems = @()
+
+function Invoke-Git {
+    $out = & git -C $RepoRoot @args
+    if ($LASTEXITCODE -ne 0) { throw "git $($args -join ' ') failed in $RepoRoot" }
+    return $out
+}
+
+# True when git knows the object (for example ":path" in the index, "HEAD:path" in the last commit).
+function Test-GitObject([string]$spec) {
+    $saved = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    & git -C $RepoRoot cat-file -e $spec 2>$null
+    $found = ($LASTEXITCODE -eq 0)
+    $ErrorActionPreference = $saved
+    return $found
+}
+
+function Get-StagedChanges {
+    # numstat -z: "added<TAB>deleted<TAB>path<NUL>", a rename is "added<TAB>deleted<TAB><NUL>old<NUL>new<NUL>"
+    $raw = (& git -C $RepoRoot diff --cached --numstat -M -z) -join ""
+    if ($LASTEXITCODE -ne 0) { throw "git diff --cached failed in $RepoRoot" }
+    $parts = $raw -split "`0"
+    $i = 0
+    while ($i -lt $parts.Count) {
+        if ($parts[$i] -eq "") { $i++; continue }
+        $f = $parts[$i] -split "`t", 3
+        $item = [pscustomobject]@{
+            Added = $f[0]; Deleted = $f[1]; Path = $f[2]; OldPath = $null; Renamed = $false
+        }
+        if ($f[2] -eq "") {
+            $item.OldPath = $parts[$i + 1]
+            $item.Path = $parts[$i + 2]
+            $item.Renamed = $true
+            $i += 3
+        } else {
+            $i++
+        }
+        $item
+    }
+}
+
+if ($env:YAMPT_ALLOW_DELETIONS -eq "1") {
+    Write-Host "YAMPT_ALLOW_DELETIONS=1: staged-diff rules skipped."
+} else {
+    foreach ($c in @(Get-StagedChanges)) {
+        $path = $c.Path
+        $binary = ($c.Added -eq "-")
+        $added = if ($binary) { 0 } else { [int]$c.Added }
+        $deleted = if ($binary) { 0 } else { [int]$c.Deleted }
+        if (Test-GitObject ":$path") {
+            $size = [int64](Invoke-Git cat-file -s ":$path")
+            if ($size -eq 0) {
+                $before = if ($c.Renamed) { $c.OldPath } else { $path }
+                if (Test-GitObject "HEAD:$before") {
+                    $problems += "${path}: tracked file shrinks to 0 bytes"
+                } else {
+                    $problems += "${path}: added as an empty file"
+                }
+                continue
+            }
+        }
+        if (-not $binary -and $lossExtensions -contains [IO.Path]::GetExtension($path).ToLower() `
+                -and $deleted -gt $lossMinLines -and $deleted -gt 2 * $added) {
+            $problems += "${path}: loses $deleted lines and adds only $added"
+        }
+        if ($c.Renamed -and ($added -gt 0 -or $deleted -gt 0)) {
+            $problems += "$($c.OldPath) => ${path}: rename changes content (+$added -$deleted); commit the rename separately"
+        }
+    }
+}
+
+# Doc link check: every .kiro/, docs/, scripts/ path named in a tracked .md file exists.
+$linkPattern = '(?<![\w/.\-])(?:\.kiro|docs|scripts)/[A-Za-z0-9_./\-*<>\[\]]*'
+foreach ($md in @(Invoke-Git ls-files "*.md")) {
+    $file = Join-Path $RepoRoot $md
+    if (-not (Test-Path -LiteralPath $file)) { continue }
+    $text = (Get-Content -LiteralPath $file -Raw) -replace "\\", "/"
+    if (-not $text) { continue }
+    foreach ($m in [regex]::Matches($text, $linkPattern)) {
+        if ($m.Value -match '[*<>\[\]]') { continue }   # a pattern or placeholder, not a path
+        $target = $m.Value.TrimEnd("/", ".", "-")
+        if ($plannedPaths -contains $target) { continue }
+        if (-not (Test-Path -LiteralPath (Join-Path $RepoRoot $target))) {
+            $problems += "${md}: names '$target', which does not exist"
+        }
+    }
+}
+
+if ($problems.Count -gt 0) {
+    $problems | Sort-Object -Unique | ForEach-Object { Write-Host "[error] $_" }
+    Write-Host "check_staged_changes: $($problems.Count) problem(s). Fix them, or ask the user to set YAMPT_ALLOW_DELETIONS=1 for the staged-diff rules."
+    exit 1
+}
+Write-Host "check_staged_changes: ok"
+exit 0

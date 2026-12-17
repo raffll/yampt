@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Warn On Empty Steering Or TODO",
+      "trigger": "PostFileSave",
+      "description": "Warns when a .kiro/steering/*.md file or TODO.md is saved empty",
+      "matcher": "(\\.kiro[\\\\/]steering[\\\\/][^\\\\/]+\\.md|(^|[\\\\/])TODO\\.md)$",
+      "action": {
+        "type": "command",
+        "command": "$f = (ConvertFrom-Json ([Console]::In.ReadToEnd())).filePath; if ($f -and (Test-Path -LiteralPath $f) -and -not ((Get-Content -LiteralPath $f -Raw) -match '\\S')) { [Console]::Error.WriteLine(\"Warning: $f was saved empty. Restore it with git restore --source=HEAD -- <file> unless emptying it was the task.\"); exit 1 }; exit 0"
+      }
+    }
+  ]
+}

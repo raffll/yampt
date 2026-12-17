@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Check Staged Changes Before Commit",
+      "trigger": "PreToolUse",
+      "description": "Runs scripts/source-code-checks/check_staged_changes.ps1 before a git commit shell command and blocks the commit when it fails. Only the user sets YAMPT_ALLOW_DELETIONS=1. A command that stages and commits in one call is checked before the staging runs.",
+      "matcher": "shell",
+      "action": {
+        "type": "command",
+        "command": "$j = [Console]::In.ReadToEnd() | ConvertFrom-Json; $c = [string]$j.tool_input.command; if ($c -match '\\bgit(\\s+-\\S+(\\s+[^-\\s]\\S*)?)*\\s+commit\\b') { $d = if ($j.cwd) { $j.cwd } else { '.' }; $r = (git -C $d rev-parse --show-toplevel); $o = & powershell -NoProfile -File (Join-Path $r 'scripts/source-code-checks/check_staged_changes.ps1') -RepoRoot $r 2>&1 | Out-String; if ($LASTEXITCODE -ne 0) { [Console]::Error.WriteLine($o); exit 1 } }; exit 0"
+      },
+      "timeout": 60
+    }
+  ]
+}

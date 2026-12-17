@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Block Writes Outside The Repo",
+      "trigger": "PreToolUse",
+      "description": "Rejects a write tool call whose path is not inside the workspace root (found with git rev-parse from the project root). The workflow artifact folder .agents/tasks is inside the repo, so it needs no exception. Writes made by shell commands are not covered.",
+      "matcher": "write",
+      "action": {
+        "type": "command",
+        "command": "$j = [Console]::In.ReadToEnd() | ConvertFrom-Json; $i = $j.tool_input; $p = @($i.path, $i.filePath, $i.file_path) | Where-Object { $_ } | Select-Object -First 1; if ($p) { $root = [IO.Path]::GetFullPath((git rev-parse --show-toplevel)).TrimEnd('\\'); $base = if ($j.cwd) { $j.cwd } else { $root }; $full = [IO.Path]::GetFullPath($(if ([IO.Path]::IsPathRooted($p)) { $p } else { Join-Path $base $p })); if (-not $full.StartsWith($root + '\\', [StringComparison]::OrdinalIgnoreCase)) { [Console]::Error.WriteLine(\"Blocked: $full is outside $root. Write inside the repo only.\"); exit 1 } }; exit 0"
+      }
+    }
+  ]
+}

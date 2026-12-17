@@ -17,6 +17,16 @@ Never create file system links of any kind: no junctions, symbolic links or hard
 A link makes a delete follow it into the real folder: removing a worktree that linked `vcpkg_installed` to the main checkout deleted the main checkout's vcpkg packages. If a tool or build step seems to need a link (for example a worktree without `vcpkg_installed`), stop and report the underlying problem instead of working around it with a link.
 
 Before removing a worktree or deleting any folder, check it for links (`Get-ChildItem -Recurse -Force -Attributes ReparsePoint`). If one is found, do not delete; report it.
+## File Safety
+Files were lost when a script wrote an empty result, rewrote files it should not have touched, or a commit went out without anyone reading the staged diff. These rules apply to every agent, workflow step and script.
+- Never write a file from a variable or command output that is empty, and write nothing when the read of the source failed. Check both before the write.
+- A bulk replace across files prints each file's old and new line count, writes only the files that changed, and refuses a result that is empty or more than 10 percent shorter than its input, unless the task says so.
+- Run every command with `C:\P\yampt` as the working folder. Build paths in scripts and bulk replaces as absolute paths from the repo root, never relative ones. Report any file created outside the repo.
+- A script that rewrites tracked files has a `__main__` guard. Import checks never run generators; check syntax with `py -m py_compile`.
+- Stage an untracked file that holds work (a new steering file) with `git add -N` or `git add` as soon as its task is approved, so `git diff` shows a later loss.
+- A commit step prints `git diff --cached --numstat -M` and `git status --short`, reads every rename that changed content, and stops with a warning when a file is added with 0 lines, a tracked file shrinks to 0, a `.md` file loses many lines the commit message does not explain, or a rename changed content. `scripts/source-code-checks/check_staged_changes.ps1` runs these checks, and the hook `.kiro/hooks/check-staged-changes.json` runs it before `git commit`. Only the user sets `YAMPT_ALLOW_DELETIONS=1` to override it; an agent never does.
+- A coder's notes list every changed file with its line count before and after.
+- A reviewer compares `git diff --stat` with the task's file list and flags every file outside it.
 ## Reference Sources
 
 Source code of other Morrowind modding tools is available at `c:\OMEN\Morrowind\sources\`:
