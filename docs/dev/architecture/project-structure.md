@@ -275,7 +275,7 @@ What is included:
 - `yampt.exe`, `yTranslator.exe`, `yEditor.exe`
 - All DLLs from the output dir (including `ctranslate2.dll`)
 - `dictionaries/` folder (spell check dictionaries)
-- `platforms/` folder (Qt platform plugins)
+- `platforms/` and `tls/` folders (Qt platform and TLS backend plugins; `tls/` is required for HTTPS web translation). The script stops with an error if either folder has no DLLs in the output dir
 - `providers/` folder (web translation provider configs)
 - `languages.json` (language definitions)
 - `docs/` folder: README.md, CHANGELOG.md, and only the contents of `docs/user/` (manuals, README.bbcode); `docs/dev/` is never shipped

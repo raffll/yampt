@@ -3,6 +3,7 @@
 ## [XXX]
 
 ### yTranslator
+- [FIX] Web translation (DeepL Free, Google Free) failed with "TLS initialization failed" because the release package was missing a Qt component. The package now includes it
 - [REMOVE] Export as Reference Pool is gone from the EET file menu. Use Import Against Source Plugin, which now brings in everything the EET file translates and gives a dictionary you can apply
 - [FIX] Import Against Source Plugin now fills every entry the EET file translates. Tested on a full EET translation of a large mod: all 1130 translated dialogue responses, all dialogue choices and result script messages, all script messages, every faction rank, and item names whose translation is the same as the original now come through. Previously dialogue responses, dialogue choices and script messages were dropped or never matched, only the first rank of each faction was filled, and many item names were marked ambiguous
 - [FIX] Dialogue topic hyperlinks and glossary terms now follow status changes right away. Setting a topic to Translated underlines it at once, and setting it back to In Progress or Untranslated (including Copy Original, Set Untranslated and edits in the table) removes the underline, instead of waiting for a restart. A typed translation now becomes a hyperlink only once its status is Translated, the same rule used when dictionaries are loaded

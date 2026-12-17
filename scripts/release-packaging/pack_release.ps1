@@ -11,6 +11,15 @@ if (!(Test-Path $sevenZip)) {
     exit 1
 }
 
+# Qt plugin folders loaded at runtime: platforms (windows platform), tls (HTTPS backend for web translation)
+$qtPlugins = @("platforms", "tls")
+foreach ($plugin in $qtPlugins) {
+    $pluginSrc = Join-Path $outDir $plugin
+    if (!(Test-Path (Join-Path $pluginSrc "*.dll"))) {
+        Write-Error "Required Qt plugin folder '$plugin' (with DLLs) not found in: $outDir"
+        exit 1
+    }
+}
 & "$PSScriptRoot\stamp_version.ps1"
 
 if (!(Test-Path $buildDir)) { New-Item -ItemType Directory -Force $buildDir | Out-Null }
@@ -30,11 +39,10 @@ if (Test-Path $dictSrc) {
     Copy-Item -Recurse $dictSrc (Join-Path $packDir "dictionaries")
 }
 
-$platSrc = Join-Path $outDir "platforms"
-if (Test-Path $platSrc) {
-    $platDst = Join-Path $packDir "platforms"
-    New-Item -ItemType Directory -Force $platDst | Out-Null
-    Copy-Item (Join-Path $platSrc "*.dll") $platDst
+foreach ($plugin in $qtPlugins) {
+    $pluginDst = Join-Path $packDir $plugin
+    New-Item -ItemType Directory -Force $pluginDst | Out-Null
+    Copy-Item (Join-Path (Join-Path $outDir $plugin) "*.dll") $pluginDst
 }
 
 $provSrc = Join-Path $outDir "providers"
