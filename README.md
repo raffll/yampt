@@ -9,7 +9,6 @@ Views, compares, edits, and merges plugins, in the spirit of xEdit.
 ### Merging
 - Automatic merged patch: leveled lists plus three-way merging of individual fields
 - Locks records or fields so later merges leave your manual changes alone
-- Guard patches: records a guard plugin overrides are not merged from plugins loaded before it
 - One exclusion list for plugins, record IDs, record types, and sub-records
 - Optional automatic fixes for fog density, summon persistence, and reverted cell names
 
@@ -50,7 +49,7 @@ An interactive workbench for translating plugins.
 ### Workflows
 - Topic tags: marks dialogue topics, including inflected forms, as clickable links in translated responses, and removes them again
 - Inserts dialogue hyperlinks while converting plugins
-- EET import: turns an ESP-ESM Translator file into a complete, applicable dictionary using its source plugin, or into a plain reference dictionary
+- EET import: turns an ESP-ESM Translator file into a complete, applicable dictionary using its source plugin
 - Lua localization: creates a translation file from an OpenMW YAML localization file and edits it side by side with the original
 - Generates localization files (.cel, .mrk, .top) from a dictionary
 

@@ -20,7 +20,6 @@ apps = [
          ("Merging", [
              "Automatic merged patch: leveled lists plus three-way merging of individual fields",
              "Locks records or fields so later merges leave your manual changes alone",
-             "Guard patches: records a guard plugin overrides are not merged from plugins loaded before it",
              "One exclusion list for plugins, record IDs, record types, and sub-records",
              "Optional automatic fixes for fog density, summon persistence, and reverted cell names",
          ]),
@@ -61,7 +60,7 @@ apps = [
          ("Workflows", [
              "Topic tags: marks dialogue topics, including inflected forms, as clickable links in translated responses, and removes them again",
              "Inserts dialogue hyperlinks while converting plugins",
-             "EET import: turns an ESP-ESM Translator file into a complete, applicable dictionary using its source plugin, or into a plain reference dictionary",
+             "EET import: turns an ESP-ESM Translator file into a complete, applicable dictionary using its source plugin",
              "Lua localization: creates a translation file from an OpenMW YAML localization file and edits it side by side with the original",
              "Generates localization files (.cel, .mrk, .top) from a dictionary",
          ]),
@@ -114,23 +113,28 @@ def markdown():
 
 
 def bbcode():
-    out = [f"[center][size=5][b]{title}[/b][/size][/center]", "", intro, ""]
+    out = [f"[center][size=6][b][color=#e8c26a]{title}[/color][/b][/size][/center]", "", intro, ""]
     for heading, description, groups in apps:
-        out += [f"[size=4][b]{heading}[/b][/size]", "", description, ""]
+        out += [f"[size=5][b][color=#6fb7e8]{heading}[/color][/b][/size]", description, ""]
         for sub, items in groups:
-            out += [f"[b]{sub}[/b]", "", "[list]"]
-            out += [f"[*]{text}" for text in items]
-            out += ["[/list]", ""]
-    out += ["[size=4][b]General[/b][/size]", "", "[list]"] + [f"[*]{item}" for item in general] + ["[/list]", ""]
-    out += ["[size=4][b]Changelog[/b][/size]", "", f"See the [url={changelog_url}]full changelog[/url] for version history.", ""]
-    out += ["[size=4][b]Bug Reports[/b][/size]", "", f"Report bugs and feature requests on [url={issues_url}]GitHub[/url] or in the Nexus Mods comments section.", ""]
+            out.append(f"[size=4][b][color=#8fd18a]{sub}[/color][/b][/size]")
+            out += [f"• {text}" for text in items]
+            out.append("")
+    out += ["[size=5][b][color=#6fb7e8]General[/color][/b][/size]"] + [f"• {item}" for item in general] + [""]
+    out += ["[size=5][b][color=#6fb7e8]Changelog[/color][/b][/size]", f"See the [url={changelog_url}]full changelog[/url] for version history.", ""]
+    out += ["[size=5][b][color=#6fb7e8]Bug Reports[/color][/b][/size]", f"Report bugs and feature requests on [url={issues_url}]GitHub[/url] or in the Nexus Mods comments section.", ""]
     return "\n".join(out)
 
 
-for path, content in ((os.path.join(repo_root, "README.md"), markdown()),
-                      (os.path.join(repo_root, "docs", "user", "README.bbcode"), bbcode())):
-    with open(path, encoding="utf-8", newline="") as handle:
-        newline = "\r\n" if "\r\n" in handle.read() else "\n"
-    with open(path, "w", encoding="utf-8", newline="") as handle:
-        handle.write(content.replace("\n", newline))
-    print("wrote", path)
+def main():
+    for path, content in ((os.path.join(repo_root, "README.md"), markdown()),
+                          (os.path.join(repo_root, "docs", "user", "README.bbcode"), bbcode())):
+        with open(path, encoding="utf-8", newline="") as handle:
+            newline = "\r\n" if "\r\n" in handle.read() else "\n"
+        with open(path, "w", encoding="utf-8", newline="") as handle:
+            handle.write(content.replace("\n", newline))
+        print("wrote", path)
+
+
+if __name__ == "__main__":
+    main()
