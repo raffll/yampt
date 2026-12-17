@@ -1015,3 +1015,395 @@ TEST_CASE("auto_merge_t::execute, merged cell reference is left out when its own
 	    std::find(result.patch_masters.begin(), result.patch_masters.end(), "yampt_frmr_m2.esm") ==
 	    result.patch_masters.end());
 }
+
+// Load order M1.esm, M2.esm, P.esp. M2 places reference 1 (a chest) in Ref Cell. P has masters M1 and M2 and overrides
+// the chest, so its reference carries master number 2. M1 has no record, so the merged patch never lists it and its
+// master list differs from P's. The cell is copied by hand from P into the merged patch the way yEditor does, then the
+// patch master list is built and the references rebased the way saving does. The result names the file each
+// reference in the merged patch points at through that list.
+static ref_master_result_t copy_ref_cell_by_hand()
+{
+	namespace fs = std::filesystem;
+
+	const std::string master_1 = "yampt_copy_m1.esm";
+	const std::string master_2 = "yampt_copy_m2.esm";
+	const std::string plugin_p = "yampt_copy_p.esp";
+	const uint32_t ref_in_m2 = (2u << 24) | 1u;
+
+	const std::vector<std::pair<std::string, std::string>> files {
+		{ master_1, make_header_with_masters({}) },
+		{ master_2, make_header_with_masters({}) + make_ref_cell(make_ref_group(1, "chest", "owner_m2")) },
+		{ plugin_p,
+		  make_header_with_masters({ master_1, master_2 }) +
+		      make_ref_cell(make_ref_group(ref_in_m2, "chest", "owner_p")) },
+	};
+
+	plugin_scan_t scan;
+	for (const auto & [name, body] : files)
+	{
+		write_plugin_file(temp_plugin_path(name), body);
+		scan.load_plugin(temp_plugin_path(name));
+	}
+	scan.set_active_plugin("Merged Patch.esp");
+	scan.rebuild_conflicts();
+
+	int source_index = -1;
+	for (int i = 0; i < static_cast<int>(scan.plugin_count()); ++i)
+	{
+		if (scan.plugin_filename(i) == plugin_p)
+			source_index = i;
+	}
+
+	const auto * entry = scan.find("CELL", "Ref Cell");
+	REQUIRE(entry != nullptr);
+	for (const auto & version : entry->versions)
+	{
+		if (version.plugin_idx == source_index)
+			scan.copy_record_to_active(source_index, version.record_index);
+	}
+	scan.rebuild_conflicts();
+
+	std::vector<std::vector<int>> entry_plugin_indices;
+	for (const auto & each : scan.entries())
+	{
+		auto & indices = entry_plugin_indices.emplace_back();
+		for (const auto & version : each.versions)
+			indices.push_back(version.plugin_idx);
+	}
+
+	std::vector<std::string> filenames;
+	int active_index = -1;
+	for (int i = 0; i < static_cast<int>(scan.plugin_count()); ++i)
+	{
+		filenames.push_back(scan.plugin_filename(i));
+		if (scan.is_active_plugin(i))
+			active_index = i;
+	}
+
+	std::vector<int> owner_indices;
+	for (const auto & owner : scan.active_ref_owner_files())
+	{
+		for (int i = 0; i < static_cast<int>(filenames.size()); ++i)
+		{
+			if (filenames[i] == owner)
+				owner_indices.push_back(i);
+		}
+	}
+
+	ref_master_result_t result;
+	for (const int index : save_routing::select_merge_master_indices(
+	         { entry_plugin_indices, filenames, merge_exclusions_t {}, active_index, owner_indices }))
+		result.patch_masters.push_back(filenames[index]);
+
+	scan.rebase_active_masters(result.patch_masters);
+
+	if (const auto * merged = scan.find_active_content("CELL", "Ref Cell"))
+	{
+		for (const auto raw : read_raw_frmr_values(*merged))
+		{
+			const uint32_t master_byte = raw >> 24;
+			const bool in_range = master_byte >= 1 && master_byte <= result.patch_masters.size();
+			result.ref_owners.push_back(
+			    in_range ? result.patch_masters[master_byte - 1] : "master " + std::to_string(master_byte));
+		}
+	}
+
+	for (const auto & [name, body] : files)
+		fs::remove(temp_plugin_path(name));
+
+	return result;
+}
+
+TEST_CASE("plugin_scan_t::copy_record_to_active, copied cell reference points at its owner", "[i]")
+{
+	const auto result = copy_ref_cell_by_hand();
+
+	CHECK(result.ref_owners == std::vector<std::string> { "yampt_copy_m2.esm" });
+	CHECK(
+	    std::find(result.patch_masters.begin(), result.patch_masters.end(), "yampt_copy_m1.esm") ==
+	    result.patch_masters.end());
+}
+
+static std::string make_named_ref_cell(const std::string & name, const std::string & refs)
+{
+	return make_record(
+	    "CELL", make_sub("NAME", make_string(name)) + make_sub("DATA", make_cell_data(0x01, 0, 0)) + refs);
+}
+
+static int find_plugin_index(const plugin_scan_t & scan, const std::string & filename)
+{
+	for (int i = 0; i < static_cast<int>(scan.plugin_count()); ++i)
+	{
+		if (scan.plugin_filename(i) == filename)
+			return i;
+	}
+	return -1;
+}
+
+static size_t count_log_lines(const std::vector<merge_log_entry_t> & log, const std::string & text)
+{
+	return static_cast<size_t>(std::count_if(log.begin(), log.end(), [&](const merge_log_entry_t & entry) {
+		return entry.message.find(text) != std::string::npos;
+	}));
+}
+
+// Load order base.esm, X.esp, Y.esp, late.esm. In Ref Cell, Y adds a crate whose master number names late.esm, which
+// is loaded after Y (wrong load order). In Other Cell, X and Y change different base references, so that cell needs a
+// real merge. The whole Ref Cell is left out of the merged patch with one log line. Other Cell is still merged.
+TEST_CASE("auto_merge_t::execute, cell with a reference whose master is loaded later is left out whole", "[i]")
+{
+	namespace fs = std::filesystem;
+
+	const std::string base = "yampt_block_base.esm";
+	const std::string plugin_x = "yampt_block_x.esp";
+	const std::string plugin_y = "yampt_block_y.esp";
+	const std::string late = "yampt_block_late.esm";
+	const uint32_t base_chest = (1u << 24) | 1u;
+	const uint32_t base_barrel = (1u << 24) | 2u;
+	const uint32_t late_crate = (2u << 24) | 5u;
+
+	const std::vector<std::pair<std::string, std::string>> files {
+		{ base,
+		  make_header_with_masters({}) + make_named_ref_cell("Ref Cell", make_ref_group(1, "chest", "o_base")) +
+		      make_named_ref_cell(
+		          "Other Cell", make_ref_group(1, "chest", "o_base") + make_ref_group(2, "barrel", "o_base")) },
+		{ plugin_x,
+		  make_header_with_masters({ base }) +
+		      make_named_ref_cell("Ref Cell", make_ref_group(base_chest, "chest", "o_x")) +
+		      make_named_ref_cell(
+		          "Other Cell",
+		          make_ref_group(base_chest, "chest", "o_x") + make_ref_group(base_barrel, "barrel", "o_base")) },
+		{ plugin_y,
+		  make_header_with_masters({ base, late }) +
+		      make_named_ref_cell(
+		          "Ref Cell",
+		          make_ref_group(base_chest, "chest", "o_base") + make_ref_group(late_crate, "crate", "o_y")) +
+		      make_named_ref_cell(
+		          "Other Cell",
+		          make_ref_group(base_chest, "chest", "o_base") + make_ref_group(base_barrel, "barrel", "o_y")) },
+		{ late, make_header_with_masters({}) },
+	};
+
+	plugin_scan_t scan;
+	for (const auto & [name, body] : files)
+	{
+		write_plugin_file(temp_plugin_path(name), body);
+		scan.load_plugin(temp_plugin_path(name));
+	}
+	scan.set_active_plugin("Merged Patch.esp");
+	scan.rebuild_conflicts();
+
+	auto_merge_t merge(scan);
+	merge.set_config(merge_config_t {});
+	merge.execute();
+
+	CHECK(scan.find_active_content("CELL", "Ref Cell") == nullptr);
+
+	const auto * other = scan.find_active_content("CELL", "Other Cell");
+	REQUIRE(other != nullptr);
+	CHECK(other->find("o_x") != std::string::npos);
+	CHECK(other->find("o_y") != std::string::npos);
+
+	const auto & log = merge.log_entries();
+	CHECK(count_log_lines(log, "[warning] CELL \"Ref Cell\"") == 1);
+	CHECK(count_log_lines(log, "reference 5 of " + plugin_y) == 1);
+	CHECK(count_log_lines(log, "the load order is wrong or a master is missing") == 1);
+	CHECK(count_log_lines(log, "[warning]") == 1);
+	CHECK(count_log_lines(log, "merge 3-way: CELL \"Other Cell\"") == 1);
+
+	for (const auto & [name, body] : files)
+		fs::remove(temp_plugin_path(name));
+}
+
+// Load order base.esm, Y.esp, Z.esp, late.esm. Only Y, which Z overrides, has the reference to late.esm (loaded after
+// Y). The winning version in Z is clean, yet the cell is left out of the merged patch.
+TEST_CASE("auto_merge_t::execute, cell broken only in a plugin that does not win is left out", "[i]")
+{
+	namespace fs = std::filesystem;
+
+	const std::string base = "yampt_block_nw_base.esm";
+	const std::string plugin_y = "yampt_block_nw_y.esp";
+	const std::string plugin_z = "yampt_block_nw_z.esp";
+	const std::string late = "yampt_block_nw_late.esm";
+	const uint32_t base_chest = (1u << 24) | 1u;
+	const uint32_t late_crate = (2u << 24) | 5u;
+
+	const std::vector<std::pair<std::string, std::string>> files {
+		{ base, make_header_with_masters({}) + make_named_ref_cell("Ref Cell", make_ref_group(1, "chest", "o_base")) },
+		{ plugin_y,
+		  make_header_with_masters({ base, late }) +
+		      make_named_ref_cell(
+		          "Ref Cell",
+		          make_ref_group(base_chest, "chest", "o_y") + make_ref_group(late_crate, "crate", "o_y")) },
+		{ plugin_z,
+		  make_header_with_masters({ base }) +
+		      make_named_ref_cell("Ref Cell", make_ref_group(base_chest, "chest", "o_z")) },
+		{ late, make_header_with_masters({}) },
+	};
+
+	plugin_scan_t scan;
+	for (const auto & [name, body] : files)
+	{
+		write_plugin_file(temp_plugin_path(name), body);
+		scan.load_plugin(temp_plugin_path(name));
+	}
+	scan.set_active_plugin("Merged Patch.esp");
+	scan.rebuild_conflicts();
+
+	auto_merge_t merge(scan);
+	merge.set_config(merge_config_t {});
+	merge.execute();
+
+	CHECK(scan.find_active_content("CELL", "Ref Cell") == nullptr);
+
+	const auto & log = merge.log_entries();
+	CHECK(count_log_lines(log, "[warning] CELL \"Ref Cell\"") == 1);
+	CHECK(count_log_lines(log, "reference 5 of " + plugin_y) == 1);
+	CHECK(count_log_lines(log, plugin_z) == 0);
+
+	for (const auto & [name, body] : files)
+		fs::remove(temp_plugin_path(name));
+}
+
+// Load order base.esm, P.esp, Q.esp, late.esm. Bad Cell has a reference to late.esm in P. Mixed Cell is clean in P and
+// broken in Q. Good Cell is clean everywhere. A hand copy of the two blocked cells, from any plugin, changes nothing
+// in the active plugin. Good Cell is copied.
+TEST_CASE("plugin_scan_t::copy_record_to_active, blocked cell is not copied and changes nothing", "[i]")
+{
+	namespace fs = std::filesystem;
+
+	const std::string base = "yampt_block_copy_base.esm";
+	const std::string plugin_p = "yampt_block_copy_p.esp";
+	const std::string plugin_q = "yampt_block_copy_q.esp";
+	const std::string late = "yampt_block_copy_late.esm";
+	const uint32_t base_chest = (1u << 24) | 1u;
+	const uint32_t late_crate = (2u << 24) | 7u;
+
+	const std::vector<std::pair<std::string, std::string>> files {
+		{ base,
+		  make_header_with_masters({}) + make_named_ref_cell("Bad Cell", make_ref_group(1, "chest", "o_base")) +
+		      make_named_ref_cell("Mixed Cell", make_ref_group(1, "chest", "o_base")) +
+		      make_named_ref_cell("Good Cell", make_ref_group(1, "chest", "o_base")) },
+		{ plugin_p,
+		  make_header_with_masters({ base, late }) +
+		      make_named_ref_cell(
+		          "Bad Cell", make_ref_group(base_chest, "chest", "o_p") + make_ref_group(late_crate, "crate", "o_p")) +
+		      make_named_ref_cell("Mixed Cell", make_ref_group(base_chest, "chest", "o_p")) +
+		      make_named_ref_cell("Good Cell", make_ref_group(base_chest, "chest", "o_p")) },
+		{ plugin_q,
+		  make_header_with_masters({ base, late }) +
+		      make_named_ref_cell(
+		          "Mixed Cell",
+		          make_ref_group(base_chest, "chest", "o_q") + make_ref_group(late_crate, "crate", "o_q")) },
+		{ late, make_header_with_masters({}) },
+	};
+
+	plugin_scan_t scan;
+	for (const auto & [name, body] : files)
+	{
+		write_plugin_file(temp_plugin_path(name), body);
+		scan.load_plugin(temp_plugin_path(name));
+	}
+	scan.set_active_plugin("Merged Patch.esp");
+	scan.rebuild_conflicts();
+
+	const int source_index = find_plugin_index(scan, plugin_p);
+	REQUIRE(source_index >= 0);
+	for (const std::string cell : { "Bad Cell", "Mixed Cell", "Good Cell" })
+	{
+		const auto * entry = scan.find("CELL", cell);
+		REQUIRE(entry != nullptr);
+		for (const auto & version : entry->versions)
+		{
+			if (version.plugin_idx == source_index)
+				scan.copy_record_to_active(source_index, version.record_index);
+		}
+	}
+
+	CHECK(scan.find_active_content("CELL", "Bad Cell") == nullptr);
+	CHECK(scan.find_active_content("CELL", "Mixed Cell") == nullptr);
+	CHECK(scan.active_record_count() == 1);
+
+	const auto * good = scan.find_active_content("CELL", "Good Cell");
+	REQUIRE(good != nullptr);
+	CHECK(good->find("chest") != std::string::npos);
+
+	for (const auto & [name, body] : files)
+		fs::remove(temp_plugin_path(name));
+}
+
+// Load order base.esm, P.esp, Q.esp, late.esm. P has masters base.esm and late.esm. The checks the merge and every
+// copy action use must name the broken reference and its plugin, look at every version of the cell, and leave other
+// record types alone.
+TEST_CASE("plugin_scan_t::record_broken_reason, names every plugin with a broken placed reference", "[i]")
+{
+	namespace fs = std::filesystem;
+
+	const std::string base = "yampt_ref_reason_base.esm";
+	const std::string plugin_p = "yampt_ref_reason_p.esp";
+	const std::string plugin_q = "yampt_ref_reason_q.esp";
+	const std::string late = "yampt_ref_reason_late.esm";
+	const uint32_t own = 3u;
+	const uint32_t from_base = (1u << 24) | 4u;
+	const uint32_t from_late = (2u << 24) | 5u;
+	const uint32_t out_of_range = (3u << 24) | 6u;
+
+	const std::vector<std::pair<std::string, std::string>> files {
+		{ base, make_header_with_masters({}) },
+		{ plugin_p,
+		  make_header_with_masters({ base, late }) +
+		      make_named_ref_cell("Late Cell", make_ref_group(from_late, "chest", "o")) +
+		      make_named_ref_cell(
+		          "Clean Cell", make_ref_group(own, "chest", "o") + make_ref_group(from_base, "a", "o")) +
+		      make_named_ref_cell("Both Cell", make_ref_group(from_late, "chest", "o")) },
+		{ plugin_q,
+		  make_header_with_masters({ base }) +
+		      make_named_ref_cell("Late Cell", make_ref_group(from_base, "chest", "o")) +
+		      make_named_ref_cell("Both Cell", make_ref_group(out_of_range, "chest", "o")) },
+		{ late, make_header_with_masters({}) },
+	};
+
+	plugin_scan_t scan;
+	for (const auto & [name, body] : files)
+	{
+		write_plugin_file(temp_plugin_path(name), body);
+		scan.load_plugin(temp_plugin_path(name));
+	}
+	scan.rebuild_conflicts();
+
+	const int source_index = find_plugin_index(scan, plugin_p);
+	REQUIRE(source_index >= 0);
+
+	CHECK(scan.broken_ref_reason(source_index, own).empty());
+	CHECK(scan.broken_ref_reason(source_index, from_base).empty());
+	const auto late_reason = scan.broken_ref_reason(source_index, from_late);
+	CHECK(late_reason.find("reference 5 of " + plugin_p) != std::string::npos);
+	CHECK(late_reason.find("not loaded before") != std::string::npos);
+	CHECK(late_reason.find("the load order is wrong or a master is missing") != std::string::npos);
+	CHECK(
+	    scan.broken_ref_reason(find_plugin_index(scan, plugin_q), out_of_range).find("invalid master") !=
+	    std::string::npos);
+
+	const auto group_of = [](uint32_t raw)
+	{ return make_named_ref_cell("Any Cell", make_ref_group(raw, "chest", "o")); };
+	CHECK(scan.first_broken_ref_reason(source_index, group_of(from_base)).empty());
+	CHECK(scan.first_broken_ref_reason(source_index, group_of(from_late)) == late_reason);
+
+	// Broken in P only: the reason names P and not Q, although Q is loaded later and would win.
+	const auto late_cell = scan.record_broken_reason("CELL", "Late Cell");
+	CHECK(late_cell.find(plugin_p) != std::string::npos);
+	CHECK(late_cell.find(plugin_q) == std::string::npos);
+
+	CHECK(scan.record_broken_reason("CELL", "Clean Cell").empty());
+	CHECK(scan.record_broken_reason("CELL", "No Such Cell").empty());
+	CHECK(scan.record_broken_reason("STAT", "Late Cell").empty());
+
+	// Broken in both plugins: one reason per plugin.
+	const auto both_cell = scan.record_broken_reason("CELL", "Both Cell");
+	CHECK(both_cell.find(plugin_p) != std::string::npos);
+	CHECK(both_cell.find(plugin_q) != std::string::npos);
+	CHECK(both_cell.find("invalid master") != std::string::npos);
+
+	for (const auto & [name, body] : files)
+		fs::remove(temp_plugin_path(name));
+}

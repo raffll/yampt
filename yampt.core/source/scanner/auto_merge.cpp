@@ -29,6 +29,7 @@ merge_counters_t auto_merge_t::execute()
 
 	merge_counters_t counters {};
 	build_record_groups();
+	leave_out_blocked_cells();
 	process_groups(counters);
 	apply_fixes(counters);
 	prune_unchanged();
@@ -99,6 +100,23 @@ void auto_merge_t::build_record_groups()
 			}
 		}
 	}
+}
+
+void auto_merge_t::leave_out_blocked_cells()
+{
+	// A CELL with a broken placed reference in any version is left to the load order: nothing of it is merged, fixed
+	// or written to the patch.
+	std::erase_if(
+	    m_groups,
+	    [this](const record_group_t & group)
+	{
+		const auto reason = m_scan.record_broken_reason(group.rec_type, group.record_id);
+		if (reason.empty())
+			return false;
+
+		add_log("[warning] CELL \"" + group.record_id + "\" left out of the merge, " + reason);
+		return true;
+	});
 }
 
 void auto_merge_t::process_groups(merge_counters_t & counters)

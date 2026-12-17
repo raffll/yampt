@@ -149,6 +149,61 @@ std::vector<plugin_scan_t::frmr_master_problems_t> plugin_scan_t::count_frmr_mas
 	return problems;
 }
 
+std::string plugin_scan_t::broken_ref_reason(int plugin_idx, uint32_t raw_frmr) const
+{
+	const auto state = frmr_master_state(plugin_idx, raw_frmr);
+	std::string reason;
+	if (state == frmr_master_state_t::master_not_loaded_before)
+		reason = "the placed reference names a master that is not loaded before it";
+	else if (state == frmr_master_state_t::invalid_master)
+		reason = "the placed reference has an invalid master number";
+	else
+		return {};
+	return "reference " + std::to_string(raw_frmr & 0x00FFFFFF) + " of " + plugin_filename(plugin_idx) + ": " + reason +
+	       " (the load order is wrong or a master is missing)";
+}
+
+std::string plugin_scan_t::first_broken_ref_reason(int plugin_idx, const std::string & content) const
+{
+	sub_record_iter_t iter(content);
+	sub_record_view_t sub_view;
+	while (iter.next(sub_view))
+	{
+		if (sub_view.type != "FRMR")
+			continue;
+		auto reason = broken_ref_reason(plugin_idx, read_frmr_raw_index(sub_view.data, sub_view.size));
+		if (!reason.empty())
+			return reason;
+	}
+	return {};
+}
+
+std::string plugin_scan_t::record_broken_reason(const std::string & rec_type, const std::string & record_id)
+{
+	if (rec_type != "CELL")
+		return {};
+
+	std::string result;
+	for (int plugin_idx = 0; plugin_idx < static_cast<int>(m_plugins.size()); ++plugin_idx)
+	{
+		if (plugin_idx == m_active_plugin_idx)
+			continue;
+
+		const auto * indexed = m_plugins[plugin_idx]->index.find(rec_type, record_id);
+		if (!indexed)
+			continue;
+
+		const auto reason = first_broken_ref_reason(plugin_idx, read_record_content(plugin_idx, indexed->record_index));
+		if (reason.empty())
+			continue;
+
+		if (!result.empty())
+			result += "; ";
+		result += reason;
+	}
+	return result;
+}
+
 std::string plugin_scan_t::frmr_owner_file(int plugin_idx, uint32_t raw_frmr) const
 {
 	const uint32_t local_master = raw_frmr >> 24;
@@ -218,14 +273,13 @@ std::string plugin_scan_t::localize_cell_refs_to_active(
 	std::string result = content;
 	for (auto it_span = spans.rbegin(); it_span != spans.rend(); ++it_span)
 	{
-		const auto owner = frmr_owner_file(source_plugin, it_span->raw_frmr);
-		const bool owner_loaded =
-		    !owner.empty() &&
-		    std::any_of(m_plugins.begin(), m_plugins.end(), [&](const std::unique_ptr<loaded_plugin_t> & plugin) {
-			return string_utils::case_insensitive_equal(std::filesystem::path(plugin->path).filename().string(), owner);
-		});
+		// A record with a broken reference is blocked before it gets here (record_broken_reason). The master byte of
+		// such a reference names no owner, so it is left as it is.
+		if (!broken_ref_reason(source_plugin, it_span->raw_frmr).empty())
+			continue;
 
-		if (!owner_loaded || (is_owner_excluded && is_owner_excluded(owner)))
+		const auto owner = frmr_owner_file(source_plugin, it_span->raw_frmr);
+		if (is_owner_excluded && is_owner_excluded(owner))
 		{
 			app_logger_t::add_log(
 			    "[debug] cell reference " + std::to_string(it_span->raw_frmr & 0x00FFFFFF) + " of \"" + owner +
@@ -938,6 +992,20 @@ void plugin_scan_t::copy_record_to_active(int source_plugin, size_t record_index
 		return;
 
 	const auto & indexed = plugin_entries[record_index];
+	if (indexed.rec_type == "CELL")
+	{
+		const auto blocked = record_broken_reason(indexed.rec_type, indexed.record_id);
+		if (!blocked.empty())
+		{
+			app_logger_t::add_log("[warning] CELL \"" + indexed.record_id + "\" not copied, " + blocked + "\n");
+			return;
+		}
+
+		copy_record_to_active_raw(
+		    indexed.rec_type, indexed.record_id, localize_cell_refs_to_active(source_plugin, rec.content, {}));
+		return;
+	}
+
 	copy_record_to_active_raw(indexed.rec_type, indexed.record_id, rec.content);
 }
 

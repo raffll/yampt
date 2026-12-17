@@ -58,6 +58,10 @@ public:
 	    const std::string & sub_type,
 	    int binary_idx);
 	void copy_group(int plugin_idx, const std::string & rec_type, const std::string & record_id, int group_row_idx);
+	// Empty when this record may be copied. Otherwise why every copy action on it is refused: a CELL with a broken
+	// placed reference in any loaded plugin (plugin_scan_t::record_broken_reason). The context menus grey the copy
+	// actions out with this text.
+	std::string copy_refusal(const std::string & rec_type, const std::string & record_id);
 	void copy_field(
 	    int plugin_idx,
 	    const std::string & rec_type,
@@ -118,6 +122,8 @@ private:
 	bool is_editor_created_plugin(const std::string & filename) const;
 	void fill_patch_builder_from_active();
 	void log_dialogue_arrangement(const dialogue_arranger::arrange_result_t & arranged);
+	// Logs the refusal and returns true when copy_refusal is not empty.
+	bool refuse_blocked_copy(const std::string & rec_type, const std::string & record_id);
 	void note_copy_source(int plugin_idx);
 	std::vector<patch_builder_t::master_entry_t> collect_copy_source_masters() const;
 	patch_builder_t::master_entry_t master_entry_for_plugin(int plugin_idx) const;

@@ -95,6 +95,7 @@ void view_context_menu_t::show_nav_menu(const QPoint & global_pos, const nav_tre
 		});
 		copy_action->setEnabled(
 		    m_session.scan().has_active() && !record_in_active && record_allows_copy(info.rec_type));
+		grey_out_refused_copy(menu, copy_action, m_merge.copy_refusal(info.rec_type, info.record_id));
 
 		menu.addSeparator();
 
@@ -360,10 +361,12 @@ void view_context_menu_t::build_copy_to_merge_menu(QMenu & menu, const view_menu
 
 	if (behavior->copy_strategy == copy_strategy_t::header_and_selected_group)
 	{
-		menu.addAction(QCoreApplication::translate("yEditor", "Copy Record to Active Plugin"), [this, &context]() {
+		auto * action =
+		    menu.addAction(QCoreApplication::translate("yEditor", "Copy Record to Active Plugin"), [this, &context]() {
 			m_merge.copy_cell_record(
 			    context.plugin_idx, context.rec_type, context.record_id, context.index, context.col);
 		});
+		grey_out_refused_copy(menu, action, m_merge.copy_refusal(context.rec_type, context.record_id));
 	}
 	else
 	{
@@ -420,9 +423,29 @@ void view_context_menu_t::add_copy_bit_action(QMenu & menu, const view_menu_cont
 	params.bit.field_idx = resolved.field_index;
 	params.bit.bit_index = resolved.bit_index;
 
-	menu.addAction(QCoreApplication::translate("yEditor", "Copy Bit to Active Plugin"), [this, params]() {
+	auto * action =
+	    menu.addAction(QCoreApplication::translate("yEditor", "Copy Bit to Active Plugin"), [this, params]() {
 		m_merge.copy_bit(params);
 	});
+	grey_out_refused_copy(menu, action, m_merge.copy_refusal(context.rec_type, context.record_id));
+}
+
+void view_context_menu_t::add_copy_group_action(QMenu & menu, const view_menu_context_t & context)
+{
+	auto * action =
+	    menu.addAction(QCoreApplication::translate("yEditor", "Copy Group to Active Plugin"), [this, &context]() {
+		m_merge.copy_group(context.plugin_idx, context.rec_type, context.record_id, context.parent_row_idx);
+	});
+	grey_out_refused_copy(menu, action, m_merge.copy_refusal(context.rec_type, context.record_id));
+}
+
+void view_context_menu_t::grey_out_refused_copy(QMenu & menu, QAction * action, const std::string & refusal)
+{
+	if (refusal.empty())
+		return;
+	action->setEnabled(false);
+	action->setToolTip(QCoreApplication::translate("yEditor", "Cannot copy: %1").arg(QString::fromStdString(refusal)));
+	menu.setToolTipsVisible(true);
 }
 
 void view_context_menu_t::build_source_copy_menu(QMenu & menu, const view_menu_context_t & context)
@@ -434,18 +457,17 @@ void view_context_menu_t::build_source_copy_menu(QMenu & menu, const view_menu_c
 	{
 		const auto sub_type = context.row.type;
 		const auto bin_idx = context.bin_idx;
-		menu.addAction(
+		auto * action = menu.addAction(
 		    QCoreApplication::translate("yEditor", "Copy Sub-Record to Active Plugin"),
 		    [this, &context, sub_type, bin_idx]()
 		{ m_merge.copy_sub_record(context.plugin_idx, context.rec_type, context.record_id, sub_type, bin_idx); });
+		grey_out_refused_copy(menu, action, m_merge.copy_refusal(context.rec_type, context.record_id));
 		break;
 	}
 
 	case row_kind_t::group:
 	{
-		menu.addAction(QCoreApplication::translate("yEditor", "Copy Group to Active Plugin"), [this, &context]() {
-			m_merge.copy_group(context.plugin_idx, context.rec_type, context.record_id, context.parent_row_idx);
-		});
+		add_copy_group_action(menu, context);
 		break;
 	}
 
@@ -466,7 +488,7 @@ void view_context_menu_t::build_source_copy_menu(QMenu & menu, const view_menu_c
 		const int field_bin = resolved.binary_index;
 		const int child_field_idx = context.row.schema_field_index;
 
-		menu.addAction(
+		auto * action = menu.addAction(
 		    QCoreApplication::translate("yEditor", "Copy Field to Active Plugin"),
 		    [this, &context, sub_type, sub_size, field_bin, child_field_idx]()
 		{
@@ -479,14 +501,13 @@ void view_context_menu_t::build_source_copy_menu(QMenu & menu, const view_menu_c
 			    field_bin,
 			    child_field_idx);
 		});
+		grey_out_refused_copy(menu, action, m_merge.copy_refusal(context.rec_type, context.record_id));
 		break;
 	}
 
 	case row_kind_t::field_of_group:
 	{
-		menu.addAction(QCoreApplication::translate("yEditor", "Copy Group to Active Plugin"), [this, &context]() {
-			m_merge.copy_group(context.plugin_idx, context.rec_type, context.record_id, context.parent_row_idx);
-		});
+		add_copy_group_action(menu, context);
 		break;
 	}
 

@@ -71,6 +71,9 @@ private:
 	void apply_record_exclusion(const exclude_rule_t & rule, bool add_rule);
 	void build_copy_to_merge_menu(QMenu & menu, const view_menu_context_t & context);
 	void build_source_copy_menu(QMenu & menu, const view_menu_context_t & context);
+	void add_copy_group_action(QMenu & menu, const view_menu_context_t & context);
+	// Greys out a copy action and shows the refusal as its tooltip; does nothing when the refusal is empty.
+	void grey_out_refused_copy(QMenu & menu, QAction * action, const std::string & refusal);
 	void build_merge_remove_menu(QMenu & menu, const view_menu_context_t & context);
 	void build_lock_menu(QMenu & menu, const view_menu_context_t & context);
 	merge_lock_t build_lock_for(const view_menu_context_t & context) const;

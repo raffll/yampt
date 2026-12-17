@@ -247,6 +247,9 @@ void merge_controller_t::set_active_plugin(int plugin_idx)
 
 void merge_controller_t::copy_whole_record(int plugin_idx, const std::string & rec_type, const std::string & record_id)
 {
+	if (refuse_blocked_copy(rec_type, record_id))
+		return;
+
 	const auto * entry = m_session.scan().find(rec_type, record_id);
 	if (!entry)
 	{
@@ -279,6 +282,21 @@ void merge_controller_t::copy_whole_record(int plugin_idx, const std::string & r
 	save_active_plugin();
 }
 
+bool merge_controller_t::refuse_blocked_copy(const std::string & rec_type, const std::string & record_id)
+{
+	const auto refusal = copy_refusal(rec_type, record_id);
+	if (refusal.empty())
+		return false;
+
+	m_log("[warning] CELL \"" + record_id + "\" not copied, " + refusal);
+	return true;
+}
+
+std::string merge_controller_t::copy_refusal(const std::string & rec_type, const std::string & record_id)
+{
+	return m_session.scan().record_broken_reason(rec_type, record_id);
+}
+
 void merge_controller_t::copy_cell_record(
     int plugin_idx,
     const std::string & rec_type,
@@ -286,6 +304,9 @@ void merge_controller_t::copy_cell_record(
     const QModelIndex & clicked_index,
     int clicked_col)
 {
+	if (refuse_blocked_copy(rec_type, record_id))
+		return;
+
 	const auto source_content = read_source_content(plugin_idx, rec_type, record_id);
 	if (source_content.empty())
 	{
@@ -340,7 +361,8 @@ void merge_controller_t::copy_cell_record(
 		}
 	}
 
-	const auto result = sub_record_merge_t::reconstruct_record(source_content, output);
+	const auto result = m_session.scan().localize_cell_refs_to_active(
+	    plugin_idx, sub_record_merge_t::reconstruct_record(source_content, output), {});
 	m_session.scan().copy_record_to_active_raw(rec_type, record_id, result);
 	m_log("[info] copied CELL record to active plugin (" + record_id + ")");
 	note_copy_source(plugin_idx);
@@ -356,6 +378,9 @@ void merge_controller_t::copy_sub_record(
     const std::string & sub_type,
     int binary_idx)
 {
+	if (refuse_blocked_copy(rec_type, record_id))
+		return;
+
 	const auto source_content = read_source_content(plugin_idx, rec_type, record_id);
 	if (source_content.empty())
 	{
@@ -397,6 +422,9 @@ void merge_controller_t::copy_group(
     const std::string & record_id,
     int group_row_idx)
 {
+	if (refuse_blocked_copy(rec_type, record_id))
+		return;
+
 	const auto source_content = read_source_content(plugin_idx, rec_type, record_id);
 	if (source_content.empty())
 	{
@@ -450,6 +478,13 @@ void merge_controller_t::copy_group(
 	sub_record_sequence_t source_group(
 	    source_subs.begin() + source_range.start, source_subs.begin() + source_range.end_pos);
 
+	if (rec_type == "CELL")
+	{
+		const auto localized = m_session.scan().localize_cell_refs_to_active(
+		    plugin_idx, sub_record_merge_t::reconstruct_record(source_content, source_group), {});
+		source_group = sub_record_merge_t::parse_sub_records(localized);
+	}
+
 	merge_subs.insert(merge_subs.end(), source_group.begin(), source_group.end());
 
 	const auto patched = sub_record_merge_t::reconstruct_record(merge_content, merge_subs);
@@ -472,6 +507,9 @@ void merge_controller_t::copy_field(
     int binary_idx,
     int field_idx)
 {
+	if (refuse_blocked_copy(rec_type, record_id))
+		return;
+
 	const auto source_content = read_source_content(plugin_idx, rec_type, record_id);
 	if (source_content.empty())
 	{
@@ -510,6 +548,9 @@ void merge_controller_t::copy_field(
 
 void merge_controller_t::copy_bit(const copy_bit_params_t & params)
 {
+	if (refuse_blocked_copy(params.rec_type, params.record_id))
+		return;
+
 	const auto source_content = read_source_content(params.plugin_idx, params.rec_type, params.record_id);
 	if (source_content.empty())
 	{

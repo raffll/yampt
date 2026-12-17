@@ -84,6 +84,15 @@ public:
 	// Per plugin, how many placed references in its CELL records have a master byte OpenMW cannot resolve.
 	std::vector<frmr_master_problems_t> count_frmr_master_problems();
 	std::vector<uint64_t> cell_ref_identities(int plugin_idx, const std::string & content) const;
+	// Empty when OpenMW can resolve the master byte of this placed reference. Otherwise "reference <n> of <plugin>:"
+	// and why it cannot (frmr_master_state master_not_loaded_before or invalid_master).
+	std::string broken_ref_reason(int plugin_idx, uint32_t raw_frmr) const;
+	// The first broken_ref_reason of a placed reference in this CELL content, empty when there is none.
+	std::string first_broken_ref_reason(int plugin_idx, const std::string & content) const;
+	// Record-level block. Empty unless any version of this CELL in any loaded plugin (not only the winning one) has a
+	// broken placed reference. Otherwise one first_broken_ref_reason per such plugin, joined with "; ". The CELL is
+	// then neither merged nor copied: the load order is wrong or a master is missing. Other record types: empty.
+	std::string record_broken_reason(const std::string & rec_type, const std::string & record_id);
 	using owner_filter_fn_t = std::function<bool(const std::string & owner_file)>;
 	std::string frmr_owner_file(int plugin_idx, uint32_t raw_frmr) const;
 	std::string localize_cell_refs_to_active(

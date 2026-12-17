@@ -58,6 +58,7 @@ private:
 	};
 
 	void build_record_groups();
+	void leave_out_blocked_cells();
 	void process_groups(merge_counters_t & counters);
 	bool should_skip_group(const record_group_t & group) const;
 	void dispatch_group(const record_group_t & group, merge_counters_t & counters);

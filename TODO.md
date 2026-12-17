@@ -4,8 +4,7 @@ Ordered by priority, highest first. Wrong merge results come before everything e
 
 ## Medium
 
-- Copying a cell by hand keeps the source plugin's master numbers: copying a whole CELL from a plugin into the merged patch in yEditor (plugin_scan_t::copy_record_to_active and the merge_controller copy paths) does not call localize_cell_refs_to_active, so its placed references keep the master numbers of the source plugin's master list, which can name a different file in the merged patch. Only the auto-merge path rewrites them. Write a failing test first — yEditor
-- Moved references: localize_cell_refs_to_active (plugin_scan.cpp) drops a reference whose owner is excluded or not loaded, but leaves the MVRF/CNDT marker that belongs to it, so the merged cell can hold a moved-reference marker without its reference. Decide how a moved reference is handled, pin it with a test — yEditor
+- Moved references: localize_cell_refs_to_active (plugin_scan.cpp) drops a reference whose owner is excluded, but leaves the MVRF/CNDT marker that belongs to it, so the merged cell can hold a moved-reference marker without its reference. Decide how a moved reference is handled, pin it with a test — yEditor
 - Re-saving a loaded merged patch is not tested: after opening an existing Merged Patch.esp from disk and saving it again, its placed references should keep pointing at the same files (rebase_active_masters maps their master numbers from the loaded MAST list to the new one). Add a test that saves, reloads and saves again with a changed master list — yEditor
 ## Refactoring
 Found while drawing docs/dev/architecture/c4-diagrams.md. Internal only: no user-visible change, every step must keep all tests passing.
