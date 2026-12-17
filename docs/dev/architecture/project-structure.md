@@ -136,15 +136,7 @@ Debug build:
 Test rules, test naming, running tests and the integration test output structure: see `.kiro/steering/testing.md`.
 
 ## yEditor --dump-state Integration Tests
-
-`scripts/test-runners/run_dump_state_tests.py` (Python, no extra packages) builds synthetic plugins in a temp folder, writes a test `yEditor.ini` (and a `Merged Patch.esp.locks` file where a case needs one), runs the real `x64\<Config>\yEditor.exe --dump-state` and asserts specific values in the JSON (row labels, column values, found flags, the `context` block) and the exit codes. It prints PASS/FAIL per case, exits non-zero on any failure and removes its temp folder. Build yEditor first.
-
-```powershell
-python scripts\test-runners\run_dump_state_tests.py [--config Debug|Release] [--case NAME] [--keep] [--self-check]
-```
-
-`--self-check` also runs each case with its key expectations deliberately wrong; every case must fail then. Add a case with the `@case` decorator and route at least one expectation through `ctx.exp(...)` so the self-check can break it.
-
+The app integration tests (`run_dump_state_tests.py`) are described in `.kiro/steering/testing.md` → "App Integration Tests".
 ## Cell Heuristic Matching — Log Format
 
 When the translation engine is active, unmatched interior cells go through heuristic matching. The log shows:
