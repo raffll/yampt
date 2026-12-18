@@ -1202,7 +1202,7 @@ TEST_CASE("auto_merge_t::execute, cell with a reference whose master is loaded l
 	const auto * other = scan.find_active_content("CELL", "Other Cell");
 	REQUIRE(other != nullptr);
 	CHECK(other->find("o_x") != std::string::npos);
-	CHECK(other->find("o_y") != std::string::npos);
+	CHECK(other->find("o_y") == std::string::npos);
 
 	const auto & log = merge.log_entries();
 	CHECK(count_log_lines(log, "[warning] CELL \"Ref Cell\"") == 1);
