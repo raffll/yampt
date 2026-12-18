@@ -1,92 +1,40 @@
 # Engineering Discipline
 
-## Tests
-
-Test rules (test-before-fix, never delete tests, synthetic ESM tests, GUI tests) are in `.kiro/steering/testing.md`.
+Test rules (test-before-fix, never delete tests, synthetic ESM tests, GUI tests) are in `testing.md`.
 
 ## No Fallbacks, No Generic Paths
 
-Never add a fallback branch or a generic catch-all path. Every case must be handled explicitly and correctly by name/type/schema. A fallback always hides a real mismatch and breaks a different case that was relying on the exact behavior.
+Never add a fallback branch or a generic catch-all path. Handle every case explicitly by name, type or schema. A fallback hides a real mismatch and breaks a different case that relied on the exact behavior (a same-index schema fallback broke the NPC autocalc case; a whole-value byte merge dropped per-field merges).
 
-### Rule
-
-- Do NOT add "if the specific lookup fails, use something close" logic (e.g. same-index field, nearest size, first-match, whole-value byte guess, default schema).
-- Do NOT add a generic branch that runs when no specific rule matches. If nothing matches, that is a bug in the data/schema — fix the data/schema so the specific path matches.
-- When a lookup by name/type/size can miss, the fix is to make the name/type/size correct at the source (schema tables, record definitions), NOT to soften the lookup.
-- If a value genuinely cannot be resolved, surface it loudly (log `[error]`, or show an explicit error marker), never silently substitute an approximation.
-
-### Why
-
-Fallbacks and generic paths look harmless but are the top source of regressions here:
-- A schema-decode "same-index" fallback fixed one field mismatch but broke the NPC autocalc case (fields legitimately absent at 12-byte NPDT started showing wrong values).
-- A whole-value byte merge fallback dropped per-field/per-bit merges for every sub-record not on an allow-list.
-
-Each time, the fallback masked the real problem and corrupted an unrelated case. The correct fix is always the specific, explicit one.
-
-### What To Do Instead
-
-1. Identify the exact case that isn't matching.
-2. Fix the schema/definition/table so the specific lookup matches by name/type/size.
-3. If the case is genuinely distinct, add an explicit branch for it — named, not generic.
-4. If it cannot be resolved, emit an explicit error, never a guess.
+- No "if the specific lookup fails, use something close" logic (same-index field, nearest size, first match, whole-value byte guess, default schema).
+- No generic branch for "no rule matched". If nothing matches, the data or schema is wrong: fix it so the specific path matches.
+- When a lookup can miss, make the name, type or size correct at the source (schema tables, record definitions); do not soften the lookup.
+- If a case is genuinely distinct, add an explicit, named branch. If a value cannot be resolved, report it loudly (`[error]` or an explicit error marker), never substitute a guess.
 
 ## No Regressions
 
-Existing working behavior must keep working. A change may only add new behavior or fix a genuine bug. It must never make something that worked before stop working or silently work differently.
+Existing working behavior must keep working. A change may add new behavior or fix a genuine bug; it must never make something that worked stop working or silently work differently. (A consolidation refactor that folded the five list-merge mechanisms ENAM, FACT, ARMO, NPCO and NPCS into one keyed model broke all of them and was reverted. Do not reattempt it.)
 
-This rule exists because of a concrete failure: a consolidation refactor that folded the five list-merge mechanisms (ENAM, FACT, ARMO, NPCO, NPCS) into one keyed model broke all of them — ENAM merged non-existent fields, FACT and ARMO stopped merging entirely — and had to be reverted. That is the exact class of outcome this policy prevents.
+- Do not change a working code path to clean up, unify or refactor when that alters behavior that has passing tests or known-correct output. Do not replace a working mechanism with a more general one unless it is proven behavior-identical first. No broad rewrites of working features for a non-functional goal.
+- Prefer additive, isolated changes over editing shared working code (adding FRMR merge where CELL currently drops it regresses nothing).
+- Treat existing tests and output as a contract. If you cannot show a change is behavior-preserving, do not make it, or gate it behind the smallest possible surface and keep every existing mechanism intact. When in doubt, ask.
 
-### Forbidden
+## Table-Driven Behavior
 
-- Changing a code path that already works in order to clean up, unify, consolidate, or refactor, when that change alters behavior which has passing tests or known-correct output.
-- Replacing a working mechanism with a "better" or more general one unless the replacement is proven behavior-identical first.
-- Broad rewrites that put working features at risk for a non-functional goal (fewer files, one table, less duplication). The reverted consolidation is the cautionary example — do not reattempt it.
+How a record or sub-record is decoded, merged, keyed, excluded or labeled is driven by declarative decision tables and schemas, never by inline type checks. One authoritative table per concern; code reads the table.
 
-### Allowed
+- No record-type or sub-type string literal comparisons in logic. Branch on a field of the behavior table.
+- No ad hoc exclusions. Exclusions are a table flag, a schema entry or the user-facing ignore list. If no table can express one, add a typed field to the right table first.
+- Do not duplicate a decision (a table field plus a parallel `if` chain). Adding a type or changing behavior is a table edit; extend the schema first if it cannot express it.
+- Tables use enums and typed flags, not magic strings or ints.
+- UI eligibility (copy, lock, remove, exclude) is `record-type policy AND row-shape capability`, both from tables, never an inline check in a menu builder.
 
-- Adding genuinely new behavior on an isolated path that does not touch existing working code. Example: CELL currently drops the FRMR region, so adding FRMR merge there regresses nothing.
-- Fixing an actual bug. Making broken behavior correct is not a regression — it is the point.
-
-### How to comply
-
-- Prefer additive, isolated changes over editing shared working code.
-- Before changing a working path, treat its existing tests and output as a contract. If you cannot show the change is behavior-preserving, do not make it.
-- If a refactor cannot be proven safe, do not do it — or gate it behind the smallest possible surface and keep every existing mechanism intact.
-- When in doubt, ask before altering working behavior. Do not assume a refactor is worth the risk.
-
-## Table-Driven Behavior — No Hardcoding, No Ad Hoc Exclusions
-
-Record and sub-record behavior — how a type is decoded, merged, keyed, excluded, or labeled — is driven by declarative decision tables and schemas, never by inline type checks scattered through the logic. There is one authoritative table per concern; code reads the table and acts on the result.
-
-- **No hardcoded record-type or sub-type string checks in logic.** Never compare a record type or sub-type against a string literal to choose behavior. Read a field on the authoritative behavior table and branch on that. A dispatch decision comes from a table lookup, not a literal.
-- **No ad hoc exclusions.** Never skip a type or sub-record with an inline literal. Exclusions belong in a table — a flag on the behavior entry, a schema entry, or the user-facing ignore list — chosen by whichever table already owns that concern. If no table can express the exclusion, add a typed field to the right table, then set it declaratively.
-- **No fallback/generic guess paths.** Consistent with the no-fallbacks rule: if a lookup misses, fix the table so the specific case matches — do not soften the lookup or add a catch-all branch.
-- **One table per concern.** Do not duplicate the same decision in two places (e.g. a table field AND a parallel `if` chain in the consumer). The code reads the table; the table is the decision.
-- **Adding a new type or changing behavior is a table edit.** Introducing a type, changing how one merges, excluding a sub-record, or relabeling a field is done by editing the relevant table/schema — not by adding a branch in the algorithm. If the table cannot express the new behavior, extend its schema (add a typed column/flag) first, then set it.
-- **Tables are typed, not stringly.** Use enums and typed flags, not magic strings or ints, to express behavior in a table.
-- **UI eligibility (copy / lock / remove / exclude) composes two tables.** Whether the record view offers an operation for a clicked row is `record-type policy AND row-shape capability` — both from tables, never from an inline record-type or row-kind check in a menu builder.
-
-The concrete table inventory — which file owns which concern, the field and accessor names, and the two-layer eligibility mechanics — is in `docs/dev/reference/decision-tables.md`. Consult it before touching decode/merge/eligibility. Inline type checks that predate this rule are tracked in `TODO.md`'s "Tech Debt" section — do NOT copy them as a pattern and do NOT add new ones.
+Table inventory, field names and the two-layer eligibility mechanics: `docs/dev/reference/decision-tables.md`. Read it before touching decode, merge or eligibility. Inline checks that predate this rule are tracked in `TODO.md` "Tech Debt"; do not copy them and do not add new ones.
 
 ## Debug Logging
 
-Do NOT remove `[debug]` diagnostic logs before committing. Keep them in the code, gated behind the global debug flag so they are silent by default and can be turned on when needed.
+Keep `[debug]` diagnostics in the code, gated; never delete them to clean up before a commit, and never leave an always-on `[debug]` line.
 
-This overrides any earlier rule that said `[debug]` messages must be removed before commit. Diagnostics are valuable to keep — the fix is to gate them, not delete them.
-
-### How to gate a debug log
-
-The shared logger already supports gating: it has a global debug flag and a silent logging path that emits an entry ONLY when the flag is on (and even then to the in-memory log, not stdout). Every `[debug]` line MUST go through that gated path — silent unless debug is enabled — never through an always-on write.
-
-### Callers without the shared logger
-
-Some classes log through a plain callback that always emits rather than the shared logger. When adding a `[debug]` line in such a class, route it through the shared logger's gated path, or wrap the callback call in a check of the global debug flag. Either keeps the diagnostic in the code but off by default.
-
-### Rules
-
-- Prefix diagnostic messages with `[debug]` (lowercase), per the log-prefix convention.
-- Gate every `[debug]` line behind the global debug flag. Never leave an always-on `[debug]` line.
-- Never delete a `[debug]` diagnostic to "clean up" before commit. Keep it, gated.
-- Debug lines are developer-facing and stay in English (they are not user-visible; the always-update-docs and localization rules do not apply to them).
-- The debug flag defaults to off, so gated `[debug]` lines produce no output in normal use and add no noise to the CLI or the GUI log.
-- GUI-test diagnostics follow the same gated `[debug]` rule as any other diagnostic — no behavior change for the test harness.
+- Every `[debug]` line goes through the shared logger's gated path (`app_logger_t::add_log(entry, true)`), which emits only when the global debug flag is on. The flag defaults to off; `--debug` turns it on in yEditor and yTranslator.
+- A class that logs through a plain callback routes `[debug]` lines through the gated path or checks the debug flag first.
+- Debug lines are developer-facing English: the localization and docs rules do not apply to them. GUI-test diagnostics follow the same gated rule.

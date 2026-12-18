@@ -95,48 +95,17 @@ Source code of other Morrowind modding tools is available at `c:\OMEN\Morrowind\
 Use these as reference when implementing similar functionality (merge algorithms, conflict detection, record parsing). Read them to understand how existing tools solve the same problems.
 
 ## Scripts
+
 Write helper and automation scripts in Python, not PowerShell. Python scripts are portable, easier to read, and can write their own result files instead of relying on console output. Use PowerShell only for one-line shell commands (git, MSBuild invocation, process control) where a script would be overkill. Run Python with the `py` launcher.
 
 Every reusable script goes in the repository's `scripts/` folder (in the subfolder for its purpose), never in `%TEMP%` or ad hoc locations. If you write a script you are likely to run again (build-and-test runs, UI driving, corpus cataloging, data inspection), save it under `scripts/<folder>/` with a usage docstring at the top. Only throwaway one-shot launchers may live in `%TEMP%`, and they should just call a script in `scripts/`.
 
-
-This repository keeps its helper scripts in `scripts/` (not `tools/`): many scripts and docs
-already live there, and yampt has no OpenMW Lua folder to clash with.
-
-Put each script in the subfolder for its purpose, never in `scripts/` itself. Every folder has
-exactly one purpose that its name states. No catch-all folders: a script that fits no folder gets
-a new folder named for its purpose.
-
-- `app-icons/` — icon generation, called from the project pre-build steps
-- `background-runner/` — detached process runner
-- `external-build/` — external library builds (CTranslate2)
-- `plugin-inspection/` — read-only plugin, corpus and file analysis
-- `readme-generator/` — README generation
-- `release-packaging/` — version, release packing and publishing
-- `sample-plugins/` — test fixture plugin generators
-- `saved-plugin-checks/` — checks and comparisons of produced plugins
-- `source-code-checks/` — formatting and include checks on the C++ source
-- `test-runners/` — test runners (dump-state, integration, debug rebuild and test)
-- `translation-model/` — translation model fine-tune and packing
-- `yeditor-e2e-tests/` — yEditor end-to-end scenarios, UI Automation driver and its reports, MO2 sandbox, build snapshot
-
-Data files are not scripts: they go in `data/` (fine-tune dictionaries in `data/finetune/`).
-Scripts import siblings from their own folder and other folders through `sys.path`, and find
-the repo root with `dirname` three times from `__file__` (`scripts/<folder>/<file>`).
+Put each script in the subfolder for its purpose, never in `scripts/` itself. Every folder has exactly one purpose that its name states (`ls scripts` lists them). No catch-all folders: a script that fits no folder gets a new folder named for its purpose. Data files are not scripts: they go in `data/` (fine-tune dictionaries in `data/finetune/`). Scripts import siblings from their own folder and other folders through `sys.path`, and find the repo root with `dirname` three times from `__file__` (`scripts/<folder>/<file>`).
 
 ### Script naming
 
-C++ file names follow `code-style.md` (File Names: snake_case). Script names follow the same
-underscore rule, plus the rules below.
-
-- Folders under `scripts/`: lowercase words joined by hyphens (`plugin-inspection`). One purpose
-  per folder, stated by the name. No catch-all folders: a script that fits no folder gets a new folder.
-- Script files: lowercase words joined by underscores, for Python and PowerShell alike. No hyphens
-  (`format_all_sources.ps1`, not a hyphenated name).
-- A script that is run is named verb then object and says what it does: `find_x`, `check_x`,
-  `run_x_tests`, `make_x`, `summarize_x`. A library imported by other scripts is named for what it
-  is: `x_reader`, `x_driver`, `x_actions` (`plugin_reader.py`, `ui_driver.py`, `yeditor_actions.py`).
-- Names are specific. No vague names such as `run_all` or `test`, and no unexplained
-  abbreviations. Domain terms (esp, eet, mo2, frmr, npc) are fine.
-- Renaming a script updates every import, call, docstring Usage line and doc reference in the same
-  change. Verify with `git grep` for the old base name.
+- Folders under `scripts/`: lowercase words joined by hyphens, one purpose each (`plugin-inspection`).
+- Script files: lowercase words joined by underscores, for Python and PowerShell alike, no hyphens (`format_all_sources.ps1`). C++ file names follow `code-style.md`.
+- A script that is run is named verb then object and says what it does (`find_x`, `check_x`, `run_x_tests`, `make_x`, `summarize_x`). A library imported by other scripts is named for what it is (`plugin_reader.py`, `ui_driver.py`, `yeditor_actions.py`).
+- Names are specific: no `run_all` or `test`, no unexplained abbreviations. Domain terms (esp, eet, mo2, frmr, npc) are fine.
+- Renaming a script updates every import, call, docstring Usage line and doc reference in the same change; verify with `git grep` for the old base name.

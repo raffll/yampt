@@ -29,6 +29,7 @@ NOT auto-loaded. Consult the relevant doc before working in its area.
 | Building CTranslate2, downloading/fine-tuning models | `docs/dev/reference/translation-engine-build.md` |
 | Known limitations, accepted/grandfathered debt, migration debt (do not re-report) | `docs/dev/reference/known-issues.md` |
 | Real-world test corpus (MO2 install, 1148 plugins, 876-plugin profile), its catalog, and the test/automation scripts | `docs/dev/reference/test-corpus.md` |
+| Test runner details (app integration, pipeline output layout, discovery) | `docs/dev/reference/test-details.md` |
 
 Test rules (layers, when to run which, test naming, GUI tests) are in `.kiro/steering/testing.md`, a steering file.
 Known limitations, grandfathered style debt, and migration debt that must NOT be

@@ -83,6 +83,28 @@ yampt/
 
 The vcxproj.filters are the authoritative file listing — they mirror disk 1:1. Do not maintain a separate file list here.
 
+## Source Folders
+
+Each source folder has one responsibility, and a file belongs to the folder that matches its single concern.
+
+| Folder | Contains | Does NOT contain |
+|--------|----------|------------------|
+| `io/` | File format readers/writers (disk to memory), config persistence, external process invocation | Domain logic, GUI types, enums |
+| `model/` | Data structures, documents, domain types, business logic, row filtering | File I/O, Qt widgets, UI formatting |
+| `view/` | Qt widgets, display formatting, colors | Business logic, file I/O |
+| `editor/` | Orchestration and mediation between view and model, editing of the active record | Pure I/O serialization, stateless helpers |
+| `highlighter/` | Text coloring, annotations, glossary, grammar checks | |
+| `dialog/` | Modal dialogs, named after what they ask | |
+| `translator/` | Translation backends, named after the provider | |
+| `utility/` | Pure helpers without domain or UI coupling | Qt colors, domain enums, file serialization |
+
+Specific rules:
+- Enums describing domain operations belong in `model/`, not `utility/`.
+- Color mappings returning `QColor` belong in `view/`, not `utility/`.
+- INI/config file serialization belongs in `io/`, not `editor/`.
+- Session-level registries (file scanning, workspace state) belong in `model/`.
+- Files in `view/` are named after what they display, files in `model/` after what they hold or transform.
+
 ## Solution Filters
 
 vcxproj.filters files must be flat — no `<Filter>` definitions, no `<Filter>` child elements on items. VS uses "Show All Files" mode to display the actual disk folder structure. The disk is the source of truth, not the filters file.
