@@ -14,6 +14,7 @@ class plugin_session_t;
 class record_view_t;
 class nav_tree_view_t;
 class settings_store_t;
+class QAction;
 class QMenu;
 
 class view_context_menu_t
