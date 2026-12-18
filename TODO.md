@@ -39,6 +39,8 @@ Rule: no hardcoded or machine-specific paths in the codebase. Findings with file
 - Cross-workspace search window: search a phrase across all open dictionaries, results in a separate window with dictionary name column and highlighted match — yTranslator
 - unify validation feedback across apps: yTranslator informs (three-tier, own validator) while yEditor blocks (binary, validator in yampt.core) — contradicts Consistent Across Apps; needs a design decision (shared validation core, unified message wording, deliberate block-vs-inform per app) before implementing
 - Korean, Chinese and Japanese support: Nexus has Morrowind translation mods in these languages. Find out which text encodings they use and add the languages and their encodings to docs/dev/reference/languages.md and the apps — yTranslator / yEditor / CLI
+- Test every web translation provider (docs/dev/reference/translation-providers.md) with real calls. Open: where the API keys come from (keys saved in yTranslator.ini, keyless and free-tier providers only, or keys supplied separately), and the cost limit — yTranslator
+- Find a better offline translator than the current CTranslate2 NLLB-600M (docs/dev/reference/languages.md, translation-engine-build.md): compare candidates on translation quality for Morrowind text, supported languages, size, speed and license, then pick one — yTranslator
 
 ## Low
 - Lua scan counts `.omwscripts` files that are not in the load order: OpenMW only loads omwscripts listed as content files, but `lua_scanner_t::scan` (lua_scanner.cpp) parses every `.omwscripts` at each data-folder root, so a disabled script file can still produce Lua conflicts. Pass the load order in and skip files not in it — yEditor
