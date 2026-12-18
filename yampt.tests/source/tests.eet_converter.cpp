@@ -68,7 +68,7 @@ rc::Gen<std::string> gen_non_empty_text()
 
 } // namespace
 
-TEST_CASE("eet_converter_t::import, round-trip property", "[u]")
+TEST_CASE("eet_converter_t::get_dict, round-trip property", "[u]")
 {
 	rc::prop(
 	    "old_text == orig and new_text == trans for all valid entries",
@@ -399,7 +399,7 @@ eet_reader_t::eet_entry_t make_eet_entry(
 
 } // namespace
 
-TEST_CASE("eet_converter_t::import, INFO responses key topic^info id in info", "[u]")
+TEST_CASE("eet_converter_t::get_dict, INFO responses key topic^info id in info", "[u]")
 {
 	const std::vector<eet_reader_t::eet_entry_t> entries = {
 		make_eet_entry("INFO", "NAME", "111", "MS_Nuccius", "I bought a cursed ring.", "Kupilem przeklety pierscien."),
@@ -416,7 +416,7 @@ TEST_CASE("eet_converter_t::import, INFO responses key topic^info id in info", "
 	CHECK(second->new_text == "Chce go z powrotem.");
 }
 
-TEST_CASE("eet_converter_t::import, INFO result messages key topic^info id^message in bnam", "[u]")
+TEST_CASE("eet_converter_t::get_dict, INFO result messages key topic^info id^message in bnam", "[u]")
 {
 	const std::vector<eet_reader_t::eet_entry_t> entries = {
 		make_eet_entry("INFO", "BNAM", "333", "Savior's Hide", "Sell the item.", "Sprzedaj przedmiot."),
@@ -429,7 +429,7 @@ TEST_CASE("eet_converter_t::import, INFO result messages key topic^info id^messa
 	REQUIRE(convert_one(converter, rec_type_t::bnam, "Savior's Hide^333^Keep the item.") != nullptr);
 }
 
-TEST_CASE("eet_converter_t::import, INFO place conditions key the place name in cell", "[u]")
+TEST_CASE("eet_converter_t::get_dict, INFO place conditions key the place name in cell", "[u]")
 {
 	const std::vector<eet_reader_t::eet_entry_t> entries = {
 		make_eet_entry("INFO", "ANAM", "444", "some topic", "Raven Rock", "Kruczy Kamien"),
@@ -443,7 +443,7 @@ TEST_CASE("eet_converter_t::import, INFO place conditions key the place name in 
 	REQUIRE(convert_one(converter, rec_type_t::cell, "Ebonheart, Grand Council Chambers") != nullptr);
 }
 
-TEST_CASE("eet_converter_t::import, MGEF and SKIL descriptions key type^padded index in indx", "[u]")
+TEST_CASE("eet_converter_t::get_dict, MGEF and SKIL descriptions key type^padded index in indx", "[u]")
 {
 	const std::vector<eet_reader_t::eet_entry_t> entries = {
 		make_eet_entry("MGEF", "DESC", "", "0", "Water Breathing text", "Oddychanie pod woda"),
@@ -458,7 +458,7 @@ TEST_CASE("eet_converter_t::import, MGEF and SKIL descriptions key type^padded i
 	REQUIRE(convert_one(converter, rec_type_t::indx, "SKIL^008") != nullptr);
 }
 
-TEST_CASE("eet_converter_t::import, FNAM and DESC key type^id like the dictionary", "[u]")
+TEST_CASE("eet_converter_t::get_dict, FNAM and DESC key type^id like the dictionary", "[u]")
 {
 	const std::vector<eet_reader_t::eet_entry_t> entries = {
 		make_eet_entry("CREA", "FNAM", "", "guar", "Guar", "Guar"),
@@ -470,7 +470,7 @@ TEST_CASE("eet_converter_t::import, FNAM and DESC key type^id like the dictionar
 	REQUIRE(convert_one(converter, rec_type_t::desc, "CLAS^Barbarian") != nullptr);
 }
 
-TEST_CASE("eet_converter_t::import, faction ranks key faction^rank index in file order", "[u]")
+TEST_CASE("eet_converter_t::get_dict, faction ranks key faction^rank index in file order", "[u]")
 {
 	const std::vector<eet_reader_t::eet_entry_t> entries = {
 		make_eet_entry("FACT", "RNAM", "", "Thieves Guild", "Toad", "Ropucha"),

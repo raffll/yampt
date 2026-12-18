@@ -212,7 +212,7 @@ struct merge_test_fixture_t
 	}
 };
 
-TEST_CASE("plugin_scan_t::merge_leveled_list, additions-only preserving master", "[i]")
+TEST_CASE("leveled_list_merge_t::merge, additions-only preserving master", "[i]")
 {
 	auto master_levi = make_levi_record(
 	    "lev_item_test",
@@ -247,7 +247,7 @@ TEST_CASE("plugin_scan_t::merge_leveled_list, additions-only preserving master",
 	REQUIRE(items[2] == std::pair<std::string, uint16_t> { "glass_blade", 5 });
 }
 
-TEST_CASE("plugin_scan_t::merge_leveled_list, deduplication by item and level", "[i]")
+TEST_CASE("leveled_list_merge_t::merge, deduplication by item and level", "[i]")
 {
 	auto master_levi = make_levi_record(
 	    "lev_item_dup",
@@ -282,7 +282,7 @@ TEST_CASE("plugin_scan_t::merge_leveled_list, deduplication by item and level", 
 	REQUIRE(items[2] == std::pair<std::string, uint16_t> { "daedric_axe", 10 });
 }
 
-TEST_CASE("plugin_scan_t::merge_leveled_list, header from winner", "[i]")
+TEST_CASE("leveled_list_merge_t::merge, header from winner", "[i]")
 {
 	uint32_t master_flags = 0x02;
 	uint8_t master_chance = 25;
@@ -323,7 +323,7 @@ TEST_CASE("plugin_scan_t::merge_leveled_list, header from winner", "[i]")
 	REQUIRE(merged_nnam == plugin_nnam);
 }
 
-TEST_CASE("plugin_scan_t::merge_leveled_list, same item different levels are distinct", "[i]")
+TEST_CASE("leveled_list_merge_t::merge, same item different levels are distinct", "[i]")
 {
 	auto master_levi = make_levi_record(
 	    "lev_item_levels",
@@ -456,7 +456,7 @@ struct merge_dialogue_fixture_t
 	}
 };
 
-TEST_CASE("plugin_scan_t::merge_dialogue, DIAL content from last plugin", "[i]")
+TEST_CASE("patch_builder_t::merge_dialogue, DIAL content from last plugin", "[i]")
 {
 	merge_dialogue_fixture_t fixture;
 
@@ -488,7 +488,7 @@ TEST_CASE("plugin_scan_t::merge_dialogue, DIAL content from last plugin", "[i]")
 	REQUIRE(dial_content == expected_dial_b);
 }
 
-TEST_CASE("plugin_scan_t::merge_dialogue, INFO ordering preserves first-seen position", "[i]")
+TEST_CASE("patch_builder_t::merge_dialogue, INFO ordering preserves first-seen position", "[i]")
 {
 	merge_dialogue_fixture_t fixture;
 
@@ -526,7 +526,7 @@ TEST_CASE("plugin_scan_t::merge_dialogue, INFO ordering preserves first-seen pos
 	REQUIRE(info3_content.find("gamma") != std::string::npos);
 }
 
-TEST_CASE("plugin_scan_t::merge_dialogue, all distinct INFO IDs included", "[i]")
+TEST_CASE("patch_builder_t::merge_dialogue, all distinct INFO IDs included", "[i]")
 {
 	merge_dialogue_fixture_t fixture;
 
@@ -572,7 +572,7 @@ TEST_CASE("plugin_scan_t::merge_dialogue, all distinct INFO IDs included", "[i]"
 	REQUIRE(content4.find("info_w") != std::string::npos);
 }
 
-TEST_CASE("plugin_scan_t::merge_dialogue, INFO content last-wins for duplicates", "[i]")
+TEST_CASE("patch_builder_t::merge_dialogue, INFO content last-wins for duplicates", "[i]")
 {
 	merge_dialogue_fixture_t fixture;
 
@@ -604,7 +604,7 @@ TEST_CASE("plugin_scan_t::merge_dialogue, INFO content last-wins for duplicates"
 	REQUIRE(info_content.find("old rumor text") == std::string::npos);
 }
 
-TEST_CASE("plugin_scan_t::merge_dialogue, orphan PNAM/NNAM references ignored", "[i]")
+TEST_CASE("patch_builder_t::merge_dialogue, orphan PNAM/NNAM references ignored", "[i]")
 {
 	merge_dialogue_fixture_t fixture;
 

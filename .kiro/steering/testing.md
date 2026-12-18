@@ -66,7 +66,7 @@ Format: `"owner::member, description"`, for example `"dict_merger_t::add_record,
 - Every name contains `::`. The owner is a class (`_t` suffix) or a namespace, fully qualified; after `::` comes the method or function under test. Never a bare class name or bare function name.
 - The description after the comma is a short lowercase phrase. There is no length limit; keep names concise.
 - Every test carries a layer tag: `[u]`, `[i]` or `[pbt]` (`[.real]` for a hidden test that uses real game files and runs only on request). Feature tags such as `[eet_import]` or `[gui]` are added next to it. Names are unique.
-- `scripts/source-code-checks/check_test_names.py` checks all of this, and the pre-commit check runs it whenever test sources are staged.
+- `scripts/source-code-checks/check_test_names.py` checks all of this, including that the owner and the member exist in production code (`--self-check` tests the checker), and the pre-commit check runs it whenever test sources are staged.
 
 ## App Integration Tests
 

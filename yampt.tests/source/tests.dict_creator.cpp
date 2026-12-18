@@ -1,4 +1,4 @@
-﻿#include "test_temp.hpp"
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <creator/cell_matcher.hpp>
 #include <creator/dict_creator.hpp>
@@ -138,7 +138,7 @@ TEST_CASE("cell_matcher_t::make_cell_key_text, different input produces differen
 	REQUIRE(a != b);
 }
 
-TEST_CASE("dict_creator_t::make_fnam, enchantment field populated for WEAP with ENAM", "[i]")
+TEST_CASE("dict_creator_t::get_dict, enchantment field populated for WEAP with ENAM", "[i]")
 {
 	const auto path = (test_temp::dir() / "yampt_test_enchant_creator.esm").string();
 
