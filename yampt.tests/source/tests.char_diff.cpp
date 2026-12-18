@@ -90,47 +90,6 @@ TEST_CASE("char_diff::compute_char_diff, completely different strings", "[u]")
 
 namespace {
 
-struct highlight_range_t
-{
-	int start;
-	int end;
-};
-
-std::vector<highlight_range_t> compute_changed_highlights(
-    const std::string & current_text,
-    const std::string & details_text)
-{
-	std::vector<highlight_range_t> ranges;
-	const auto segments = compute_char_diff(current_text, details_text);
-
-	int position = 0;
-	for (const auto & segment : segments)
-	{
-		const int length = static_cast<int>(segment.text.size());
-
-		if (segment.operation == diff_op_t::inserted)
-		{
-			ranges.push_back({ position, position + length });
-			position += length;
-		}
-		else if (segment.operation == diff_op_t::deleted)
-		{
-			const int mark_pos = position < static_cast<int>(details_text.size()) ? position : position - 1;
-			if (mark_pos >= 0 && mark_pos < static_cast<int>(details_text.size()))
-				ranges.push_back({ mark_pos, mark_pos + 1 });
-		}
-		else if (segment.operation == diff_op_t::unchanged)
-		{
-			position += length;
-		}
-	}
-	return ranges;
-}
-
-} // namespace
-
-namespace {
-
 bool is_valid_utf8(const std::string & text)
 {
 	const auto * bytes = reinterpret_cast<const unsigned char *>(text.data());
@@ -246,208 +205,230 @@ TEST_CASE("char_diff::compute_char_diff, three byte en-dash segments as one unit
 	REQUIRE(en_dash_survives_whole);
 }
 
-TEST_CASE("char_diff::compute_changed_highlights, identical texts produce no highlights", "[u]")
+namespace {
+
+std::vector<diff_range_t> ranges_between(const std::string & old_text, const std::string & new_text, diff_op_t pane_operation)
 {
-	const auto ranges = compute_changed_highlights("Balmora", "Balmora");
-	REQUIRE(ranges.empty());
+return compute_document_ranges(compute_char_diff(old_text, new_text), pane_operation);
 }
 
-TEST_CASE("char_diff::compute_changed_highlights, single character change", "[u]")
+} // namespace
+
+TEST_CASE("char_diff::compute_document_ranges, identical texts produce no ranges", "[u]")
 {
-	const auto ranges = compute_changed_highlights("cat", "car");
-	REQUIRE(!ranges.empty());
-	bool highlights_position_2 = false;
-	for (const auto & r : ranges)
-	{
-		if (r.start <= 2 && r.end >= 3)
-			highlights_position_2 = true;
-	}
-	REQUIRE(highlights_position_2);
+REQUIRE(ranges_between("Balmora", "Balmora", diff_op_t::inserted).empty());
+REQUIRE(ranges_between("Balmora", "Balmora", diff_op_t::deleted).empty());
 }
 
-TEST_CASE("char_diff::compute_changed_highlights, details text is shorter", "[u]")
+TEST_CASE("char_diff::compute_document_ranges, single character change", "[u]")
 {
-	const auto ranges = compute_changed_highlights("hello", "heo");
-	REQUIRE(!ranges.empty());
-	for (const auto & r : ranges)
-	{
-		REQUIRE(r.start >= 0);
-		REQUIRE(r.end <= 3);
-	}
+const auto added = ranges_between("cat", "car", diff_op_t::inserted);
+const auto removed = ranges_between("cat", "car", diff_op_t::deleted);
+
+REQUIRE(added.size() == 1);
+CHECK(added[0].start == 2);
+CHECK(added[0].length == 1);
+REQUIRE(removed.size() == 1);
+CHECK(removed[0].start == 2);
+CHECK(removed[0].length == 1);
 }
 
-TEST_CASE("char_diff::compute_changed_highlights, details text is longer", "[u]")
+TEST_CASE("char_diff::compute_document_ranges, new text is shorter", "[u]")
 {
-	const auto ranges = compute_changed_highlights("heo", "hello");
-	REQUIRE(!ranges.empty());
-	bool found_insertion = false;
-	for (const auto & r : ranges)
-	{
-		REQUIRE(r.start >= 0);
-		REQUIRE(r.end <= 5);
-		if (r.end - r.start > 0)
-			found_insertion = true;
-	}
-	REQUIRE(found_insertion);
+REQUIRE(ranges_between("hello", "heo", diff_op_t::inserted).empty());
+
+const auto removed = ranges_between("hello", "heo", diff_op_t::deleted);
+REQUIRE(removed.size() == 1);
+CHECK(removed[0].start == 2);
+CHECK(removed[0].length == 2);
 }
 
-TEST_CASE("char_diff::compute_changed_highlights, deletion at end highlights last char", "[u]")
+TEST_CASE("char_diff::compute_document_ranges, new text is longer", "[u]")
 {
-	const auto ranges = compute_changed_highlights("abcde", "abc");
-	bool has_highlight_near_end = false;
-	for (const auto & r : ranges)
-	{
-		if (r.start >= 2)
-			has_highlight_near_end = true;
-	}
-	REQUIRE(has_highlight_near_end);
+REQUIRE(ranges_between("heo", "hello", diff_op_t::deleted).empty());
+
+const auto added = ranges_between("heo", "hello", diff_op_t::inserted);
+REQUIRE(added.size() == 1);
+CHECK(added[0].start == 2);
+CHECK(added[0].length == 2);
 }
 
-TEST_CASE("char_diff::compute_changed_highlights, deletion at start highlights first char", "[u]")
+TEST_CASE("char_diff::compute_document_ranges, deletion at end", "[u]")
 {
-	const auto ranges = compute_changed_highlights("XXabc", "abc");
-	bool has_highlight_at_start = false;
-	for (const auto & r : ranges)
-	{
-		if (r.start == 0)
-			has_highlight_at_start = true;
-	}
-	REQUIRE(has_highlight_at_start);
+REQUIRE(ranges_between("abcde", "abc", diff_op_t::inserted).empty());
+
+const auto removed = ranges_between("abcde", "abc", diff_op_t::deleted);
+REQUIRE(removed.size() == 1);
+CHECK(removed[0].start == 3);
+CHECK(removed[0].length == 2);
 }
 
-TEST_CASE("char_diff::compute_changed_highlights, completely different texts", "[u]")
+TEST_CASE("char_diff::compute_document_ranges, deletion at start", "[u]")
 {
-	const auto ranges = compute_changed_highlights("abc", "xyz");
-	REQUIRE(!ranges.empty());
-	int total_highlighted = 0;
-	for (const auto & r : ranges)
-		total_highlighted += r.end - r.start;
-	REQUIRE(total_highlighted >= 3);
+REQUIRE(ranges_between("XXabc", "abc", diff_op_t::inserted).empty());
+
+const auto removed = ranges_between("XXabc", "abc", diff_op_t::deleted);
+REQUIRE(removed.size() == 1);
+CHECK(removed[0].start == 0);
+CHECK(removed[0].length == 2);
 }
 
-TEST_CASE("char_diff::compute_changed_highlights, prefix differs", "[u]")
+TEST_CASE("char_diff::compute_document_ranges, completely different texts", "[u]")
 {
-	const auto ranges = compute_changed_highlights("Hello world", "Goodbye world");
-	REQUIRE(!ranges.empty());
-	bool highlights_start = false;
-	for (const auto & r : ranges)
-	{
-		if (r.start == 0)
-			highlights_start = true;
-	}
-	REQUIRE(highlights_start);
+const auto added = ranges_between("abc", "xyz", diff_op_t::inserted);
+const auto removed = ranges_between("abc", "xyz", diff_op_t::deleted);
+
+REQUIRE(added.size() == 1);
+CHECK(added[0].start == 0);
+CHECK(added[0].length == 3);
+REQUIRE(removed.size() == 1);
+CHECK(removed[0].start == 0);
+CHECK(removed[0].length == 3);
 }
 
-TEST_CASE("char_diff::compute_changed_highlights, suffix differs", "[u]")
+TEST_CASE("char_diff::compute_document_ranges, prefix differs", "[u]")
 {
-	const auto ranges = compute_changed_highlights("Hello world", "Hello earth");
-	REQUIRE(!ranges.empty());
-	bool highlights_end_region = false;
-	for (const auto & r : ranges)
-	{
-		if (r.end > 6)
-			highlights_end_region = true;
-	}
-	REQUIRE(highlights_end_region);
+const auto added = ranges_between("Hello world", "Goodbye world", diff_op_t::inserted);
+const auto removed = ranges_between("Hello world", "Goodbye world", diff_op_t::deleted);
+
+REQUIRE(!added.empty());
+CHECK(added.front().start == 0);
+CHECK(added.back().start + added.back().length <= 7);
+REQUIRE(!removed.empty());
+CHECK(removed.front().start == 0);
+CHECK(removed.back().start + removed.back().length <= 5);
 }
 
-TEST_CASE("char_diff::compute_changed_highlights, middle insertion", "[u]")
+TEST_CASE("char_diff::compute_document_ranges, suffix differs", "[u]")
 {
-	const auto ranges = compute_changed_highlights("ac", "abc");
-	REQUIRE(!ranges.empty());
-	bool highlights_middle = false;
-	for (const auto & r : ranges)
-	{
-		if (r.start == 1)
-			highlights_middle = true;
-	}
-	REQUIRE(highlights_middle);
+const auto added = ranges_between("Hello world", "Hello earth", diff_op_t::inserted);
+const auto removed = ranges_between("Hello world", "Hello earth", diff_op_t::deleted);
+
+REQUIRE(added.size() == 2);
+CHECK(added[0].start == 6);
+CHECK(added[0].length == 2);
+CHECK(added[1].start == 9);
+CHECK(added[1].length == 2);
+REQUIRE(removed.size() == 2);
+CHECK(removed[0].start == 6);
+CHECK(removed[0].length == 2);
+CHECK(removed[1].start == 9);
+CHECK(removed[1].length == 2);
 }
 
-TEST_CASE("char_diff::compute_changed_highlights, middle deletion", "[u]")
+TEST_CASE("char_diff::compute_document_ranges, middle insertion", "[u]")
 {
-	const auto ranges = compute_changed_highlights("abc", "ac");
-	REQUIRE(!ranges.empty());
-	bool highlights_deletion_point = false;
-	for (const auto & r : ranges)
-	{
-		if (r.start <= 1 && r.end >= 1)
-			highlights_deletion_point = true;
-	}
-	REQUIRE(highlights_deletion_point);
+REQUIRE(ranges_between("ac", "abc", diff_op_t::deleted).empty());
+
+const auto added = ranges_between("ac", "abc", diff_op_t::inserted);
+REQUIRE(added.size() == 1);
+CHECK(added[0].start == 1);
+CHECK(added[0].length == 1);
 }
 
-TEST_CASE("char_diff::compute_changed_highlights, empty current text", "[u]")
+TEST_CASE("char_diff::compute_document_ranges, middle deletion", "[u]")
 {
-	const auto ranges = compute_changed_highlights("", "hello");
-	REQUIRE(!ranges.empty());
-	int total = 0;
-	for (const auto & r : ranges)
-		total += r.end - r.start;
-	REQUIRE(total == 5);
+REQUIRE(ranges_between("abc", "ac", diff_op_t::inserted).empty());
+
+const auto removed = ranges_between("abc", "ac", diff_op_t::deleted);
+REQUIRE(removed.size() == 1);
+CHECK(removed[0].start == 1);
+CHECK(removed[0].length == 1);
 }
 
-TEST_CASE("char_diff::compute_changed_highlights, empty details text", "[u]")
+TEST_CASE("char_diff::compute_document_ranges, empty old text", "[u]")
 {
-	const auto ranges = compute_changed_highlights("hello", "");
-	REQUIRE(ranges.empty());
+REQUIRE(ranges_between("", "hello", diff_op_t::deleted).empty());
+
+const auto added = ranges_between("", "hello", diff_op_t::inserted);
+REQUIRE(added.size() == 1);
+CHECK(added[0].start == 0);
+CHECK(added[0].length == 5);
 }
 
-TEST_CASE("char_diff::compute_changed_highlights, ranges within bounds", "[u]")
+TEST_CASE("char_diff::compute_document_ranges, empty new text", "[u]")
 {
-	const auto ranges = compute_changed_highlights("The quick brown fox", "A slow red dog");
-	for (const auto & r : ranges)
-	{
-		REQUIRE(r.start >= 0);
-		REQUIRE(r.end <= 14);
-		REQUIRE(r.start < r.end);
-	}
+REQUIRE(ranges_between("hello", "", diff_op_t::inserted).empty());
+
+const auto removed = ranges_between("hello", "", diff_op_t::deleted);
+REQUIRE(removed.size() == 1);
+CHECK(removed[0].start == 0);
+CHECK(removed[0].length == 5);
 }
 
-TEST_CASE("char_diff::compute_changed_highlights, single char details with deletion", "[u]")
+TEST_CASE("char_diff::compute_document_ranges, ranges within bounds", "[u]")
 {
-	const auto ranges = compute_changed_highlights("abcdef", "x");
-	REQUIRE(!ranges.empty());
-	for (const auto & r : ranges)
-	{
-		REQUIRE(r.start >= 0);
-		REQUIRE(r.end <= 1);
-	}
+const std::string old_text = "The quick brown fox";
+const std::string new_text = "A slow red dog";
+
+for (const auto & range : ranges_between(old_text, new_text, diff_op_t::inserted))
+{
+CHECK(range.start >= 0);
+CHECK(range.length > 0);
+CHECK(range.start + range.length <= static_cast<int>(new_text.size()));
 }
 
-TEST_CASE("char_diff::compute_changed_highlights, ranges never exceed details length", "[u]")
+for (const auto & range : ranges_between(old_text, new_text, diff_op_t::deleted))
 {
-	rc::prop(
-	    "all highlight ranges are within [0, details.size()]",
-	    []()
-	{
-		const auto current = *rc::gen::arbitrary<std::string>();
-		const auto details = *rc::gen::nonEmpty<std::string>();
-
-		const auto ranges = compute_changed_highlights(current, details);
-		const int details_len = static_cast<int>(details.size());
-
-		for (const auto & r : ranges)
-		{
-			RC_ASSERT(r.start >= 0);
-			RC_ASSERT(r.end <= details_len);
-			RC_ASSERT(r.start < r.end);
-		}
-	});
+CHECK(range.start >= 0);
+CHECK(range.length > 0);
+CHECK(range.start + range.length <= static_cast<int>(old_text.size()));
+}
 }
 
-TEST_CASE("char_diff::compute_changed_highlights, no highlights when texts identical", "[u]")
+TEST_CASE("char_diff::compute_document_ranges, single char new text with deletion", "[u]")
 {
-	rc::prop(
-	    "identical texts never produce highlights",
-	    []()
-	{
-		const auto text = *rc::gen::arbitrary<std::string>();
-		const auto ranges = compute_changed_highlights(text, text);
-		RC_ASSERT(ranges.empty());
-	});
+const auto added = ranges_between("abcdef", "x", diff_op_t::inserted);
+const auto removed = ranges_between("abcdef", "x", diff_op_t::deleted);
+
+REQUIRE(added.size() == 1);
+CHECK(added[0].start == 0);
+CHECK(added[0].length == 1);
+REQUIRE(removed.size() == 1);
+CHECK(removed[0].start == 0);
+CHECK(removed[0].length == 6);
 }
 
+TEST_CASE("char_diff::compute_document_ranges, ranges never exceed pane length", "[u]")
+{
+rc::prop(
+    "all ranges are within [0, pane text size] and do not overlap",
+    []()
+{
+const auto old_text = *rc::gen::container<std::string>(rc::gen::inRange<char>(' ', '~'));
+const auto new_text = *rc::gen::container<std::string>(rc::gen::inRange<char>(' ', '~'));
+
+const auto segments = compute_char_diff(old_text, new_text);
+
+for (const auto operation : { diff_op_t::inserted, diff_op_t::deleted })
+{
+const auto pane_length = static_cast<int>((operation == diff_op_t::inserted ? new_text : old_text).size());
+int previous_end = 0;
+
+for (const auto & range : compute_document_ranges(segments, operation))
+{
+RC_ASSERT(range.start >= previous_end);
+RC_ASSERT(range.length > 0);
+RC_ASSERT(range.start + range.length <= pane_length);
+previous_end = range.start + range.length;
+}
+}
+});
+}
+
+TEST_CASE("char_diff::compute_document_ranges, no ranges when texts identical", "[u]")
+{
+rc::prop(
+    "identical texts never produce ranges",
+    []()
+{
+const auto text = *rc::gen::arbitrary<std::string>();
+const auto segments = compute_char_diff(text, text);
+
+RC_ASSERT(compute_document_ranges(segments, diff_op_t::inserted).empty());
+RC_ASSERT(compute_document_ranges(segments, diff_op_t::deleted).empty());
+});
+}
 namespace {
 
 // Pane text as a text document holds it: a "\r\n" line break is one position.
