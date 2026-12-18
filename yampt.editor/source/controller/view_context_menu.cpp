@@ -3,6 +3,7 @@
 #include "../session/plugin_session.hpp"
 #include "../view/nav_tree_view.hpp"
 #include "../view/record_view.hpp"
+#include "copy_refusal.hpp"
 #include "merge_controller.hpp"
 #include <scanner/merge_exclusions.hpp>
 #include <scanner/record_conflict.hpp>

@@ -1,4 +1,5 @@
 #include "merge_controller.hpp"
+#include "copy_refusal.hpp"
 #include "../patcher/patch_builder.hpp"
 #include "../session/merged_patch_name.hpp"
 #include "../session/plugin_session.hpp"
@@ -288,7 +289,7 @@ bool merge_controller_t::refuse_blocked_copy(const std::string & rec_type, const
 	if (refusal.empty())
 		return false;
 
-	m_log("[warning] CELL \"" + record_id + "\" not copied, " + refusal);
+	m_log(copy_refusal::log_line(record_id, refusal));
 	return true;
 }
 
