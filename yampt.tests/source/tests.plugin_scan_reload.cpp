@@ -57,7 +57,7 @@ std::string make_activator_plugin_body(const std::string & record_id)
 
 } // namespace
 
-TEST_CASE("plugin_scan_t reload, second folder replaces the loaded plugin set", "[i]")
+TEST_CASE("plugin_scan_t::load_plugin, second folder replaces the loaded plugin set", "[i]")
 {
 	const std::string record_id = "yampt_replace_acti";
 	const auto path_a1 = temp_plugin_path("yampt_replace_a1.esm");

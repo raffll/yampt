@@ -51,7 +51,7 @@ codepage_t codepage_from_env()
 
 } // namespace
 
-TEST_CASE("eet import, real EET against its source plugin", "[.real]")
+TEST_CASE("eet_dict_builder::build, real EET against its source plugin", "[.real]")
 {
 	const auto eet_path = env_or_empty("YAMPT_REAL_EET");
 	const auto plugin_path = env_or_empty("YAMPT_REAL_PLUGIN");

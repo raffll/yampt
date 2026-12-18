@@ -213,7 +213,7 @@ TEST_CASE("patch_builder_t::clear, empties all records", "[u]")
 	REQUIRE_FALSE(builder.has_records());
 }
 
-TEST_CASE("patch_builder_t::record_accessors, correct indexing", "[u]")
+TEST_CASE("patch_builder_t::record_content, accessors return the record at each index", "[u]")
 {
 	patch_builder_t builder;
 	builder.add_record_raw("NPC_", "npc_one", "content_one");

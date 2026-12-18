@@ -731,7 +731,7 @@ TEST_CASE("sub_record_schema_t::enam_layout, matches ENAM schema field offsets",
 	REQUIRE(enam_layout::slot_size == 24);
 }
 
-TEST_CASE("sub_record_schema_t::npc_list_layout, NPCO and NPCS record sizes", "[u]")
+TEST_CASE("npco_layout::record_size, NPCO NPCS and FACT layout constants", "[u]")
 {
 	REQUIRE(npco_layout::record_size == 36);
 	REQUIRE(npco_layout::item_id_offset == 4);

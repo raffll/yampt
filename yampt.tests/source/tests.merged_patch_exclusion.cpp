@@ -80,7 +80,7 @@ TEST_CASE("merged_patch_exclusion::sub_record_mark, sub rule marks only its reco
 	REQUIRE_FALSE(merged_patch_exclusion::sub_record_mark(exclusions, "REGN", "DATA").is_marked());
 }
 
-TEST_CASE("merged_patch_exclusion, built-in merge exclusions are not marked", "[u]")
+TEST_CASE("merged_patch_exclusion::record_mark, built-in merge exclusions are not marked", "[u]")
 {
 	const auto exclusions = make_with({});
 	for (const std::string rec_type : { "SCPT", "LAND", "PGRD" })

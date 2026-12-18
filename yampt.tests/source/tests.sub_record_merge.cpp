@@ -3263,7 +3263,7 @@ TEST_CASE("sub_record_merge_t::merge, CELL object count is dropped from the merg
 	CHECK(sub_record_merge_t::find_by_type_and_occurrence(merged_subs, "AMBI", 0) >= 0);
 }
 
-TEST_CASE("record_behavior, CELL NAM0 is skipped on emit and LTEX INTV is skipped on merge", "[u]")
+TEST_CASE("record_behavior::find_sub_record_rule, CELL NAM0 is skipped on emit and LTEX INTV is skipped on merge", "[u]")
 {
 	const auto * nam0_rule = find_sub_record_rule(find_record_behavior("CELL"), "NAM0", 0);
 	const auto * intv_rule = find_sub_record_rule(find_record_behavior("LTEX"), "INTV", 0);

@@ -86,6 +86,19 @@ if ($env:YAMPT_ALLOW_DELETIONS -eq "1") {
     }
 }
 
+# Test name check: runs when test sources are staged (not covered by YAMPT_ALLOW_DELETIONS).
+$stagedTests = @(Invoke-Git diff --cached --name-only | Where-Object { $_ -match '^(yampt\.tests|yampt\.gui\.tests)/source/.+\.cpp$' })
+if ($stagedTests.Count -gt 0) {
+    $savedPreference = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    $nameReport = @(& py (Join-Path $RepoRoot "scripts/source-code-checks/check_test_names.py") 2>&1 | ForEach-Object { "$_" })
+    $nameExit = $LASTEXITCODE
+    $ErrorActionPreference = $savedPreference
+    if ($nameExit -ne 0) {
+        $problems += "test names: " + $nameReport[0]
+        $problems += @($nameReport | Where-Object { $_ -match '<-' } | Select-Object -First 15 | ForEach-Object { "test name: $_" })
+    }
+}
 # Doc link check: every .kiro/, docs/, scripts/ path named in a tracked .md file exists.
 $linkPattern = '(?<![\w/.\-])(?:\.kiro|docs|scripts)/[A-Za-z0-9_./\-*<>\[\]]*'
 foreach ($md in @(Invoke-Git ls-files "*.md")) {

@@ -24,7 +24,7 @@ QByteArray qt_plugins_dir()
 
 } // namespace
 
-TEST_CASE("gui harness builds", "[gui]")
+TEST_CASE("gui_test_harness::startup, offscreen harness builds", "[i][gui]")
 {
 	REQUIRE(true);
 }

@@ -158,7 +158,7 @@ TEST_CASE("merge_patch_store_t::locks_for, filters by record", "[u]")
 	REQUIRE(store.locks_for("ARMO", "iron_helm")[0].record_id == "iron_helm");
 }
 
-TEST_CASE("merge_patch_store_t::field and bit locks are distinct targets", "[u]")
+TEST_CASE("merge_patch_store_t::add_lock, field and bit locks are distinct targets", "[u]")
 {
 	merge_patch_store_t store;
 

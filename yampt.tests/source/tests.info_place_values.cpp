@@ -29,7 +29,7 @@ std::string build_scvr_condition(char type_char, const std::string & value_text)
 
 } // namespace
 
-TEST_CASE("info_place_values::collect_from_info_record, ANAM place is collected without terminator", "[eet_import]")
+TEST_CASE("info_place_values::collect_from_info_record, ANAM place is collected without terminator", "[u][eet_import]")
 {
 	const auto record = build_record("INFO", build_sub_record("ANAM", std::string("Balmora") + '\0'));
 
@@ -39,7 +39,7 @@ TEST_CASE("info_place_values::collect_from_info_record, ANAM place is collected 
 	REQUIRE(places == std::set<std::string> { "Balmora" });
 }
 
-TEST_CASE("info_place_values::collect_from_info_record, empty ANAM is ignored", "[eet_import]")
+TEST_CASE("info_place_values::collect_from_info_record, empty ANAM is ignored", "[u][eet_import]")
 {
 	const auto record = build_record("INFO", build_sub_record("ANAM", std::string(1, '\0')));
 
@@ -49,7 +49,7 @@ TEST_CASE("info_place_values::collect_from_info_record, empty ANAM is ignored", 
 	REQUIRE(places.empty());
 }
 
-TEST_CASE("info_place_values::collect_from_info_record, SCVR cell condition value is collected", "[eet_import]")
+TEST_CASE("info_place_values::collect_from_info_record, SCVR cell condition value is collected", "[u][eet_import]")
 {
 	std::string body;
 	body += build_sub_record("SCVR", build_scvr_condition('B', "Vivec, Temple"));
@@ -61,7 +61,7 @@ TEST_CASE("info_place_values::collect_from_info_record, SCVR cell condition valu
 	REQUIRE(places == std::set<std::string> { "Vivec, Temple", "Ald-ruhn" });
 }
 
-TEST_CASE("info_place_values::collect_from_info_record, non-cell SCVR condition is ignored", "[eet_import]")
+TEST_CASE("info_place_values::collect_from_info_record, non-cell SCVR condition is ignored", "[u][eet_import]")
 {
 	const auto record = build_record("INFO", build_sub_record("SCVR", build_scvr_condition('1', "fargoth")));
 
@@ -71,7 +71,7 @@ TEST_CASE("info_place_values::collect_from_info_record, non-cell SCVR condition 
 	REQUIRE(places.empty());
 }
 
-TEST_CASE("info_place_values::collect_from_info_record, SCVR without value text is ignored", "[eet_import]")
+TEST_CASE("info_place_values::collect_from_info_record, SCVR without value text is ignored", "[u][eet_import]")
 {
 	const auto record = build_record("INFO", build_sub_record("SCVR", build_scvr_condition('B', "")));
 

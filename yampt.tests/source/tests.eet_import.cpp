@@ -28,7 +28,7 @@ dict_t build_result(const dict_t & native, const dict_t & pool, const std::set<s
 
 } // namespace
 
-TEST_CASE("eet_filename::parse, name and hash split on last underscore", "[eet_import]")
+TEST_CASE("eet_filename::parse, name and hash split on last underscore", "[u][eet_import]")
 {
 	const auto parts = eet_filename::parse("Morrowind Rebirth [Main]_4C483EEC.eet");
 	REQUIRE(parts.has_value());
@@ -36,7 +36,7 @@ TEST_CASE("eet_filename::parse, name and hash split on last underscore", "[eet_i
 	REQUIRE(parts->hash == "4C483EEC");
 }
 
-TEST_CASE("eet_filename::parse, name containing underscores keeps all but the last segment", "[eet_import]")
+TEST_CASE("eet_filename::parse, name containing underscores keeps all but the last segment", "[u][eet_import]")
 {
 	const auto parts = eet_filename::parse("My_Mod_ABCD1234.eet");
 	REQUIRE(parts.has_value());
@@ -44,7 +44,7 @@ TEST_CASE("eet_filename::parse, name containing underscores keeps all but the la
 	REQUIRE(parts->hash == "ABCD1234");
 }
 
-TEST_CASE("eet_filename::parse, strips a full path and is case-insensitive on the extension", "[eet_import]")
+TEST_CASE("eet_filename::parse, strips a full path and is case-insensitive on the extension", "[u][eet_import]")
 {
 	const auto parts = eet_filename::parse("C:/data/Plugin Name_DEADBEEF.EET");
 	REQUIRE(parts.has_value());
@@ -52,22 +52,22 @@ TEST_CASE("eet_filename::parse, strips a full path and is case-insensitive on th
 	REQUIRE(parts->hash == "DEADBEEF");
 }
 
-TEST_CASE("eet_filename::parse, no underscore returns nullopt", "[eet_import]")
+TEST_CASE("eet_filename::parse, no underscore returns nullopt", "[u][eet_import]")
 {
 	REQUIRE_FALSE(eet_filename::parse("NoHashHere.eet").has_value());
 }
 
-TEST_CASE("eet_filename::parse, trailing underscore / empty hash returns nullopt", "[eet_import]")
+TEST_CASE("eet_filename::parse, trailing underscore / empty hash returns nullopt", "[u][eet_import]")
 {
 	REQUIRE_FALSE(eet_filename::parse("Plugin_.eet").has_value());
 }
 
-TEST_CASE("eet_filename::parse, empty name returns nullopt", "[eet_import]")
+TEST_CASE("eet_filename::parse, empty name returns nullopt", "[u][eet_import]")
 {
 	REQUIRE_FALSE(eet_filename::parse("_ABCD1234.eet").has_value());
 }
 
-TEST_CASE("eet_dict_builder_t::build, INFO entry filled by old_text match when unambiguous", "[eet_import]")
+TEST_CASE("eet_dict_builder::build, INFO entry filled by old_text match when unambiguous", "[u][eet_import]")
 {
 	auto native = domain_types::initialize_dict();
 	native.at(rec_type_t::info).insert(make_entry("T^Topic^InfoId", "Hello.", "Hello.", status_t::untranslated));
@@ -83,7 +83,7 @@ TEST_CASE("eet_dict_builder_t::build, INFO entry filled by old_text match when u
 	REQUIRE(record->status == status_t::translated);
 }
 
-TEST_CASE("eet_dict_builder_t::build, INFO duplicate orig under two contexts yields ambiguous", "[eet_import]")
+TEST_CASE("eet_dict_builder::build, INFO duplicate orig under two contexts yields ambiguous", "[u][eet_import]")
 {
 	auto native = domain_types::initialize_dict();
 	native.at(rec_type_t::info).insert(make_entry("T^Topic^InfoId", "Hello.", "Hello.", status_t::untranslated));
@@ -99,7 +99,7 @@ TEST_CASE("eet_dict_builder_t::build, INFO duplicate orig under two contexts yie
 	REQUIRE(record->status == status_t::ambiguous);
 }
 
-TEST_CASE("eet_dict_builder_t::build, no pool match leaves native entry untranslated and unchanged", "[eet_import]")
+TEST_CASE("eet_dict_builder::build, no pool match leaves native entry untranslated and unchanged", "[u][eet_import]")
 {
 	auto native = domain_types::initialize_dict();
 	native.at(rec_type_t::info).insert(make_entry("T^Topic^InfoId", "Hello.", "Hello.", status_t::untranslated));
@@ -115,7 +115,7 @@ TEST_CASE("eet_dict_builder_t::build, no pool match leaves native entry untransl
 	REQUIRE(record->status == status_t::untranslated);
 }
 
-TEST_CASE("eet_dict_builder_t::build, BNAM per-message filled by old_text match", "[eet_import]")
+TEST_CASE("eet_dict_builder::build, BNAM per-message filled by old_text match", "[u][eet_import]")
 {
 	auto native = domain_types::initialize_dict();
 	native.at(rec_type_t::bnam).insert(make_entry("T^Topic^InfoId^Sell.", "Sell.", "Sell.", status_t::untranslated));
@@ -131,7 +131,7 @@ TEST_CASE("eet_dict_builder_t::build, BNAM per-message filled by old_text match"
 	REQUIRE(record->status == status_t::translated);
 }
 
-TEST_CASE("eet_dict_builder_t::build, FNAM filled by exact id match", "[eet_import]")
+TEST_CASE("eet_dict_builder::build, FNAM filled by exact id match", "[u][eet_import]")
 {
 	auto native = domain_types::initialize_dict();
 	native.at(rec_type_t::fnam)
@@ -148,7 +148,7 @@ TEST_CASE("eet_dict_builder_t::build, FNAM filled by exact id match", "[eet_impo
 	REQUIRE(record->status == status_t::translated);
 }
 
-TEST_CASE("eet_dict_builder_t::build, ANAM/SCVR place value absent from native CELL is inserted", "[eet_import]")
+TEST_CASE("eet_dict_builder::build, ANAM/SCVR place value absent from native CELL is inserted", "[u][eet_import]")
 {
 	auto native = domain_types::initialize_dict();
 
@@ -163,7 +163,7 @@ TEST_CASE("eet_dict_builder_t::build, ANAM/SCVR place value absent from native C
 	REQUIRE(record->status == status_t::translated);
 }
 
-TEST_CASE("eet_dict_builder_t::build, pool CELL not referenced by the plugin is not inserted", "[eet_import]")
+TEST_CASE("eet_dict_builder::build, pool CELL not referenced by the plugin is not inserted", "[u][eet_import]")
 {
 	auto native = domain_types::initialize_dict();
 
@@ -178,7 +178,7 @@ TEST_CASE("eet_dict_builder_t::build, pool CELL not referenced by the plugin is 
 	REQUIRE(result.at(rec_type_t::cell).size() == 1);
 }
 
-TEST_CASE("eet_dict_builder_t::build, native dict without CELL chapter logs an error", "[eet_import]")
+TEST_CASE("eet_dict_builder::build, native dict without CELL chapter logs an error", "[u][eet_import]")
 {
 	dict_t native;
 
@@ -191,7 +191,7 @@ TEST_CASE("eet_dict_builder_t::build, native dict without CELL chapter logs an e
 	app_logger_t::reset_log();
 }
 
-TEST_CASE("eet_dict_builder_t::build, existing native CELL entry is filled not duplicated", "[eet_import]")
+TEST_CASE("eet_dict_builder::build, existing native CELL entry is filled not duplicated", "[u][eet_import]")
 {
 	auto native = domain_types::initialize_dict();
 	native.at(rec_type_t::cell).insert(make_entry("Balmora", "Balmora", "Balmora", status_t::untranslated));
@@ -208,7 +208,7 @@ TEST_CASE("eet_dict_builder_t::build, existing native CELL entry is filled not d
 	REQUIRE(record->status == status_t::translated);
 }
 
-TEST_CASE("eet_dict_builder_t::build, real EET entries fill dialogue and effect descriptions", "[eet_import]")
+TEST_CASE("eet_dict_builder::build, real EET entries fill dialogue and effect descriptions", "[u][eet_import]")
 {
 	std::vector<eet_reader_t::eet_entry_t> eet_entries(3);
 	eet_entries[0].rec_type = "INFO";
@@ -278,7 +278,7 @@ dict_t pool_from(const std::vector<eet_reader_t::eet_entry_t> & entries)
 
 } // namespace
 
-TEST_CASE("eet_dict_builder_t::build, result script line gets each translated string", "[eet_import]")
+TEST_CASE("eet_dict_builder::build, result script line gets each translated string", "[u][eet_import]")
 {
 	const auto pool = pool_from(
 	    {
@@ -297,7 +297,7 @@ TEST_CASE("eet_dict_builder_t::build, result script line gets each translated st
 	CHECK(record->status == status_t::translated);
 }
 
-TEST_CASE("eet_dict_builder_t::build, script line translates the message and keeps the sound path", "[eet_import]")
+TEST_CASE("eet_dict_builder::build, script line translates the message and keeps the sound path", "[u][eet_import]")
 {
 	const auto pool = pool_from({ eet_entry("SCPT", "SAY_", "", "BILL_Bulfim", "Thank you.", "Dziekuje.") });
 	const std::string line = "\t\tsay, \"Vo\\Misc\\BILL_bulfim.mp3\", \"Thank you.\"";
@@ -312,7 +312,7 @@ TEST_CASE("eet_dict_builder_t::build, script line translates the message and kee
 	CHECK(record->status == status_t::translated);
 }
 
-TEST_CASE("eet_dict_builder_t::build, INFO matched by topic and id when its text is ambiguous", "[eet_import]")
+TEST_CASE("eet_dict_builder::build, INFO matched by topic and id when its text is ambiguous", "[u][eet_import]")
 {
 	const auto pool = pool_from(
 	    {
@@ -330,7 +330,7 @@ TEST_CASE("eet_dict_builder_t::build, INFO matched by topic and id when its text
 	CHECK(record->status == status_t::translated);
 }
 
-TEST_CASE("eet_dict_builder_t::build, FNAM kept as translated when the translation equals the original", "[eet_import]")
+TEST_CASE("eet_dict_builder::build, FNAM kept as translated when the translation equals the original", "[u][eet_import]")
 {
 	const auto pool = pool_from({ eet_entry("CREA", "FNAM", "", "guar", "Guar", "Guar") });
 	auto native = domain_types::initialize_dict();
@@ -341,7 +341,7 @@ TEST_CASE("eet_dict_builder_t::build, FNAM kept as translated when the translati
 	CHECK(result.at(rec_type_t::fnam).find("CREA^guar")->status == status_t::translated);
 }
 
-TEST_CASE("eet_dict_builder_t::build, EET INFO ids padded with zeros to 20 digits still match", "[eet_import]")
+TEST_CASE("eet_dict_builder::build, EET INFO ids padded with zeros to 20 digits still match", "[u][eet_import]")
 {
 	const auto pool = pool_from(
 	    {
@@ -367,7 +367,7 @@ TEST_CASE("eet_dict_builder_t::build, EET INFO ids padded with zeros to 20 digit
 	CHECK(bnam->new_text == "Choice: \"Sprzedaj przedmiot.\" 1");
 }
 
-TEST_CASE("eet_dict_builder_t::build, record the EET leaves untranslated stays untranslated", "[eet_import]")
+TEST_CASE("eet_dict_builder::build, record the EET leaves untranslated stays untranslated", "[u][eet_import]")
 {
 	auto native = domain_types::initialize_dict();
 	native.at(rec_type_t::text)

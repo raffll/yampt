@@ -129,7 +129,7 @@ TEST_CASE("chapter_t::empty, reflects entry count", "[u]")
 	REQUIRE(chapter.empty() == false);
 }
 
-TEST_CASE("domain_types::type_to_str and str_to_type, round-trip", "[u]")
+TEST_CASE("domain_types::str_to_type, round-trip through type_to_str and unknown names", "[u]")
 {
 	const std::vector<rec_type_t> defined_types {
 		rec_type_t::cell, rec_type_t::dial, rec_type_t::indx, rec_type_t::rnam, rec_type_t::desc, rec_type_t::gmst,

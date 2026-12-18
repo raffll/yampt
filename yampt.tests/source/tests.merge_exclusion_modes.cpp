@@ -227,7 +227,7 @@ static plugin_files_t npc_plugins()
 	};
 }
 
-TEST_CASE("merge exclusions, File rule keeps the plugin's data and the plugin itself out of the merged patch", "[i]")
+TEST_CASE("auto_merge_t::execute, file rule keeps the plugin's data and the plugin itself out of the merged patch", "[i]")
 {
 	const auto files = npc_plugins();
 
@@ -245,7 +245,7 @@ TEST_CASE("merge exclusions, File rule keeps the plugin's data and the plugin it
 	CHECK(with_rule.has_master("yampt_xm_m.esm"));
 }
 
-TEST_CASE("merge exclusions, File rule matches the plugin name case-insensitively", "[i]")
+TEST_CASE("auto_merge_t::execute, file rule matches the plugin name case-insensitively", "[i]")
 {
 	const auto with_rule = merge_plugins(npc_plugins(), { { exclude_kind_t::file, "YAMPT_XM_A.ESP" } });
 
@@ -254,7 +254,7 @@ TEST_CASE("merge exclusions, File rule matches the plugin name case-insensitivel
 	CHECK_FALSE(with_rule.has_master("yampt_xm_a.esp"));
 }
 
-TEST_CASE("merge exclusions, Record ID rule keeps only the matching record out of the merged patch", "[i]")
+TEST_CASE("auto_merge_t::execute, record ID rule keeps only the matching record out of the merged patch", "[i]")
 {
 	const auto files = npc_plugins();
 	const exclude_rule_t rule { exclude_kind_t::record_id, merge_exclusions::anchored_id_token("guard") };
@@ -269,7 +269,7 @@ TEST_CASE("merge exclusions, Record ID rule keeps only the matching record out o
 	CHECK(read_npc_flag(*with_rule.find("NPC_", "other_npc")) == 0x7);
 }
 
-TEST_CASE("merge exclusions, Record Type rule keeps every record of the type out of the merged patch", "[i]")
+TEST_CASE("auto_merge_t::execute, record type rule keeps every record of the type out of the merged patch", "[i]")
 {
 	const auto files = npc_plugins();
 
@@ -283,7 +283,7 @@ TEST_CASE("merge exclusions, Record Type rule keeps every record of the type out
 	CHECK(with_rule.records.empty());
 }
 
-TEST_CASE("merge exclusions, Sub-Record rule leaves only that sub-record out of the merged record", "[i]")
+TEST_CASE("auto_merge_t::execute, sub-record rule leaves only that sub-record out of the merged record", "[i]")
 {
 	const auto files = npc_plugins();
 
@@ -300,7 +300,7 @@ TEST_CASE("merge exclusions, Sub-Record rule leaves only that sub-record out of 
 	CHECK(with_rule.has_master("yampt_xm_a.esp"));
 }
 
-TEST_CASE("merge exclusions, excluded groundcover plugin is not a master and adds no cell references", "[i]")
+TEST_CASE("auto_merge_t::execute, excluded groundcover plugin is not a master and adds no cell references", "[i]")
 {
 	const std::vector<std::string> masters { "yampt_xg_m.esm" };
 	const plugin_files_t files {

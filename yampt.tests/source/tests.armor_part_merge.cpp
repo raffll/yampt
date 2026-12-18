@@ -130,7 +130,7 @@ static const part_t helm { 1, "a_helm", "" };
 static const part_t cuirass { 3, "a_cuirass", "a_cuirass_f" };
 static const part_t boots { 7, "a_boots", "" };
 
-TEST_CASE("armor part merge, part added by an earlier plugin is kept", "[u]")
+TEST_CASE("sub_record_merge_t::merge, armor part added by an earlier plugin is kept", "[u]")
 {
 	for (const std::string rec_type : { "ARMO", "CLOT" })
 	{
@@ -143,7 +143,7 @@ TEST_CASE("armor part merge, part added by an earlier plugin is kept", "[u]")
 	}
 }
 
-TEST_CASE("armor part merge, part removed by an earlier plugin is removed", "[u]")
+TEST_CASE("sub_record_merge_t::merge, armor part removed by an earlier plugin is removed", "[u]")
 {
 	for (const std::string rec_type : { "ARMO", "CLOT" })
 	{
@@ -156,7 +156,7 @@ TEST_CASE("armor part merge, part removed by an earlier plugin is removed", "[u]
 	}
 }
 
-TEST_CASE("armor part merge, BNAM changed by an earlier plugin is kept", "[u]")
+TEST_CASE("sub_record_merge_t::merge, armor BNAM changed by an earlier plugin is kept", "[u]")
 {
 	for (const std::string rec_type : { "ARMO", "CLOT" })
 	{
@@ -170,7 +170,7 @@ TEST_CASE("armor part merge, BNAM changed by an earlier plugin is kept", "[u]")
 	}
 }
 
-TEST_CASE("armor part merge, CNAM changed by an earlier plugin is kept", "[u]")
+TEST_CASE("sub_record_merge_t::merge, armor CNAM changed by an earlier plugin is kept", "[u]")
 {
 	for (const std::string rec_type : { "ARMO", "CLOT" })
 	{
@@ -184,7 +184,7 @@ TEST_CASE("armor part merge, CNAM changed by an earlier plugin is kept", "[u]")
 	}
 }
 
-TEST_CASE("armor part merge, BNAM and CNAM changed by two plugins land in the same part", "[u]")
+TEST_CASE("sub_record_merge_t::merge, armor BNAM and CNAM changed by two plugins land in the same part", "[u]")
 {
 	for (const std::string rec_type : { "ARMO", "CLOT" })
 	{
@@ -200,7 +200,7 @@ TEST_CASE("armor part merge, BNAM and CNAM changed by two plugins land in the sa
 	}
 }
 
-TEST_CASE("armor part merge, parts in a different order are written as valid parts", "[u]")
+TEST_CASE("sub_record_merge_t::merge, armor parts in a different order are written as valid parts", "[u]")
 {
 	for (const std::string rec_type : { "ARMO", "CLOT" })
 	{

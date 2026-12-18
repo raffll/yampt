@@ -104,7 +104,7 @@ const master_t bloodmoon { "Bloodmoon.esm", 9162666 };
 
 } // namespace
 
-TEST_CASE("update_tes3_header, preserves author description version flags and masters", "[u]")
+TEST_CASE("patch_builder_t::update_tes3_header, preserves author description version flags and masters", "[u]")
 {
 	const auto original = make_original_header({ morrowind, tribunal }, 7);
 
@@ -126,7 +126,7 @@ TEST_CASE("update_tes3_header, preserves author description version flags and ma
 	REQUIRE(masters[1].size == tribunal.size);
 }
 
-TEST_CASE("update_tes3_header, appends new master after existing masters", "[u]")
+TEST_CASE("patch_builder_t::update_tes3_header, appends new master after existing masters", "[u]")
 {
 	const auto original = make_original_header({ morrowind, tribunal }, 7);
 
@@ -143,7 +143,7 @@ TEST_CASE("update_tes3_header, appends new master after existing masters", "[u]"
 	REQUIRE(result->substr(8, hedr_numrec_at - 8) == original.substr(8, hedr_numrec_at - 8));
 }
 
-TEST_CASE("update_tes3_header, does not duplicate an existing master", "[u]")
+TEST_CASE("patch_builder_t::update_tes3_header, does not duplicate an existing master", "[u]")
 {
 	const auto original = make_original_header({ morrowind, tribunal }, 7);
 
@@ -158,7 +158,7 @@ TEST_CASE("update_tes3_header, does not duplicate an existing master", "[u]")
 	REQUIRE(masters[2].name == "Bloodmoon.esm");
 }
 
-TEST_CASE("update_tes3_header, never drops or reorders masters when no extras are given", "[u]")
+TEST_CASE("patch_builder_t::update_tes3_header, never drops or reorders masters when no extras are given", "[u]")
 {
 	const auto original = make_original_header({ tribunal, morrowind, bloodmoon }, 3);
 
@@ -168,7 +168,7 @@ TEST_CASE("update_tes3_header, never drops or reorders masters when no extras ar
 	REQUIRE(*result == original);
 }
 
-TEST_CASE("update_tes3_header, header without masters gets extras appended", "[u]")
+TEST_CASE("patch_builder_t::update_tes3_header, header without masters gets extras appended", "[u]")
 {
 	const auto original = make_original_header({}, 1);
 
@@ -180,13 +180,13 @@ TEST_CASE("update_tes3_header, header without masters gets extras appended", "[u
 	REQUIRE(masters[0].name == "Morrowind.esm");
 }
 
-TEST_CASE("update_tes3_header, rejects a header it cannot parse", "[u]")
+TEST_CASE("patch_builder_t::update_tes3_header, rejects a header it cannot parse", "[u]")
 {
 	REQUIRE_FALSE(patch_builder_t::update_tes3_header("", { 1, {} }).has_value());
 	REQUIRE_FALSE(patch_builder_t::update_tes3_header(std::string(40, 'x'), { 1, {} }).has_value());
 }
 
-TEST_CASE("build_tes3_header, yEditor-created plugin header is unchanged", "[u]")
+TEST_CASE("patch_builder_t::build_tes3_header, yEditor-created plugin header is unchanged", "[u]")
 {
 	const auto merged =
 	    patch_builder_t::build_tes3_header("yEditor", "Auto-generated merged patch", 4, { entry_for(morrowind) });

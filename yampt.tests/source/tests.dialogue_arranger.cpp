@@ -40,7 +40,7 @@ dialogue_arranger::find_topic_dial_fn_t make_dial_lookup(const std::map<std::str
 
 } // namespace
 
-TEST_CASE("record_type_for_decode_mode, dialogue parent type comes from the behavior table", "[u]")
+TEST_CASE("record_behavior::record_type_for_decode_mode, dialogue parent type comes from the behavior table", "[u]")
 {
 	REQUIRE(std::string(record_type_for_decode_mode(decode_mode_t::dial)) == "DIAL");
 	REQUIRE(std::string(record_type_for_decode_mode(decode_mode_t::info)) == "INFO");

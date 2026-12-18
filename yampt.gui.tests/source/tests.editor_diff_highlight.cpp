@@ -34,7 +34,7 @@ bool no_selection_has_replacement_char(const QList<QTextEdit::ExtraSelection> & 
 
 } // namespace
 
-TEST_CASE("editor_view::highlight_adapted_diff, polish accented substitution highlights whole character", "[gui]")
+TEST_CASE("editor_view::highlight_adapted_diff, polish accented substitution highlights whole character", "[i][gui]")
 {
 	editor_view_t view;
 
@@ -52,7 +52,7 @@ TEST_CASE("editor_view::highlight_adapted_diff, polish accented substitution hig
 	REQUIRE(any_selection_covers(selections, s_with_acute, 2));
 }
 
-TEST_CASE("editor_view::highlight_adapted_diff, cyrillic substitution highlights whole character", "[gui]")
+TEST_CASE("editor_view::highlight_adapted_diff, cyrillic substitution highlights whole character", "[i][gui]")
 {
 	editor_view_t view;
 
