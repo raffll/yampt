@@ -30,7 +30,8 @@ TEST_CASE("content_alignment_t::align, single anchor no trailing", "[u]")
 	std::vector<sub_slot_t> slots;
 	std::vector<std::unordered_map<std::string, std::vector<size_t>>> indices(2);
 
-	content_alignment_t::align(all_subs, 2, { rule }, slots, indices);
+	alignment_context_t context{ all_subs, 2, slots, indices };
+	content_alignment_t::align(context, { rule });
 
 	REQUIRE(slots.size() == 2);
 	REQUIRE(indices[0]["NPCS"].size() == 2);
@@ -66,7 +67,8 @@ TEST_CASE("content_alignment_t::align, anchor with trailing", "[u]")
 	std::vector<sub_slot_t> slots;
 	std::vector<std::unordered_map<std::string, std::vector<size_t>>> indices(2);
 
-	content_alignment_t::align(all_subs, 2, { rule }, slots, indices);
+	alignment_context_t context{ all_subs, 2, slots, indices };
+	content_alignment_t::align(context, { rule });
 
 	REQUIRE(indices[0]["INDX"].size() == 2);
 	REQUIRE(indices[1]["INDX"].size() == 2);
@@ -102,7 +104,8 @@ TEST_CASE("content_alignment_t::align, non-excluded sub-records preserved", "[u]
 	std::vector<sub_slot_t> slots;
 	std::vector<std::unordered_map<std::string, std::vector<size_t>>> indices(1);
 
-	content_alignment_t::align(all_subs, 1, { rule }, slots, indices);
+	alignment_context_t context{ all_subs, 1, slots, indices };
+	content_alignment_t::align(context, { rule });
 
 	bool has_enam_slot = false;
 	for (const auto & slot : slots)
@@ -137,7 +140,8 @@ TEST_CASE("content_alignment_t::align, multiple rules excludes all anchors", "[u
 	std::vector<sub_slot_t> slots;
 	std::vector<std::unordered_map<std::string, std::vector<size_t>>> indices(1);
 
-	content_alignment_t::align(all_subs, 1, { npco_rule, npcs_rule }, slots, indices);
+	alignment_context_t context{ all_subs, 1, slots, indices };
+	content_alignment_t::align(context, { npco_rule, npcs_rule });
 
 	int npco_count = 0;
 	int npcs_count = 0;
@@ -176,7 +180,8 @@ TEST_CASE("content_alignment_t::align, key_from_t::offset extracts partial conte
 	std::vector<sub_slot_t> slots;
 	std::vector<std::unordered_map<std::string, std::vector<size_t>>> indices(2);
 
-	content_alignment_t::align(all_subs, 2, { rule }, slots, indices);
+	alignment_context_t context{ all_subs, 2, slots, indices };
+	content_alignment_t::align(context, { rule });
 
 	REQUIRE(indices[0]["NPCO"].size() == 1);
 	REQUIRE(indices[1]["NPCO"].size() == 1);
@@ -198,7 +203,8 @@ TEST_CASE("content_alignment_t::build_occurrence_based, simple ordering", "[u]")
 	std::vector<sub_slot_t> slots;
 	std::vector<std::unordered_map<std::string, std::vector<size_t>>> indices(2);
 
-	content_alignment_t::build_occurrence_based(all_subs, 2, slots, indices);
+	alignment_context_t context{ all_subs, 2, slots, indices };
+	content_alignment_t::build_occurrence_based(context);
 
 	REQUIRE(slots.size() == 2);
 	REQUIRE(slots[0].type == "NAME");
