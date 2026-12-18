@@ -24,11 +24,6 @@ QByteArray qt_plugins_dir()
 
 } // namespace
 
-TEST_CASE("gui_test_harness::startup, offscreen harness builds", "[i][gui]")
-{
-	REQUIRE(true);
-}
-
 int main(int argc, char * argv[])
 {
 	qputenv("QT_QPA_PLATFORM", "offscreen");
