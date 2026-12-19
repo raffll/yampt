@@ -59,7 +59,7 @@ The `chat_completion` system prompt is NOT stored in provider JSON configs. Ther
 
 Provider settings are stored per provider identifier and setting key under `[WebTranslators]` in the INI file:
 - `settings.web_provider_setting("claude", "api_key")` reads `[WebTranslators]/claude/api_key`
-- `settings.set_web_provider_setting("claude", "model", "claude-sonnet-4-20250514")` writes `[WebTranslators]/claude/model`
+- `settings.set_web_provider_setting("claude", "model", "claude-haiku-5-5")` writes `[WebTranslators]/claude/model`
 
 The identifier is the JSON filename stem (e.g. `deepl.json` → identifier `deepl`).
 

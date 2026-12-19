@@ -1,11 +1,16 @@
 #include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <translator/web_translator_config.hpp>
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <QCoreApplication>
 
 namespace {
+std::filesystem::path shipped_providers_dir()
+{
+	return std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "providers";
+}
 
 std::string temp_providers_dir()
 {
@@ -271,4 +276,42 @@ TEST_CASE("web_translator_config::parse_config, models_id_key defaults to id whe
 	    "claude");
 
 	REQUIRE(config.models_id_key == "id");
+}
+TEST_CASE("web_translator_config::load_all, shipped provider defaults are among their choices", "[i]")
+{
+const auto configs = web_translator_config::load_all(shipped_providers_dir().string());
+REQUIRE(configs.size() >= 5);
+for (const auto & config : configs)
+{
+for (const auto & setting : config.settings)
+{
+if (setting.type != setting_type_t::choice)
+continue;
+
+INFO(config.identifier << "/" << setting.key);
+REQUIRE(std::find(setting.choices.begin(), setting.choices.end(), setting.default_value) != setting.choices.end());
+}
+}
+}
+
+TEST_CASE("web_translator_config::load_all, shipped model choices exclude retired models", "[i]")
+{
+const std::vector<std::string> retired_models = {
+    "claude-sonnet-4-20250514",
+    "claude-haiku-4-20250514",
+    "claude-3-5-sonnet-20241022",
+    "gpt-4-turbo",
+    "gpt-3.5-turbo"};
+const auto configs = web_translator_config::load_all(shipped_providers_dir().string());
+for (const auto & config : configs)
+{
+for (const auto & setting : config.settings)
+{
+for (const auto & retired : retired_models)
+{
+INFO(config.identifier << "/" << setting.key << " lists " << retired);
+REQUIRE(std::find(setting.choices.begin(), setting.choices.end(), retired) == setting.choices.end());
+}
+}
+}
 }
