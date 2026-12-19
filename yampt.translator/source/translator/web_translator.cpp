@@ -1,4 +1,5 @@
 #include "web_translator.hpp"
+#include "deepl_host_utils.hpp"
 #include "deepl_language_utils.hpp"
 #include "model_list_utils.hpp"
 #include "translation_example_ops.hpp"
@@ -273,6 +274,7 @@ std::string web_translator_t::expand_template(
 
 	replace_all("{{text}}", text);
 	replace_all("{{target_lang}}", target_lang);
+	replace_all("{{deepl_api_host}}", deepl_host_utils::api_host(api_key()));
 	replace_all("{{source_lang}}", m_source_language);
 	replace_all(std::string(target_code_placeholder), m_target_language_code);
 	replace_all(std::string(source_code_placeholder), m_source_language_code);

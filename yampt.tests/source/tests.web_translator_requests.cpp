@@ -22,6 +22,7 @@ struct provider_case_t
 	std::string file_name;
 	std::unordered_map<std::string, std::string> settings;
 	std::string response_body;
+	std::string endpoint_query;
 };
 
 struct exchange_t
@@ -45,7 +46,10 @@ web_translator_config_t local_config(const provider_case_t & provider_case, quin
 	endpoint.setScheme("http");
 	endpoint.setHost("127.0.0.1");
 	endpoint.setPort(port);
+
 	config.endpoint = endpoint.toString().toStdString();
+	if (!provider_case.endpoint_query.empty())
+		config.endpoint += "?" + provider_case.endpoint_query;
 
 	return config;
 }
@@ -181,7 +185,44 @@ TEST_CASE("web_translator_t::translate, deepl provider reports an unsupported ta
 
 	REQUIRE(results.size() == 1);
 	CHECK_FALSE(results[0].success);
-	CHECK(results[0].error == "DeepL Free does not support the target language ca");
+	CHECK(results[0].error == "DeepL does not support the target language ca");
+}
+
+TEST_CASE("web_translator_config::load_single, deepl endpoint host is chosen from the api key", "[i]")
+{
+const auto config = web_translator_config::load_single(shipped_provider_path("deepl.json").string());
+CHECK(config.display_name == "DeepL");
+CHECK(config.endpoint == "https://{{deepl_api_host}}/v2/translate");
+}
+
+TEST_CASE("web_translator_t::translate, deepl request expands the host placeholder to the free host for an fx key", "[i]")
+{
+	const auto exchange = run_exchange({ "deepl.json",
+	                                     { { "api_key", "free-key-123:fx" } },
+	                                     R"({"translations":[{"text":"Hola mundo"}]})",
+	                                     "host={{deepl_api_host}}" });
+	REQUIRE(exchange.finished);
+	CHECK(exchange.request.target == "/v2/translate?host=api-free.deepl.com");
+}
+
+TEST_CASE("web_translator_t::translate, deepl request expands the host placeholder to the paid host for a paid key", "[i]")
+{
+	const auto exchange = run_exchange({ "deepl.json",
+	                                     { { "api_key", "paid-key-123" } },
+	                                     R"({"translations":[{"text":"Hola mundo"}]})",
+	                                     "host={{deepl_api_host}}" });
+	REQUIRE(exchange.finished);
+	CHECK(exchange.request.target == "/v2/translate?host=api.deepl.com");
+}
+
+TEST_CASE("web_translator_t::translate, deepl request expands the host placeholder to the free host for an fx key with surrounding whitespace", "[i]")
+{
+	const auto exchange = run_exchange({ "deepl.json",
+	                                     { { "api_key", " free-key-123:fx\t" } },
+	                                     R"({"translations":[{"text":"Hola mundo"}]})",
+	                                     "host={{deepl_api_host}}" });
+	REQUIRE(exchange.finished);
+	CHECK(exchange.request.target == "/v2/translate?host=api-free.deepl.com");
 }
 
 TEST_CASE("web_translator_t::translate, google provider sends json request and parses reply", "[i]")

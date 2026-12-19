@@ -23,15 +23,15 @@ Setup:
 
 ### DeepL (`deepl.json`)
 
-Uses the DeepL API Free plan. Free tier: 500,000 characters per month.
+Works with DeepL API Free and the paid DeepL API plans. The Free plan allows 500,000 characters per month.
 
 Setup:
 1. Go to https://www.deepl.com/pro-api
-2. Sign up for the "DeepL API Free" plan
+2. Sign up for a DeepL API plan (Free or a paid plan)
 3. In your account settings, find your Authentication Key
 4. Copy the key into yTranslator settings
 
-Note: The free plan uses `api-free.deepl.com`. If you have a Pro plan, duplicate this file and change the endpoint to `api.deepl.com`.
+Note: The host is chosen from the key. Keys ending in `:fx` (DeepL API Free) are sent to `api-free.deepl.com`; every other key (paid plans) is sent to `api.deepl.com`. A key sent to the wrong host is rejected by DeepL, and yTranslator does not retry against the other host.
 
 ### Claude (`claude.json`)
 
@@ -107,6 +107,7 @@ Available in `endpoint`, `headers`, `body`, and the system prompt:
 | `{{target_lang_upper}}` | Target language code as DeepL spells it (uppercase; `en` becomes `EN-US`, `pt` becomes `PT-PT`). A language DeepL does not offer fails the request with an error |
 | `{{source_lang}}` | Source language code |
 | `{{source_lang_upper}}` | Source language code as DeepL spells it (uppercase). A language DeepL does not offer fails the request with an error |
+| `{{deepl_api_host}}` | DeepL API host for the key: `api-free.deepl.com` for keys ending in `:fx`, `api.deepl.com` for all other keys |
 
 ### Response Path
 

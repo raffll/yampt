@@ -43,7 +43,7 @@ API keys come only from environment variables, never from `yTranslator.ini`, and
 
 Run: set the variables, then `x64\Debug\yampt.tests.exe "[web_translator_live]"`.
 
-`deepl.json` uses `api-free.deepl.com`, which accepts only DeepL API Free keys (suffix `:fx`). Keys of the paid plans (Pro, Developer) must use `api.deepl.com`; such a key against the free endpoint is rejected with HTTP 403. Check the key suffix before running.
+`deepl.json` chooses the host from the key: a key ending in `:fx` (DeepL API Free) goes to `api-free.deepl.com`, any other key goes to `api.deepl.com`.
 ## Test Discovery
 
 The Catch2 adapter's `FilenameFilter` in `yampt.runsettings` matches both `yampt.tests` and `yampt.gui.tests`. The `.runsettings` file uses `--reporter xml` for discovery, which handles test names of any length.

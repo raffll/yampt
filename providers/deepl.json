@@ -1,7 +1,7 @@
 {
-    "name": "DeepL Free",
+    "name": "DeepL",
     "kind": "simple",
-    "endpoint": "https://api-free.deepl.com/v2/translate",
+    "endpoint": "https://{{deepl_api_host}}/v2/translate",
     "body_format": "form",
     "headers": {
         "Authorization": "DeepL-Auth-Key {{api_key}}",
