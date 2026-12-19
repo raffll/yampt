@@ -759,12 +759,32 @@ uint32_t sub_record_merge_t::read_frmr_index(const sub_record_entry_t & frmr_ent
 	    domain_types::convert_string_byte_array_to_uint(frmr_entry.data.substr(0, object_index_size)));
 }
 
+namespace {
+
+void append_to_open_part(cell_partition_t & partition, sub_record_entry_t entry)
+{
+	if (partition.groups.empty())
+		partition.header.push_back(std::move(entry));
+	else
+		partition.groups.back().sub_records.push_back(std::move(entry));
+}
+
+void flush_moved_marker(cell_partition_t & partition, std::vector<sub_record_entry_t> & moved_marker)
+{
+	for (auto & entry : moved_marker)
+		append_to_open_part(partition, std::move(entry));
+
+	moved_marker.clear();
+}
+
+} // namespace
+
 cell_partition_t sub_record_merge_t::partition_cell(const std::string & content)
 {
 	cell_partition_t result;
 	sub_record_iter_t iter(content);
 	sub_record_view_t view;
-	bool in_frmr = false;
+	std::vector<sub_record_entry_t> moved_marker;
 
 	while (iter.next(view))
 	{
@@ -772,19 +792,27 @@ cell_partition_t sub_record_merge_t::partition_cell(const std::string & content)
 
 		if (view.type == "FRMR")
 		{
-			in_frmr = true;
 			frmr_group_t group;
 			group.frmr_index = read_frmr_index(entry);
+			group.sub_records = std::move(moved_marker);
 			group.sub_records.push_back(std::move(entry));
 			result.groups.push_back(std::move(group));
+			moved_marker.clear();
+
 			continue;
 		}
 
-		if (!in_frmr)
-			result.header.push_back(std::move(entry));
+		const bool continues_marker = view.type == "CNDT" && !moved_marker.empty();
+		if (!continues_marker)
+			flush_moved_marker(result, moved_marker);
+
+		if (view.type == "MVRF" || continues_marker)
+			moved_marker.push_back(std::move(entry));
 		else
-			result.groups.back().sub_records.push_back(std::move(entry));
+			append_to_open_part(result, std::move(entry));
 	}
+
+	flush_moved_marker(result, moved_marker);
 
 	return result;
 }

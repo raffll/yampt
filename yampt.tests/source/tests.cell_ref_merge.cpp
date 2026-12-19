@@ -255,3 +255,33 @@ TEST_CASE("sub_record_merge_t::merge, CELL merges header DATA three-way", "[u]")
 	REQUIRE(result.changed);
 	REQUIRE((read_cell_data_flags(result.content) & cell_flag_has_water) != 0);
 }
+
+static std::string make_moved_frmr_group(uint32_t index, const std::string & object_id)
+{
+	return make_sub("MVRF", make_uint32(index)) + make_sub("CNDT", std::string(8, '\x07')) +
+	       make_frmr_group(index, object_id, 0.0f, 0.0f, 0.0f);
+}
+TEST_CASE("sub_record_merge_t::partition_cell, moved marker stays with its own reference group", "[u]")
+{
+	auto content = make_record(
+	    "CELL",
+	    make_cell_header() + make_frmr_group(1, "barrel_01", 0.0f, 0.0f, 0.0f) + make_moved_frmr_group(2, "chair_01"));
+	auto part = sub_record_merge_t::partition_cell(content);
+	REQUIRE(part.groups.size() == 2);
+	REQUIRE(part.groups[0].sub_records.size() == 3);
+	REQUIRE(part.groups[0].sub_records.back().type == "DATA");
+	REQUIRE(part.groups[1].frmr_index == 2);
+	REQUIRE(part.groups[1].sub_records.size() == 5);
+	REQUIRE(part.groups[1].sub_records[0].type == "MVRF");
+	REQUIRE(part.groups[1].sub_records[1].type == "CNDT");
+	REQUIRE(part.groups[1].sub_records[2].type == "FRMR");
+}
+TEST_CASE("sub_record_merge_t::partition_cell, moved marker of the first reference stays out of the header", "[u]")
+{
+	auto content = make_record("CELL", make_cell_header() + make_moved_frmr_group(3, "table_01"));
+	auto part = sub_record_merge_t::partition_cell(content);
+	REQUIRE(part.header.size() == 2);
+	REQUIRE(part.groups.size() == 1);
+	REQUIRE(part.groups[0].sub_records[0].type == "MVRF");
+	REQUIRE(part.groups[0].sub_records[2].type == "FRMR");
+}
