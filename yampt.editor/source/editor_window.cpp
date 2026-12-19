@@ -8,7 +8,6 @@
 #include <QHBoxLayout>
 #include <QLineEdit>
 #include <QMenuBar>
-#include <QSettings>
 #include <QShortcut>
 #include <QStatusBar>
 #include <QTimer>
@@ -16,7 +15,6 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 
-static const QString config_path = "yEditor.ini";
 
 editor_window_t::editor_window_t(QWidget * parent)
     : QMainWindow(parent)
@@ -297,21 +295,19 @@ void editor_window_t::setup_toolbar()
 
 void editor_window_t::load_config()
 {
-	QSettings settings(config_path, QSettings::IniFormat);
-	auto geom = settings.value("window/geometry").toByteArray();
+	const auto geom = m_settings.window_geometry();
 	if (!geom.isEmpty())
 		restoreGeometry(geom);
 
-	auto state = settings.value("window/state").toByteArray();
+	const auto state = m_settings.window_layout();
 	if (!state.isEmpty())
 		restoreState(state);
 }
 
 void editor_window_t::save_config()
 {
-	QSettings settings(config_path, QSettings::IniFormat);
-	settings.setValue("window/geometry", saveGeometry());
-	settings.setValue("window/state", saveState());
+	m_settings.set_window_geometry(saveGeometry());
+	m_settings.set_window_layout(saveState());
 
 	m_settings.set_sidebar_visible(m_sidebar_toggle->isChecked());
 	m_settings.set_bottom_visible(m_bottom_toggle->isChecked());

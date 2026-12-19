@@ -5,7 +5,6 @@ Ordered by priority, highest first: sections from top to bottom, and entries wit
 ## High
 
 - Re-saving a loaded merged patch is not tested: after opening an existing Merged Patch.esp from disk and saving it again, its placed references should keep pointing at the same files (rebase_active_masters maps their master numbers from the loaded MAST list to the new one). Add a test that saves, reloads and saves again with a changed master list — yEditor
-- editor_window.cpp:19 opens a bare "yEditor.ini" (current folder) while other call sites use settings_store_t::settings_dir(); check whether this reads or writes a different file than the rest of the app and fix it with a test — yEditor
 
 ## yTranslator
 - User report (miamian, regression): the Annotations panel no longer shows the purple Enchantment line for enchanted items (example: CLOT heartbite ring, Heartbite Ring); it used to. Find the commit that broke it, pin with a test — yTranslator

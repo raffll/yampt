@@ -8,7 +8,10 @@
 #include <string>
 #include <vector>
 #include <QCoreApplication>
+#include <QByteArray>
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 
 namespace {
 
@@ -117,4 +120,24 @@ TEST_CASE("settings_store_t::save, round-trip", "[pbt]")
 		const auto full_path = filename;
 		QFile::remove(full_path);
 	});
+}
+
+TEST_CASE("settings_store_t::set_window_geometry, stored in the settings folder file under a relative name", "[i]")
+{
+const auto relative_name = QString("yampt_window_geometry_test.ini");
+const QByteArray geometry("geometry-bytes");
+const QByteArray layout("layout-bytes");
+QString file_path;
+{
+settings_store_t writer(relative_name);
+writer.set_window_geometry(geometry);
+writer.set_window_layout(layout);
+writer.sync();
+file_path = writer.file_path();
+}
+REQUIRE(QFileInfo(file_path).absoluteDir() == QDir(settings_store_t::settings_dir()));
+settings_store_t reader(relative_name);
+CHECK(reader.window_geometry() == geometry);
+CHECK(reader.window_layout() == layout);
+QFile::remove(file_path);
 }

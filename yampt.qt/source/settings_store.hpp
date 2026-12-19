@@ -4,6 +4,7 @@
 #include <utility/theme_enums.hpp>
 #include <string>
 #include <vector>
+#include <QByteArray>
 #include <QSettings>
 #include <QString>
 
@@ -134,6 +135,10 @@ public:
 
 	bool window_maximized() const;
 	void set_window_maximized(bool value);
+	QByteArray window_geometry() const;
+	void set_window_geometry(const QByteArray & value);
+	QByteArray window_layout() const;
+	void set_window_layout(const QByteArray & value);
 
 	theme_t theme() const;
 	void set_theme(theme_t value);

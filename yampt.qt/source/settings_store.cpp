@@ -489,6 +489,26 @@ void settings_store_t::set_window_maximized(bool value)
 	m_settings.setValue("Window/Maximized", value);
 }
 
+QByteArray settings_store_t::window_geometry() const
+{
+	return m_settings.value("window/geometry").toByteArray();
+}
+
+void settings_store_t::set_window_geometry(const QByteArray & value)
+{
+	m_settings.setValue("window/geometry", value);
+}
+
+QByteArray settings_store_t::window_layout() const
+{
+	return m_settings.value("window/state").toByteArray();
+}
+
+void settings_store_t::set_window_layout(const QByteArray & value)
+{
+	m_settings.setValue("window/state", value);
+}
+
 theme_t settings_store_t::theme() const
 {
 	const auto text = m_settings.value("Appearance/Theme", "light").toString().toStdString();
