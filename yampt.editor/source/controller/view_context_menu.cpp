@@ -4,6 +4,7 @@
 #include "../view/nav_tree_view.hpp"
 #include "../view/record_view.hpp"
 #include "copy_refusal.hpp"
+#include "exclusion_rule_writer.hpp"
 #include "merge_controller.hpp"
 #include <scanner/merge_exclusions.hpp>
 #include <scanner/record_conflict.hpp>
@@ -200,26 +201,10 @@ void view_context_menu_t::add_exclude_type_action(QMenu & menu, const nav_tree_m
 
 void view_context_menu_t::apply_record_exclusion(const exclude_rule_t & rule, bool add_rule)
 {
-	auto rules = merge_exclusions_t::parse(m_settings.merge_excludes());
-
-	if (add_rule)
-	{
-		const bool present =
-		    std::any_of(rules.begin(), rules.end(), [&rule](const exclude_rule_t & other) { return other == rule; });
-		if (!present)
-			rules.push_back(rule);
-	}
-	else
-	{
-		rules.erase(std::remove(rules.begin(), rules.end(), rule), rules.end());
-	}
-
-	m_settings.set_merge_excludes(merge_exclusions_t::serialize(rules));
-	m_settings.sync();
-
+	const auto rule_count = exclusion_rule_writer::apply_change(m_settings, { rule, add_rule });
 	app_logger_t::add_log(
 	    "[debug] exclusion rule " + std::string(add_rule ? "added" : "removed") + ": " +
-	        merge_exclusions_t::kind_token(rule.kind) + ":" + rule.target + ", " + std::to_string(rules.size()) +
+	        merge_exclusions_t::kind_token(rule.kind) + ":" + rule.target + ", " + std::to_string(rule_count) +
 	        " rules saved\n",
 	    true);
 
@@ -340,18 +325,7 @@ void view_context_menu_t::build_sub_record_ignore_menu(QMenu & menu, const view_
 
 void view_context_menu_t::toggle_ignore_rule(const std::string & rule, bool remove_rule)
 {
-	auto rules = merge_exclusions_t::parse(m_settings.merge_excludes());
-	const exclude_rule_t sub_rule { exclude_kind_t::sub_record, rule };
-
-	if (remove_rule)
-		rules.erase(std::remove(rules.begin(), rules.end(), sub_rule), rules.end());
-	else if (std::none_of(rules.begin(), rules.end(), [&sub_rule](const exclude_rule_t & other) {
-		return other == sub_rule;
-	}))
-		rules.push_back(sub_rule);
-
-	m_settings.set_merge_excludes(merge_exclusions_t::serialize(rules));
-
+	exclusion_rule_writer::apply_change(m_settings, { { exclude_kind_t::sub_record, rule }, !remove_rule });
 	if (m_on_settings_changed)
 		m_on_settings_changed();
 }

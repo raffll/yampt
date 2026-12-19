@@ -288,6 +288,7 @@
     <ClCompile Include="source\tests.tes3_header_preserve.cpp" />
     <ClCompile Include="source\tests.save_routing.cpp" />
     <ClCompile Include="source\tests.copy_refusal.cpp" />
+    <ClCompile Include="source\tests.exclusion_rule_writer.cpp" />
     <ClCompile Include="source\tests.state_dump.cpp" />
     <ClCompile Include="source\tests.plugin_session.cpp" />
     <ClCompile Include="source\tests.settings_store.cpp" />
@@ -358,6 +359,7 @@
     <ClCompile Include="..\yampt.editor\source\patcher\patch_builder.cpp" />
     <ClCompile Include="..\yampt.editor\source\controller\save_routing.cpp" />
     <ClCompile Include="..\yampt.editor\source\controller\copy_refusal.cpp" />
+    <ClCompile Include="..\yampt.editor\source\controller\exclusion_rule_writer.cpp" />
     <ClCompile Include="..\yampt.editor\source\controller\state_dump.cpp" />
 
     <ClCompile Include="..\yampt.editor\source\model\nav_tree_model.cpp" />
