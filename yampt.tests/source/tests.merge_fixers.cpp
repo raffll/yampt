@@ -121,6 +121,26 @@ TEST_CASE("fog_fixer_t::apply, interior no AMBI sub-record skipped", "[u]")
 	REQUIRE(result.empty());
 }
 
+TEST_CASE("fog_fixer_t::apply, fixed cell carries no reference or moved reference marker", "[u]")
+{
+	const uint32_t reference_in_second_master = (2u << 24) | 7u;
+	const auto header_subs = make_sub("NAME", make_string("TestCell")) + make_sub("DATA", make_cell_data(0x01, 0, 0)) +
+	                         make_sub("AMBI", make_ambi(0.0f));
+	const auto reference_subs = make_sub("MVRF", make_uint32(reference_in_second_master)) +
+	                            make_sub("CNDT", std::string(8, '\0')) +
+	                            make_sub("FRMR", make_uint32(reference_in_second_master)) +
+	                            make_sub("NAME", make_string("barrel"));
+	const auto content = make_record("CELL", header_subs + reference_subs);
+	const auto expected = fog_fixer_t::apply(make_record("CELL", header_subs));
+
+	const auto result = fog_fixer_t::apply(content);
+
+	REQUIRE_FALSE(expected.empty());
+	CHECK(result == expected);
+	CHECK(result.find("MVRF") == std::string::npos);
+	CHECK(result.find("FRMR") == std::string::npos);
+}
+
 TEST_CASE("summon_fixer_t::apply, known summon without flag gets fixed", "[u]")
 {
 	auto subs = make_sub("NAME", make_string("clannfear_summon"));

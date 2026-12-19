@@ -10,6 +10,27 @@ static constexpr size_t ambi_sub_record_size = 16;
 static constexpr size_t fog_density_offset = 12;
 static constexpr size_t sub_record_header_size = 8;
 
+// The MVRF and CNDT that directly precede a FRMR belong to its reference, so the first reference starts there.
+static size_t find_first_reference_offset(const std::string & content)
+{
+	sub_record_iter_t iter(content);
+	sub_record_view_t view;
+	size_t marker_offset = 0;
+
+	while (iter.next(view))
+	{
+		if (view.type == "FRMR")
+			return marker_offset > 0 ? marker_offset : view.offset;
+
+		if (view.type == "MVRF")
+			marker_offset = view.offset;
+		else if (view.type != "CNDT")
+			marker_offset = 0;
+	}
+
+	return 0;
+}
+
 bool fog_fixer_t::is_interior_cell(const std::string & content)
 {
 	sub_record_iter_t iter(content);
@@ -56,14 +77,10 @@ std::string fog_fixer_t::apply(const std::string & content)
 
 	sub_record_iter_t iter(content);
 	sub_record_view_t view;
-	size_t frmr_offset = 0;
 	size_t ambi_write_offset = 0;
 
 	while (iter.next(view))
 	{
-		if (view.type == "FRMR" && frmr_offset == 0)
-			frmr_offset = view.offset;
-
 		if (view.type != "AMBI" || view.size != ambi_sub_record_size)
 			continue;
 
@@ -77,9 +94,10 @@ std::string fog_fixer_t::apply(const std::string & content)
 	if (ambi_write_offset == 0)
 		return {};
 
+	const auto reference_offset = find_first_reference_offset(content);
 	std::string fixed;
-	if (frmr_offset > 0)
-		fixed = content.substr(0, frmr_offset);
+	if (reference_offset > 0)
+		fixed = content.substr(0, reference_offset);
 	else
 		fixed = content;
 
