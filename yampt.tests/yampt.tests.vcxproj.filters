@@ -101,6 +101,8 @@
     <ClCompile Include="source\tests.path_resolver.cpp" />
     <ClCompile Include="source\tests.workspace_watcher.cpp" />
     <ClCompile Include="source\tests.web_translator_config.cpp" />
+    <ClCompile Include="source\tests.web_translator_requests.cpp" />
+    <ClCompile Include="source\fake_http_server.cpp" />
     <ClCompile Include="source\tests.model_list_utils.cpp" />
     <ClCompile Include="source\tests.web_response_utils.cpp" />
     <ClCompile Include="source\tests.loc_generator.cpp" />
@@ -195,6 +197,7 @@
     <ClCompile Include="..\yampt.editor\source\model\edit_log.cpp" />
     <ClCompile Include="..\yampt.translator\source\editor\inflection_store.cpp" />
     <ClCompile Include="..\yampt.translator\source\translator\web_translator_config.cpp" />
+    <ClCompile Include="..\yampt.translator\source\translator\web_translator.cpp" />
     <ClCompile Include="..\yampt.translator\source\translator\model_list_utils.cpp" />
     <ClCompile Include="..\yampt.translator\source\translator\web_response_utils.cpp" />
     <ClCompile Include="..\yampt.translator\source\translator\translation_example_ops.cpp" />

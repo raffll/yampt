@@ -1,0 +1,210 @@
+#include "fake_http_server.hpp"
+#include <catch2/catch_all.hpp>
+#include <translator/web_translator.hpp>
+#include <filesystem>
+#include <QEventLoop>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QTimer>
+#include <QUrl>
+#include <QUrlQuery>
+
+namespace {
+
+constexpr int exchange_timeout_milliseconds = 10000;
+const std::string source_text = "Hello world & more";
+const std::string target_language = "es";
+const std::string api_key_value = "test-key-123";
+
+struct provider_case_t
+{
+	std::string file_name;
+	std::unordered_map<std::string, std::string> settings;
+	std::string response_body;
+};
+
+struct exchange_t
+{
+	captured_request_t request;
+	translation_suggestion_t result;
+	bool finished = false;
+};
+
+std::filesystem::path shipped_provider_path(const std::string & file_name)
+{
+	const auto repository_root = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path();
+	return repository_root / "providers" / file_name;
+}
+
+web_translator_config_t local_config(const provider_case_t & provider_case, quint16 port)
+{
+	auto config = web_translator_config::load_single(shipped_provider_path(provider_case.file_name).string());
+
+	QUrl endpoint(QString::fromStdString(config.endpoint));
+	endpoint.setScheme("http");
+	endpoint.setHost("127.0.0.1");
+	endpoint.setPort(port);
+	config.endpoint = endpoint.toString().toStdString();
+
+	return config;
+}
+
+exchange_t run_exchange(const provider_case_t & provider_case)
+{
+	fake_http_server_t server(provider_case.response_body);
+	web_translator_t translator(local_config(provider_case, server.port()));
+	translator.set_provider_settings(provider_case.settings);
+
+	exchange_t exchange;
+	QEventLoop loop;
+	QObject::connect(
+	    &translator,
+	    &web_translator_t::translation_finished,
+	    &loop,
+	    [&exchange, &loop](translation_suggestion_t result)
+	{
+		exchange.result = result;
+		exchange.finished = true;
+		loop.quit();
+	});
+	QTimer::singleShot(exchange_timeout_milliseconds, &loop, &QEventLoop::quit);
+
+	translator.translate(source_text, target_language);
+	loop.exec();
+
+	exchange.request = server.request();
+	return exchange;
+}
+
+QJsonObject body_object(const exchange_t & exchange)
+{
+	return QJsonDocument::fromJson(exchange.request.body).object();
+}
+
+QUrlQuery form_fields(const exchange_t & exchange)
+{
+	return QUrlQuery(QString::fromUtf8(exchange.request.body));
+}
+
+const std::string & header_value(const exchange_t & exchange, const std::string & header_name)
+{
+	static const std::string missing = "<missing header>";
+	const auto header_it = exchange.request.headers.find(header_name);
+	return (header_it == exchange.request.headers.end()) ? missing : header_it->second;
+}
+
+} // namespace
+
+TEST_CASE("web_translator_t::translate, chatgpt provider sends openai chat request and parses reply", "[i]")
+{
+	const auto exchange = run_exchange({ "chatgpt.json",
+	                                     { { "api_key", api_key_value }, { "model", "gpt-test" } },
+	                                     R"({"choices":[{"message":{"role":"assistant","content":"Hola mundo"}}]})" });
+
+	REQUIRE(exchange.finished);
+	CHECK(exchange.result.success);
+	CHECK(exchange.result.text == "Hola mundo");
+	CHECK(exchange.request.method == "POST");
+	CHECK(exchange.request.target == "/v1/chat/completions");
+	CHECK(header_value(exchange, "authorization") == "Bearer " + api_key_value);
+	CHECK(header_value(exchange, "content-type") == "application/json");
+
+	const auto body = body_object(exchange);
+	CHECK(body["model"].toString() == "gpt-test");
+	CHECK(body["max_tokens"].toString() == "4096");
+
+	const auto messages = body["messages"].toArray();
+	REQUIRE(messages.size() == 2);
+	CHECK(messages[0].toObject()["role"].toString() == "system");
+	CHECK(messages[1].toObject()["role"].toString() == "user");
+	CHECK(messages[1].toObject()["content"].toString().toStdString() == source_text);
+}
+
+TEST_CASE("web_translator_t::translate, claude provider sends anthropic request and parses reply", "[i]")
+{
+	const auto exchange = run_exchange({ "claude.json",
+	                                     { { "api_key", api_key_value }, { "model", "claude-test" } },
+	                                     R"({"content":[{"type":"text","text":"Hola mundo"}]})" });
+
+	REQUIRE(exchange.finished);
+	CHECK(exchange.result.success);
+	CHECK(exchange.result.text == "Hola mundo");
+	CHECK(exchange.request.method == "POST");
+	CHECK(exchange.request.target == "/v1/messages");
+	CHECK(header_value(exchange, "x-api-key") == api_key_value);
+	CHECK(header_value(exchange, "anthropic-version") == "2023-06-01");
+	CHECK(header_value(exchange, "content-type") == "application/json");
+
+	const auto body = body_object(exchange);
+	CHECK(body["model"].toString() == "claude-test");
+	CHECK(body["max_tokens"].toString() == "4096");
+	CHECK_FALSE(body["system"].toString().isEmpty());
+
+	const auto messages = body["messages"].toArray();
+	REQUIRE(messages.size() == 1);
+	CHECK(messages[0].toObject()["role"].toString() == "user");
+	CHECK(messages[0].toObject()["content"].toString().toStdString() == source_text);
+}
+
+TEST_CASE("web_translator_t::translate, deepl provider sends form request and parses reply", "[i]")
+{
+	const auto exchange = run_exchange(
+	    { "deepl.json", { { "api_key", api_key_value } }, R"({"translations":[{"text":"Hola mundo"}]})" });
+
+	REQUIRE(exchange.finished);
+	CHECK(exchange.result.success);
+	CHECK(exchange.result.text == "Hola mundo");
+	CHECK(exchange.request.method == "POST");
+	CHECK(exchange.request.target == "/v2/translate");
+	CHECK(header_value(exchange, "authorization") == "DeepL-Auth-Key " + api_key_value);
+	CHECK(header_value(exchange, "content-type") == "application/x-www-form-urlencoded");
+
+	const auto fields = form_fields(exchange);
+	CHECK(fields.queryItemValue("text", QUrl::FullyDecoded).toStdString() == source_text);
+	CHECK(fields.hasQueryItem("target_lang"));
+	CHECK(fields.hasQueryItem("source_lang"));
+}
+
+TEST_CASE("web_translator_t::translate, google provider sends json request and parses reply", "[i]")
+{
+	const auto exchange = run_exchange(
+	    { "google.json",
+	      { { "api_key", api_key_value } },
+	      R"({"data":{"translations":[{"translatedText":"Hola mundo"}]}})" });
+
+	REQUIRE(exchange.finished);
+	CHECK(exchange.result.success);
+	CHECK(exchange.result.text == "Hola mundo");
+	CHECK(exchange.request.method == "POST");
+	CHECK(exchange.request.target == "/language/translate/v2");
+	CHECK(header_value(exchange, "x-goog-api-key") == api_key_value);
+	CHECK(header_value(exchange, "content-type") == "application/json");
+
+	const auto body = body_object(exchange);
+	CHECK(body["q"].toString().toStdString() == source_text);
+	CHECK(body["target"].toString().toStdString() == target_language);
+	CHECK(body["source"].toString() == "en");
+	CHECK(body["format"].toString() == "text");
+}
+
+TEST_CASE("web_translator_t::translate, google free provider sends query request and parses reply", "[i]")
+{
+	const auto exchange = run_exchange({ "google_free.json", {}, R"([[["Hola mundo","Hello world",null,null,1]],null,"en"])" });
+
+	REQUIRE(exchange.finished);
+	CHECK(exchange.result.success);
+	CHECK(exchange.result.text == "Hola mundo");
+	CHECK(exchange.request.method == "GET");
+	CHECK(exchange.request.body.isEmpty());
+
+	const QUrl target_url(QString::fromStdString(exchange.request.target));
+	CHECK(target_url.path() == "/translate_a/single");
+
+	const QUrlQuery query(target_url);
+	CHECK(query.queryItemValue("client") == "gtx");
+	CHECK(query.queryItemValue("sl") == "en");
+	CHECK(query.queryItemValue("tl").toStdString() == target_language);
+	CHECK(query.queryItemValue("dt") == "t");
+	CHECK(query.queryItemValue("q", QUrl::FullyDecoded).toStdString() == source_text);
+}
