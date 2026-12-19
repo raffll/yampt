@@ -141,6 +141,32 @@ TEST_CASE("fog_fixer_t::apply, fixed cell carries no reference or moved referenc
 	CHECK(result.find("FRMR") == std::string::npos);
 }
 
+TEST_CASE("fog_fixer_t::apply_keeping_references, fixed cell keeps its references and moved reference marker", "[u]")
+{
+	const uint32_t reference_in_second_master = (2u << 24) | 7u;
+	const auto header_subs = make_sub("NAME", make_string("TestCell")) + make_sub("DATA", make_cell_data(0x01, 0, 0)) +
+	                         make_sub("AMBI", make_ambi(0.0f));
+	const auto reference_subs =
+	    make_sub("MVRF", make_uint32(reference_in_second_master)) + make_sub("CNDT", std::string(8, '\0')) +
+	    make_sub("FRMR", make_uint32(reference_in_second_master)) + make_sub("NAME", make_string("barrel"));
+	const auto content = make_record("CELL", header_subs + reference_subs);
+	const auto result = fog_fixer_t::apply_keeping_references(content);
+	REQUIRE(result.size() == content.size());
+	CHECK(result.substr(0, 4) == "CELL");
+	CHECK(result.substr(4, 4) == content.substr(4, 4));
+	CHECK(result.find(reference_subs) == result.size() - reference_subs.size());
+	float fixed_fog = 0.0f;
+	std::memcpy(&fixed_fog, result.data() + result.find("AMBI") + 8 + 12, 4);
+	CHECK(fixed_fog == Catch::Approx(0.01f));
+}
+
+TEST_CASE("fog_fixer_t::apply_keeping_references, cell that needs no fix returns empty", "[u]")
+{
+	const auto subs = make_sub("NAME", make_string("TestCell")) + make_sub("DATA", make_cell_data(0x01, 0, 0)) +
+	                  make_sub("AMBI", make_ambi(0.5f)) + make_sub("FRMR", make_uint32(1));
+	CHECK(fog_fixer_t::apply_keeping_references(make_record("CELL", subs)).empty());
+}
+
 TEST_CASE("summon_fixer_t::apply, known summon without flag gets fixed", "[u]")
 {
 	auto subs = make_sub("NAME", make_string("clannfear_summon"));

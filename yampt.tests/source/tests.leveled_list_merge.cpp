@@ -1702,3 +1702,99 @@ TEST_CASE("plugin_scan_t::patch_field_from_plugin, copied reference field gets a
 	for (const auto & [name, body] : files)
 		fs::remove(temp_plugin_path(name));
 }
+
+static std::string make_zero_fog_ref_cell(const std::string & refs)
+{
+	return make_record(
+	    "CELL",
+	    make_sub("NAME", make_string("Ref Cell")) + make_sub("DATA", make_cell_data(0x01, 0, 0)) +
+	        make_sub("AMBI", std::string(16, '\0')) + refs);
+}
+
+struct fog_reference_merge_t
+{
+	std::string merged;
+	std::vector<merge_log_entry_t> log;
+	std::vector<std::string> owner_files;
+};
+
+static fog_reference_merge_t merge_zero_fog_ref_cell(const merge_config_t & config)
+{
+	namespace fs = std::filesystem;
+	const std::string base = "yampt_fogref_base.esm";
+	const std::string plugin_x = "yampt_fogref_x.esp";
+	const std::string plugin_y = "yampt_fogref_y.esp";
+	const uint32_t base_chest = (1u << 24) | 1u;
+	const uint32_t base_barrel = (1u << 24) | 2u;
+	const std::vector<std::pair<std::string, std::string>> files {
+		{ base,
+		  make_header_with_masters({}) +
+		      make_zero_fog_ref_cell(make_ref_group(1, "chest", "o_base") + make_ref_group(2, "barrel", "o_base")) },
+		{ plugin_x,
+		  make_header_with_masters({ base }) +
+		      make_zero_fog_ref_cell(
+		          make_ref_group(base_chest, "chest", "o_x") + make_ref_group(base_barrel, "barrel", "o_x")) },
+		{ plugin_y,
+		  make_header_with_masters({ base }) +
+		      make_zero_fog_ref_cell(
+		          make_sub("MVRF", make_uint32(base_chest)) + make_sub("CNDT", std::string(8, '\0')) +
+		          make_ref_group(base_chest, "chest", "o_base") + make_ref_group(base_barrel, "barrel", "o_base")) },
+	};
+	plugin_scan_t scan;
+	for (const auto & [name, body] : files)
+	{
+		write_plugin_file(temp_plugin_path(name), body);
+		scan.load_plugin(temp_plugin_path(name));
+	}
+	scan.set_active_plugin("Merged Patch.esp");
+	scan.rebuild_conflicts();
+	auto_merge_t merge(scan);
+	merge.set_config(config);
+	merge.execute();
+	fog_reference_merge_t result;
+	if (const auto * merged = scan.find_active_content("CELL", "Ref Cell"))
+		result.merged = *merged;
+	result.log = merge.log_entries();
+	result.owner_files = scan.active_ref_owner_files();
+	for (const auto & [name, body] : files)
+		fs::remove(temp_plugin_path(name));
+	return result;
+}
+
+TEST_CASE("auto_merge_t::execute, fog fix keeps the references of a merged cell", "[i]")
+{
+	const auto result = merge_zero_fog_ref_cell(merge_config_t {});
+	const auto & merged = result.merged;
+	REQUIRE_FALSE(merged.empty());
+	const auto reference_values = read_raw_frmr_values(merged);
+	const auto marker_values = read_raw_marker_values(merged);
+	REQUIRE(reference_values.size() == 2);
+	REQUIRE(marker_values.size() == 1);
+	CHECK(marker_values[0] == reference_values[0]);
+	CHECK((reference_values[0] & 0x00FFFFFFu) == 1u);
+	CHECK((reference_values[1] & 0x00FFFFFFu) == 2u);
+	CHECK((reference_values[0] >> 24) == (reference_values[1] >> 24));
+	CHECK(merged.find("o_base") == std::string::npos);
+	CHECK(count_moved_markers_without_their_reference(merged) == 0);
+	CHECK(result.owner_files == std::vector<std::string> { "yampt_fogref_base.esm" });
+	const auto ambi_offset = merged.find("AMBI");
+	REQUIRE(ambi_offset != std::string::npos);
+	float fixed_fog = 0.0f;
+	std::memcpy(&fixed_fog, merged.data() + ambi_offset + 8 + 12, sizeof(float));
+	CHECK(fixed_fog == Catch::Approx(0.01f));
+	CHECK(count_log_lines(result.log, "fog fix: \"Ref Cell\"") == 1);
+}
+
+TEST_CASE("auto_merge_t::execute, merged cell keeps one move marker for a moved first reference", "[i]")
+{
+	merge_config_t config;
+	config.fog_fix_enabled = false;
+	const auto result = merge_zero_fog_ref_cell(config);
+	REQUIRE_FALSE(result.merged.empty());
+	const auto reference_values = read_raw_frmr_values(result.merged);
+	const auto marker_values = read_raw_marker_values(result.merged);
+	REQUIRE(reference_values.size() == 2);
+	REQUIRE(marker_values.size() == 1);
+	CHECK(marker_values[0] == reference_values[0]);
+	CHECK(count_moved_markers_without_their_reference(result.merged) == 0);
+}

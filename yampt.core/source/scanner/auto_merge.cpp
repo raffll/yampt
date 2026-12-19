@@ -324,7 +324,7 @@ void auto_merge_t::apply_fog_fixes(merge_counters_t & counters)
 		if (content.empty())
 			continue;
 
-		const auto fixed = fog_fixer_t::apply(content);
+		const auto fixed = merge_content ? fog_fixer_t::apply_keeping_references(content) : fog_fixer_t::apply(content);
 		if (fixed.empty())
 			continue;
 

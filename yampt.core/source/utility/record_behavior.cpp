@@ -16,6 +16,7 @@ static constexpr sub_record_rule_t cell_sub_rules[] = {
 	{ "AMBI", 0, carry_over, "AMBI" },
 	{ "RGNN", 0, carry_over, "RGNN" },
 	{ "NAM5", 0, carry_over, "NAM5" },
+	{ "MVRF", 0, merge_boundary },
 	{ "FRMR", 0, merge_boundary },
 };
 

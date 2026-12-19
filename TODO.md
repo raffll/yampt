@@ -4,7 +4,6 @@ Ordered by priority, highest first: sections from top to bottom, and entries wit
 
 ## High
 
-- The fog fix may drop merged placed references: auto_merge_t::apply_fog_fixes starts from the CELL the 3-way merge already wrote to the merged patch, and fog_fixer_t::apply keeps only the cell header, so the merged references (owner changes, kept moved references) are replaced by a header-only cell. Pin with a test (an interior zero-fog CELL whose references the 3-way merge changes) and fix if it reproduces — yEditor
 - Re-saving a loaded merged patch is not tested: after opening an existing Merged Patch.esp from disk and saving it again, its placed references should keep pointing at the same files (rebase_active_masters maps their master numbers from the loaded MAST list to the new one). Add a test that saves, reloads and saves again with a changed master list — yEditor
 - view_context_menu_t::toggle_ignore_rule does not call settings.sync(), so a sub-record exclusion rule can be lost (found by the e2e test plan). Pin with a test and fix — yEditor
 - editor_window.cpp:19 opens a bare "yEditor.ini" (current folder) while other call sites use settings_store_t::settings_dir(); check whether this reads or writes a different file than the rest of the app and fix it with a test — yEditor

@@ -67,7 +67,7 @@ bool fog_fixer_t::has_behave_exterior_flag(const std::string & content)
 	return false;
 }
 
-std::string fog_fixer_t::apply(const std::string & content)
+std::string fog_fixer_t::fix_fog_density(const std::string & content)
 {
 	if (!is_interior_cell(content))
 		return {};
@@ -94,18 +94,29 @@ std::string fog_fixer_t::apply(const std::string & content)
 	if (ambi_write_offset == 0)
 		return {};
 
-	const auto reference_offset = find_first_reference_offset(content);
-	std::string fixed;
-	if (reference_offset > 0)
-		fixed = content.substr(0, reference_offset);
-	else
-		fixed = content;
-
+	auto fixed = content;
 	const float default_fog_density = 0.01f;
 	std::memcpy(&fixed[ambi_write_offset], &default_fog_density, sizeof(float));
+	return fixed;
+}
 
+std::string fog_fixer_t::apply(const std::string & content)
+{
+	auto fixed = fix_fog_density(content);
+	if (fixed.empty())
+		return {};
+
+	const auto reference_offset = find_first_reference_offset(fixed);
+	if (reference_offset == 0)
+		return fixed;
+
+	fixed.resize(reference_offset);
 	auto body_size = domain_types::convert_uint_to_string_byte_array(fixed.size() - 16);
 	fixed.replace(4, 4, body_size);
-
 	return fixed;
+}
+
+std::string fog_fixer_t::apply_keeping_references(const std::string & content)
+{
+	return fix_fog_density(content);
 }
