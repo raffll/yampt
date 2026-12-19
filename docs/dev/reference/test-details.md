@@ -29,6 +29,21 @@ tests/
 └── converted/  *.esp / *.omwaddon
 ```
 
+## Live Provider Test (`[web_translator_live]`)
+Hidden test that sends real requests through `web_translator_t` to each shipped provider. For every provider it translates 10 short Morrowind-style strings (some with `%PCName` and `@topic#` placeholders) and sends one 1-word request per model in the provider's `choices` list to catch retired model ids. Checks: reply is non-empty, differs from the source, keeps placeholders. Each provider logs `[live] <id>: strings_failed=N of 10, models_failed=M of K`. A provider without a key is logged as skipped; `google_free` needs no key. Cost is about 2 cents for all paid providers together.
+
+API keys come only from environment variables, never from `yTranslator.ini`, and are never printed:
+
+| Variable           | Provider |
+|--------------------|----------|
+| `YAMPT_KEY_DEEPL`  | deepl    |
+| `YAMPT_KEY_GOOGLE` | google   |
+| `YAMPT_KEY_OPENAI` | chatgpt  |
+| `YAMPT_KEY_CLAUDE` | claude   |
+
+Run: set the variables, then `x64\Debug\yampt.tests.exe "[web_translator_live]"`.
+
+`deepl.json` uses `api-free.deepl.com`, which accepts only DeepL API Free keys (suffix `:fx`). Keys of the paid plans (Pro, Developer) must use `api.deepl.com`; such a key against the free endpoint is rejected with HTTP 403. Check the key suffix before running.
 ## Test Discovery
 
 The Catch2 adapter's `FilenameFilter` in `yampt.runsettings` matches both `yampt.tests` and `yampt.gui.tests`. The `.runsettings` file uses `--reporter xml` for discovery, which handles test names of any length.

@@ -306,6 +306,7 @@
     <ClCompile Include="source\tests.script_tokenizer_extended.cpp" />
     <ClCompile Include="source\tests.web_translator_config.cpp" />
     <ClCompile Include="source\tests.web_translator_requests.cpp" />
+    <ClCompile Include="source\tests.web_translator_live.cpp" />
     <ClCompile Include="source\fake_http_server.cpp" />
     <ClCompile Include="source\tests.model_list_utils.cpp" />
     <ClCompile Include="source\tests.web_response_utils.cpp" />
