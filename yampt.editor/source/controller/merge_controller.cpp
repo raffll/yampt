@@ -528,8 +528,12 @@ void merge_controller_t::copy_field(
 		return;
 	}
 
-	const auto result = merge_patch_ops_t::patch_field(
-	    merge_content, source_content, rec_type, sub_type, sub_size, binary_idx, field_idx);
+	plugin_scan_t::field_copy_t copy;
+	copy.sub_record = { merge_content, source_content, sub_type, binary_idx };
+	copy.record_type = rec_type;
+	copy.sub_size = sub_size;
+	copy.field_idx = field_idx;
+	const auto result = m_session.scan().patch_field_from_plugin(plugin_idx, copy);
 	if (!result.success)
 	{
 		m_log(

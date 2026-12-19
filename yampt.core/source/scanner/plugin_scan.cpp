@@ -340,6 +340,20 @@ patch_result_t plugin_scan_t::patch_sub_record_from_plugin(int source_plugin, co
 	    copy.merge_content, localized_source, copy.sub_type, copy.binary_idx);
 }
 
+patch_result_t plugin_scan_t::patch_field_from_plugin(int source_plugin, const field_copy_t & copy)
+{
+	const auto & sub_record = copy.sub_record;
+	const auto localized_source = localize_cell_refs_to_active(source_plugin, sub_record.source_content, {});
+	return merge_patch_ops_t::patch_field(
+	    sub_record.merge_content,
+	    localized_source,
+	    copy.record_type,
+	    sub_record.sub_type,
+	    copy.sub_size,
+	    sub_record.binary_idx,
+	    copy.field_idx);
+}
+
 std::vector<std::string> plugin_scan_t::active_ref_owner_files() const
 {
 	std::vector<std::string> owners;

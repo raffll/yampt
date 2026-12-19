@@ -110,6 +110,16 @@ public:
 	// Copies one sub-record of a source record into the active record. The copied references get the master
 	// numbers localize_cell_refs_to_active gives them for a whole CELL.
 	patch_result_t patch_sub_record_from_plugin(int source_plugin, const sub_record_copy_t & copy);
+	struct field_copy_t
+	{
+		sub_record_copy_t sub_record;
+		std::string record_type;
+		size_t sub_size = 0;
+		int field_idx = -1;
+	};
+	// Copies one field of a source record into the active record. The copied references get the master
+	// numbers localize_cell_refs_to_active gives them for a whole CELL.
+	patch_result_t patch_field_from_plugin(int source_plugin, const field_copy_t & copy);
 	std::vector<std::string> active_ref_owner_files() const;
 	void rebase_active_masters(const std::vector<std::string> & new_masters);
 
