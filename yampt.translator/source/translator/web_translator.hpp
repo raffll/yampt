@@ -55,6 +55,7 @@ private:
 	void send_simple_request(const std::string & text, const std::string & target_lang);
 	void send_chat_request(const std::string & text, const std::string & target_lang);
 	void on_reply_finished(QNetworkReply * reply);
+	std::string resolve_language_codes(const std::string & target_lang);
 	std::string expand_template(const std::string & tmpl, const std::string & text, const std::string & target_lang)
 	    const;
 	std::string extract_response(const QByteArray & data) const;
@@ -64,6 +65,8 @@ private:
 	QNetworkAccessManager * m_network = nullptr;
 	std::unordered_map<std::string, std::string> m_settings;
 	std::string m_source_language = "en";
+	std::string m_target_language_code;
+	std::string m_source_language_code;
 	int m_chars_used = 0;
 	std::function<std::string(const std::string &)> m_glossary_fn;
 	std::vector<translation_example_t> m_examples;

@@ -105,6 +105,7 @@
     <ClCompile Include="source\tests.web_translator_live.cpp" />
     <ClCompile Include="source\fake_http_server.cpp" />
     <ClCompile Include="source\tests.model_list_utils.cpp" />
+    <ClCompile Include="source\tests.deepl_language_utils.cpp" />
     <ClCompile Include="source\tests.web_response_utils.cpp" />
     <ClCompile Include="source\tests.loc_generator.cpp" />
     <ClCompile Include="source\tests.topic_tagger.cpp" />
@@ -200,6 +201,7 @@
     <ClCompile Include="..\yampt.translator\source\translator\web_translator_config.cpp" />
     <ClCompile Include="..\yampt.translator\source\translator\web_translator.cpp" />
     <ClCompile Include="..\yampt.translator\source\translator\model_list_utils.cpp" />
+    <ClCompile Include="..\yampt.translator\source\translator\deepl_language_utils.cpp" />
     <ClCompile Include="..\yampt.translator\source\translator\web_response_utils.cpp" />
     <ClCompile Include="..\yampt.translator\source\translator\translation_example_ops.cpp" />
   </ItemGroup>

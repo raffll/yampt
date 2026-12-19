@@ -36,6 +36,8 @@ Available in `headers`, `body`, and the system prompt:
 | `{{text}}` | Source text to translate |
 | `{{target_lang}}` | Target language code (as-is from settings) |
 | `{{source_lang}}` | Source language from settings (foreign_language) |
+| `{{target_lang_upper}}` | Target language as DeepL spells it (`ES`, `PL`; `en` becomes `EN-US`, `pt` becomes `PT-PT`). Languages DeepL does not offer (Croatian, Serbian, Catalan, Galician) fail the request with an error instead of being sent |
+| `{{source_lang_upper}}` | Source language as DeepL spells it (`EN`, `PT`); an unsupported language fails the request with an error |
 | `{{<setting_key>}}` | Value of any provider setting by its `key` (e.g. `{{model}}`) |
 | `{{examples}}` | System prompt only: marked example lines (`original -> translation`) |
 | `{{hyperlinks}}` | System prompt only: per-entry glossary/topic terms from `m_glossary_fn` |

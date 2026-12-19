@@ -1,4 +1,5 @@
 #include "web_translator.hpp"
+#include "deepl_language_utils.hpp"
 #include "model_list_utils.hpp"
 #include "translation_example_ops.hpp"
 #include "web_response_utils.hpp"
@@ -11,6 +12,7 @@
 #include <QNetworkRequest>
 #include <QUrl>
 #include <QUrlQuery>
+#include <string_view>
 
 namespace {
 
@@ -24,6 +26,35 @@ std::string replace_placeholder(std::string text, const std::string & placeholde
 	}
 
 	return text;
+}
+
+constexpr std::string_view target_code_placeholder = "{{target_lang_upper}}";
+constexpr std::string_view source_code_placeholder = "{{source_lang_upper}}";
+
+bool mentions_language_code(const std::string & text)
+{
+	return text.find(target_code_placeholder) != std::string::npos ||
+	       text.find(source_code_placeholder) != std::string::npos;
+}
+
+bool uses_language_codes(const web_translator_config_t & config)
+{
+	if (mentions_language_code(config.endpoint) || mentions_language_code(config.system_prompt))
+		return true;
+
+	for (const auto & [header_name, header_value] : config.headers)
+	{
+		if (mentions_language_code(header_value))
+			return true;
+	}
+
+	for (const auto & [field_name, field_template] : config.body_fields)
+	{
+		if (mentions_language_code(field_template))
+			return true;
+	}
+
+	return false;
 }
 
 } // namespace
@@ -138,10 +169,39 @@ void web_translator_t::translate(const std::string & text, const std::string & t
 		return;
 	}
 
+	if (uses_language_codes(m_config))
+	{
+		const auto language_error = resolve_language_codes(target_lang);
+		if (!language_error.empty())
+		{
+			emit translation_finished({ "", false, language_error });
+			return;
+		}
+	}
+
 	if (m_config.kind == provider_kind_t::chat_completion)
 		send_chat_request(text, target_lang);
 	else
 		send_simple_request(text, target_lang);
+}
+
+std::string web_translator_t::resolve_language_codes(const std::string & target_lang)
+{
+	const auto target_code = deepl_language_utils::target_language_code(target_lang);
+	if (!target_code)
+		return QCoreApplication::translate("yTranslator", "%1 does not support the target language %2")
+		    .arg(QString::fromStdString(m_config.display_name), QString::fromStdString(target_lang))
+		    .toStdString();
+
+	const auto source_code = deepl_language_utils::source_language_code(m_source_language);
+	if (!source_code)
+		return QCoreApplication::translate("yTranslator", "%1 does not support the source language %2")
+		    .arg(QString::fromStdString(m_config.display_name), QString::fromStdString(m_source_language))
+		    .toStdString();
+
+	m_target_language_code = *target_code;
+	m_source_language_code = *source_code;
+	return {};
 }
 
 void web_translator_t::fetch_models()
@@ -214,6 +274,8 @@ std::string web_translator_t::expand_template(
 	replace_all("{{text}}", text);
 	replace_all("{{target_lang}}", target_lang);
 	replace_all("{{source_lang}}", m_source_language);
+	replace_all(std::string(target_code_placeholder), m_target_language_code);
+	replace_all(std::string(source_code_placeholder), m_source_language_code);
 
 	for (const auto & [setting_key, setting_value] : m_settings)
 		replace_all("{{" + setting_key + "}}", setting_value);

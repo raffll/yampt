@@ -162,8 +162,26 @@ TEST_CASE("web_translator_t::translate, deepl provider sends form request and pa
 
 	const auto fields = form_fields(exchange);
 	CHECK(fields.queryItemValue("text", QUrl::FullyDecoded).toStdString() == source_text);
-	CHECK(fields.hasQueryItem("target_lang"));
-	CHECK(fields.hasQueryItem("source_lang"));
+	CHECK(fields.queryItemValue("target_lang").toStdString() == "ES");
+	CHECK(fields.queryItemValue("source_lang").toStdString() == "EN");
+}
+
+TEST_CASE("web_translator_t::translate, deepl provider reports an unsupported target language", "[i]")
+{
+	web_translator_t translator(web_translator_config::load_single(shipped_provider_path("deepl.json").string()));
+	translator.set_provider_settings({ { "api_key", api_key_value } });
+
+	std::vector<translation_suggestion_t> results;
+	QObject::connect(
+	    &translator,
+	    &web_translator_t::translation_finished,
+	    [&results](translation_suggestion_t result) { results.push_back(result); });
+
+	translator.translate(source_text, "ca");
+
+	REQUIRE(results.size() == 1);
+	CHECK_FALSE(results[0].success);
+	CHECK(results[0].error == "DeepL Free does not support the target language ca");
 }
 
 TEST_CASE("web_translator_t::translate, google provider sends json request and parses reply", "[i]")

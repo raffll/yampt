@@ -104,9 +104,9 @@ Available in `endpoint`, `headers`, `body`, and the system prompt:
 | `{{api_key}}` | API key from settings |
 | `{{text}}` | Source text to translate |
 | `{{target_lang}}` | Target language code |
-| `{{target_lang_upper}}` | Target language code (uppercase) |
+| `{{target_lang_upper}}` | Target language code as DeepL spells it (uppercase; `en` becomes `EN-US`, `pt` becomes `PT-PT`). A language DeepL does not offer fails the request with an error |
 | `{{source_lang}}` | Source language code |
-| `{{source_lang_upper}}` | Source language code (uppercase) |
+| `{{source_lang_upper}}` | Source language code as DeepL spells it (uppercase). A language DeepL does not offer fails the request with an error |
 
 ### Response Path
 
