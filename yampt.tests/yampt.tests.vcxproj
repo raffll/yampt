@@ -207,6 +207,7 @@
     <ClCompile Include="source\tests.record_conflict.cpp" />
     <ClCompile Include="source\tests.merge_exclusions.cpp" />
     <ClCompile Include="source\tests.merge_exclusion_modes.cpp" />
+    <ClCompile Include="source\tests.resave_merged_patch.cpp" />
     <ClCompile Include="source\tests.armor_part_merge.cpp" />
     <ClCompile Include="source\tests.merged_patch_exclusion.cpp" />
     <ClCompile Include="source\tests.conflict_slots.cpp" />
