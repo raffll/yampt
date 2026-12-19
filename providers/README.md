@@ -45,7 +45,7 @@ Setup:
 
 ### ChatGPT (`chatgpt.json`)
 
-Uses OpenAI's GPT-4o-mini model for AI-powered translation. No free tier — pay per token (very cheap for gpt-4o-mini).
+Uses OpenAI's GPT-6 Luna model for AI-powered translation. No free tier — pay per token (very cheap for gpt-6-luna).
 
 Setup:
 1. Go to https://platform.openai.com/
@@ -53,7 +53,7 @@ Setup:
 3. Go to API Keys → Create new secret key
 4. Copy the key into yTranslator settings
 
-To use a different model (gpt-4o, gpt-4-turbo, etc.), duplicate the file and change the `"model"` field.
+To use a different model (gpt-6.2-sol, gpt-6.3-astra, etc.), duplicate the file and change the `"model"` field.
 
 ## Creating a Custom Provider
 
