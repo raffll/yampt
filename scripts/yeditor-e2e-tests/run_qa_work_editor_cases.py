@@ -1,4 +1,4 @@
-"""Run the automatable cases of docs/dev/QA-work-editor-2026-12-15.md against the real yEditor window.
+"""Run the automatable work-editor QA cases against the real yEditor window.
 Each case builds its own small synthetic plugin set (same builders as run_dump_state_tests.py) in its own folder
 under the work root, writes the merge rules into the snapshot's yEditor.ini, drives the real window with ui_driver
 (Open Folder, Create Merged Patch, context menus) and reads the saved Merged Patch.esp. Record-view cells and

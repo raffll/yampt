@@ -1,4 +1,4 @@
-"""Run QA cases A1-A10 and F3 (docs/dev/QA-work-editor-2026-12-15.md) against the real yTranslator window.
+"""Run work-editor QA cases A1-A10 and F3 against the real yTranslator window.
 Setup written by this script into <work>\\translator: a small synthetic dictionary (topics quest, ancestor, tomb; one
 response that mentions all three; item names; two cells that contain item names) and a yTranslator.ini in <work>\\app
 whose only workspace folder is <work>\\translator\\workspace. The underline of a topic is checked by comparing
