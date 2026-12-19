@@ -8,12 +8,6 @@
 #include <QEventLoop>
 #include <QTimer>
 
-// Live check of the shipped providers, hidden from the normal run.
-// Sends real requests, so it needs network access and costs about 2 cents.
-// API keys come only from environment variables and are never printed:
-//   YAMPT_KEY_DEEPL, YAMPT_KEY_GOOGLE, YAMPT_KEY_OPENAI, YAMPT_KEY_CLAUDE
-// A provider without its variable is reported as skipped; google_free needs no key.
-//   yampt.tests.exe "[.real]" or yampt.tests.exe "[web_translator_live]"
 namespace {
 constexpr int request_timeout_milliseconds = 60000;
 const std::string target_language = "de";
