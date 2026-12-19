@@ -1,5 +1,8 @@
 #include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
+#include <patcher/patch_builder.hpp>
+#include <scanner/auto_merge.hpp>
+#include <scanner/dialogue_arranger.hpp>
 #include <scanner/leveled_list_merge.hpp>
 #include <scanner/plugin_scan.hpp>
 #include <scanner/sub_record_merge.hpp>
@@ -385,6 +388,23 @@ static std::string make_info_record(
 	return make_record("INFO", subs);
 }
 
+struct speaker_info_fields_t
+{
+	std::string speaker;
+	std::string response_text;
+};
+
+static std::string make_speaker_info_record(const std::string & info_id, const speaker_info_fields_t & fields)
+{
+	std::string subs;
+	subs += make_sub_record("INAM", null_terminated(info_id));
+	subs += make_sub_record("PNAM", null_terminated(""));
+	subs += make_sub_record("NNAM", null_terminated(""));
+	subs += make_sub_record("ONAM", null_terminated(fields.speaker));
+	subs += make_sub_record("NAME", null_terminated(fields.response_text));
+	return make_record("INFO", subs);
+}
+
 static std::string make_plugin(const std::vector<std::string> & records)
 {
 	std::string result = make_tes3_record();
@@ -396,6 +416,7 @@ static std::string make_plugin(const std::vector<std::string> & records)
 struct merge_dialogue_fixture_t
 {
 	plugin_scan_t scan;
+	patch_builder_t builder;
 	std::vector<std::string> temp_files;
 
 	void add_plugin(const std::string & filename, const std::string & content)
@@ -414,39 +435,16 @@ struct merge_dialogue_fixture_t
 
 	void merge_dialogue(const conflict_entry_t & entry)
 	{
-		const auto & winning_ver = entry.versions.back();
-		std::string winning_dial = scan.read_record_content(winning_ver.plugin_idx, winning_ver.record_index);
-		scan.copy_record_to_active_raw("DIAL", entry.record_id, winning_dial);
+		auto_merge_t merge(scan);
+		merge.execute();
+		const auto arranged = dialogue_arranger::arrange_active(scan);
+		for (const auto & record : arranged.records)
+			builder.add_record_raw(record.rec_type, record.record_id, record.content);
 
-		std::vector<std::string> merged_info_ids;
-		std::map<std::string, std::string> info_contents;
-
-		for (const auto & ver : entry.versions)
-		{
-			if (scan.is_active_plugin(ver.plugin_idx))
-				continue;
-
-			const auto & plugin_entries = scan.index(ver.plugin_idx).entries();
-			for (size_t ei = ver.record_index + 1; ei < plugin_entries.size(); ++ei)
-			{
-				if (plugin_entries[ei].rec_type != "INFO")
-					break;
-
-				if (plugin_entries[ei].dial_name != entry.record_id)
-					break;
-
-				const auto & info_id = plugin_entries[ei].record_id;
-				std::string content = scan.read_record_content(ver.plugin_idx, plugin_entries[ei].record_index);
-
-				if (info_contents.find(info_id) == info_contents.end())
-					merged_info_ids.push_back(info_id);
-
-				info_contents[info_id] = content;
-			}
-		}
-
-		for (const auto & info_id : merged_info_ids)
-			scan.copy_record_to_active_raw("INFO", info_id, info_contents[info_id]);
+		std::vector<std::string> dial_versions;
+		for (const auto & version : entry.versions)
+			dial_versions.push_back(scan.read_record_content(version.plugin_idx, version.record_index));
+		builder.merge_dialogue({ entry.rec_type, entry.record_id, dial_versions });
 	}
 
 	~merge_dialogue_fixture_t()
@@ -481,9 +479,9 @@ TEST_CASE("patch_builder_t::merge_dialogue, DIAL content from last plugin", "[i]
 
 	fixture.merge_dialogue(*entry);
 
-	REQUIRE(fixture.scan.active_record_count() >= 1);
+	REQUIRE(fixture.builder.record_count() >= 1);
 
-	const auto & dial_content = fixture.scan.active_record_content(0);
+	const auto & dial_content = fixture.builder.record_content(0);
 	const auto expected_dial_b = make_dial_record("greeting", 2);
 	REQUIRE(dial_content == expected_dial_b);
 }
@@ -492,20 +490,31 @@ TEST_CASE("patch_builder_t::merge_dialogue, INFO ordering preserves first-seen p
 {
 	merge_dialogue_fixture_t fixture;
 
+	const auto master = make_plugin(
+	    {
+	        make_dial_record("topic"),
+	        make_info_record("alpha", "draft alpha"),
+	        make_info_record("beta", "draft beta"),
+	        make_info_record("gamma", "draft gamma"),
+	    });
+
 	const auto plugin_a = make_plugin(
 	    {
 	        make_dial_record("topic"),
 	        make_info_record("alpha", "response alpha"),
 	        make_info_record("beta", "response beta"),
+	        make_info_record("gamma", "response gamma"),
 	    });
 
 	const auto plugin_b = make_plugin(
 	    {
 	        make_dial_record("topic"),
-	        make_info_record("beta", "response beta v2"),
-	        make_info_record("gamma", "response gamma"),
+	        make_info_record("gamma", "draft gamma", "beta"),
+	        make_info_record("beta", "draft beta", "alpha"),
+	        make_info_record("alpha", "draft alpha", "", "beta"),
 	    });
 
+	fixture.add_plugin("yampt_test_order_master.esm", master);
 	fixture.add_plugin("yampt_test_order_a.esp", plugin_a);
 	fixture.add_plugin("yampt_test_order_b.esp", plugin_b);
 	fixture.setup_merge();
@@ -515,20 +524,35 @@ TEST_CASE("patch_builder_t::merge_dialogue, INFO ordering preserves first-seen p
 
 	fixture.merge_dialogue(*entry);
 
-	REQUIRE(fixture.scan.active_record_count() == 4);
+	REQUIRE(fixture.builder.record_count() == 4);
 
-	const auto & info1_content = fixture.scan.active_record_content(1);
-	const auto & info2_content = fixture.scan.active_record_content(2);
-	const auto & info3_content = fixture.scan.active_record_content(3);
+	const auto & info1_content = fixture.builder.record_content(1);
+	const auto & info2_content = fixture.builder.record_content(2);
+	const auto & info3_content = fixture.builder.record_content(3);
 
-	REQUIRE(info1_content.find("alpha") != std::string::npos);
-	REQUIRE(info2_content.find("beta") != std::string::npos);
-	REQUIRE(info3_content.find("gamma") != std::string::npos);
+	REQUIRE(fixture.builder.record_type(0) == "DIAL");
+	REQUIRE(fixture.builder.record_id(1) == "topic|alpha");
+	REQUIRE(fixture.builder.record_id(2) == "topic|beta");
+	REQUIRE(fixture.builder.record_id(3) == "topic|gamma");
+	REQUIRE(info1_content.find("response alpha") != std::string::npos);
+	REQUIRE(info2_content.find("response beta") != std::string::npos);
+	REQUIRE(info3_content.find("response gamma") != std::string::npos);
+	REQUIRE(info2_content.find(make_sub_record("PNAM", null_terminated("alpha"))) != std::string::npos);
+	REQUIRE(info3_content.find(make_sub_record("PNAM", null_terminated("beta"))) != std::string::npos);
 }
 
 TEST_CASE("patch_builder_t::merge_dialogue, all distinct INFO IDs included", "[i]")
 {
 	merge_dialogue_fixture_t fixture;
+
+	const auto master = make_plugin(
+	    {
+	        make_dial_record("quest"),
+	        make_info_record("info_x", "x draft"),
+	        make_info_record("info_y", "y draft"),
+	        make_info_record("info_z", "z draft"),
+	        make_info_record("info_w", "w draft"),
+	    });
 
 	const auto plugin_a = make_plugin(
 	    {
@@ -541,14 +565,19 @@ TEST_CASE("patch_builder_t::merge_dialogue, all distinct INFO IDs included", "[i
 	    {
 	        make_dial_record("quest"),
 	        make_info_record("info_z", "z text"),
+	        make_info_record("info_w", "w text"),
 	    });
 
 	const auto plugin_c = make_plugin(
 	    {
 	        make_dial_record("quest"),
-	        make_info_record("info_w", "w text"),
+	        make_info_record("info_x", "x draft", "", "info_y"),
+	        make_info_record("info_y", "y draft", "info_x", "info_z"),
+	        make_info_record("info_z", "z draft", "info_y", "info_w"),
+	        make_info_record("info_w", "w draft", "info_z", ""),
 	    });
 
+	fixture.add_plugin("yampt_test_all_master.esm", master);
 	fixture.add_plugin("yampt_test_all_a.esp", plugin_a);
 	fixture.add_plugin("yampt_test_all_b.esp", plugin_b);
 	fixture.add_plugin("yampt_test_all_c.esp", plugin_c);
@@ -559,35 +588,46 @@ TEST_CASE("patch_builder_t::merge_dialogue, all distinct INFO IDs included", "[i
 
 	fixture.merge_dialogue(*entry);
 
-	REQUIRE(fixture.scan.active_record_count() == 5);
+	REQUIRE(fixture.builder.record_count() == 5);
 
-	const auto & content1 = fixture.scan.active_record_content(1);
-	const auto & content2 = fixture.scan.active_record_content(2);
-	const auto & content3 = fixture.scan.active_record_content(3);
-	const auto & content4 = fixture.scan.active_record_content(4);
+	const auto & content1 = fixture.builder.record_content(1);
+	const auto & content2 = fixture.builder.record_content(2);
+	const auto & content3 = fixture.builder.record_content(3);
+	const auto & content4 = fixture.builder.record_content(4);
 
-	REQUIRE(content1.find("info_x") != std::string::npos);
-	REQUIRE(content2.find("info_y") != std::string::npos);
-	REQUIRE(content3.find("info_z") != std::string::npos);
-	REQUIRE(content4.find("info_w") != std::string::npos);
+	REQUIRE(fixture.builder.record_id(1) == "quest|info_x");
+	REQUIRE(fixture.builder.record_id(2) == "quest|info_y");
+	REQUIRE(fixture.builder.record_id(3) == "quest|info_z");
+	REQUIRE(fixture.builder.record_id(4) == "quest|info_w");
+	REQUIRE(content1.find("x text") != std::string::npos);
+	REQUIRE(content2.find("y text") != std::string::npos);
+	REQUIRE(content3.find("z text") != std::string::npos);
+	REQUIRE(content4.find("w text") != std::string::npos);
 }
 
 TEST_CASE("patch_builder_t::merge_dialogue, INFO content last-wins for duplicates", "[i]")
 {
 	merge_dialogue_fixture_t fixture;
 
+	const auto master = make_plugin(
+	    {
+	        make_dial_record("rumors"),
+	        make_speaker_info_record("shared", { "town_crier", "old rumor text" }),
+	    });
+
 	const auto plugin_a = make_plugin(
 	    {
 	        make_dial_record("rumors"),
-	        make_info_record("shared", "old rumor text"),
+	        make_speaker_info_record("shared", { "street_vendor", "middle rumor text" }),
 	    });
 
 	const auto plugin_b = make_plugin(
 	    {
 	        make_dial_record("rumors"),
-	        make_info_record("shared", "updated rumor text"),
+	        make_speaker_info_record("shared", { "town_crier", "updated rumor text" }),
 	    });
 
+	fixture.add_plugin("yampt_test_lastwins_master.esm", master);
 	fixture.add_plugin("yampt_test_lastwins_a.esp", plugin_a);
 	fixture.add_plugin("yampt_test_lastwins_b.esp", plugin_b);
 	fixture.setup_merge();
@@ -597,16 +637,25 @@ TEST_CASE("patch_builder_t::merge_dialogue, INFO content last-wins for duplicate
 
 	fixture.merge_dialogue(*entry);
 
-	REQUIRE(fixture.scan.active_record_count() == 2);
+	REQUIRE(fixture.builder.record_count() == 2);
 
-	const auto & info_content = fixture.scan.active_record_content(1);
+	const auto & info_content = fixture.builder.record_content(1);
 	REQUIRE(info_content.find("updated rumor text") != std::string::npos);
 	REQUIRE(info_content.find("old rumor text") == std::string::npos);
+	REQUIRE(info_content.find("middle rumor text") == std::string::npos);
+	REQUIRE(info_content.find(make_sub_record("ONAM", null_terminated("street_vendor"))) != std::string::npos);
 }
 
 TEST_CASE("patch_builder_t::merge_dialogue, orphan PNAM/NNAM references ignored", "[i]")
 {
 	merge_dialogue_fixture_t fixture;
+
+	const auto master = make_plugin(
+	    {
+	        make_dial_record("lore"),
+	        make_info_record("real1", "lore draft one", "", "ghost_id"),
+	        make_info_record("real2", "lore draft two", "ghost_id", ""),
+	    });
 
 	const auto plugin_a = make_plugin(
 	    {
@@ -615,7 +664,16 @@ TEST_CASE("patch_builder_t::merge_dialogue, orphan PNAM/NNAM references ignored"
 	        make_info_record("real2", "lore text two", "ghost_id", ""),
 	    });
 
+	const auto plugin_b = make_plugin(
+	    {
+	        make_dial_record("lore"),
+	        make_info_record("real1", "lore draft one", "", "ghost_other"),
+	        make_info_record("real2", "lore draft two", "ghost_other", ""),
+	    });
+
+	fixture.add_plugin("yampt_test_orphan_master.esm", master);
 	fixture.add_plugin("yampt_test_orphan_a.esp", plugin_a);
+	fixture.add_plugin("yampt_test_orphan_b.esp", plugin_b);
 	fixture.setup_merge();
 
 	const auto * entry = fixture.scan.find("DIAL", "lore");
@@ -623,13 +681,15 @@ TEST_CASE("patch_builder_t::merge_dialogue, orphan PNAM/NNAM references ignored"
 
 	fixture.merge_dialogue(*entry);
 
-	REQUIRE(fixture.scan.active_record_count() == 3);
+	REQUIRE(fixture.builder.record_count() == 3);
 
-	const auto & content1 = fixture.scan.active_record_content(1);
-	const auto & content2 = fixture.scan.active_record_content(2);
+	const auto & content1 = fixture.builder.record_content(1);
+	const auto & content2 = fixture.builder.record_content(2);
 
 	REQUIRE(content1.find("lore text one") != std::string::npos);
 	REQUIRE(content2.find("lore text two") != std::string::npos);
+	REQUIRE(content1.find(make_sub_record("NNAM", null_terminated("ghost_other"))) != std::string::npos);
+	REQUIRE(content2.find(make_sub_record("PNAM", null_terminated("ghost_other"))) != std::string::npos);
 }
 
 static std::string make_weap_record(const std::string & weap_id, const std::string & display_name)
