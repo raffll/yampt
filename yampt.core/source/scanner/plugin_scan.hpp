@@ -2,6 +2,7 @@
 
 #include "../decoder/conflict_slots.hpp"
 #include "conflict_enums.hpp"
+#include "merge_patch_ops.hpp"
 #include "merge_patch_store.hpp"
 #include "plugin_index.hpp"
 #include "record_conflict.hpp"
@@ -99,6 +100,16 @@ public:
 	    int source_plugin,
 	    const std::string & content,
 	    const owner_filter_fn_t & is_owner_excluded);
+	struct sub_record_copy_t
+	{
+		std::string merge_content;
+		std::string source_content;
+		std::string sub_type;
+		int binary_idx = -1;
+	};
+	// Copies one sub-record of a source record into the active record. The copied references get the master
+	// numbers localize_cell_refs_to_active gives them for a whole CELL.
+	patch_result_t patch_sub_record_from_plugin(int source_plugin, const sub_record_copy_t & copy);
 	std::vector<std::string> active_ref_owner_files() const;
 	void rebase_active_masters(const std::vector<std::string> & new_masters);
 

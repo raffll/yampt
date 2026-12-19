@@ -4,7 +4,7 @@ Ordered by priority, highest first: sections from top to bottom, and entries wit
 
 ## High
 
-- Copies that do not rewrite master numbers: in a CELL that is not blocked, copying a sub-record or a field into another plugin, and apply_fog_fixes, keep the copied references' master numbers from the source plugin; only copying the whole CELL rewrites them (localize_cell_refs_to_active). Make these paths rewrite them the same way, pin each with a test — yEditor
+- Copies that do not rewrite master numbers: in a CELL that is not blocked, copying a field into another plugin, and apply_fog_fixes, keep the copied references' master numbers from the source plugin; only copying the whole CELL rewrites them (localize_cell_refs_to_active). Make these paths rewrite them the same way, pin each with a test — yEditor
 - Re-saving a loaded merged patch is not tested: after opening an existing Merged Patch.esp from disk and saving it again, its placed references should keep pointing at the same files (rebase_active_masters maps their master numbers from the loaded MAST list to the new one). Add a test that saves, reloads and saves again with a changed master list — yEditor
 - view_context_menu_t::toggle_ignore_rule does not call settings.sync(), so a sub-record exclusion rule can be lost (found by the e2e test plan). Pin with a test and fix — yEditor
 - editor_window.cpp:19 opens a bare "yEditor.ini" (current folder) while other call sites use settings_store_t::settings_dir(); check whether this reads or writes a different file than the rest of the app and fix it with a test — yEditor

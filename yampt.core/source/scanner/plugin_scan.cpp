@@ -333,6 +333,13 @@ std::string plugin_scan_t::localize_cell_refs_to_active(
 	return result;
 }
 
+patch_result_t plugin_scan_t::patch_sub_record_from_plugin(int source_plugin, const sub_record_copy_t & copy)
+{
+	const auto localized_source = localize_cell_refs_to_active(source_plugin, copy.source_content, {});
+	return merge_patch_ops_t::patch_sub_record(
+	    copy.merge_content, localized_source, copy.sub_type, copy.binary_idx);
+}
+
 std::vector<std::string> plugin_scan_t::active_ref_owner_files() const
 {
 	std::vector<std::string> owners;

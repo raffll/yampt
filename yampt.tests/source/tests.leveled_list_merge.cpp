@@ -1615,3 +1615,44 @@ CHECK(marker_values[0] == reference_values[0]);
 for (const auto & [name, body] : files)
 fs::remove(temp_plugin_path(name));
 }
+TEST_CASE("plugin_scan_t::patch_sub_record_from_plugin, copied reference gets a master number of the active plugin", "[i]")
+{
+namespace fs = std::filesystem;
+const std::string master_1 = "yampt_copysub_m1.esm";
+const std::string master_2 = "yampt_copysub_m2.esm";
+const std::string plugin_p = "yampt_copysub_p.esp";
+const uint32_t reference_in_m2 = (2u << 24) | 7u;
+const std::vector<std::pair<std::string, std::string>> files {
+{ master_1, make_header_with_masters({}) },
+{ master_2, make_header_with_masters({}) },
+{ plugin_p, make_header_with_masters({ master_1, master_2 }) },
+};
+
+plugin_scan_t scan;
+for (const auto & [name, body] : files)
+{
+write_plugin_file(temp_plugin_path(name), body);
+scan.load_plugin(temp_plugin_path(name));
+}
+scan.set_active_plugin("Merged Patch.esp");
+
+const int reference_binary_idx = 2;
+plugin_scan_t::sub_record_copy_t copy;
+copy.merge_content = make_ref_cell("");
+copy.source_content = make_ref_cell(make_ref_group(reference_in_m2, "barrel", ""));
+copy.sub_type = "FRMR";
+copy.binary_idx = reference_binary_idx;
+const auto result = scan.patch_sub_record_from_plugin(find_plugin_index(scan, plugin_p), copy);
+
+REQUIRE(result.success);
+const auto references = read_raw_frmr_values(result.content);
+REQUIRE(references.size() == 1);
+const auto & active_masters = scan.master_list(scan.active_plugin_index());
+REQUIRE(active_masters.size() == 1);
+CHECK(active_masters[0] == master_2);
+CHECK((references[0] >> 24) == 1u);
+CHECK((references[0] & 0x00FFFFFFu) == 7u);
+
+for (const auto & [name, body] : files)
+fs::remove(temp_plugin_path(name));
+}

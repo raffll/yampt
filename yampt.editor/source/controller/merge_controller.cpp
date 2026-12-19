@@ -398,7 +398,8 @@ void merge_controller_t::copy_sub_record(
 		return;
 	}
 
-	const auto result = merge_patch_ops_t::patch_sub_record(merge_content, source_content, sub_type, binary_idx);
+	const auto result = m_session.scan().patch_sub_record_from_plugin(
+	    plugin_idx, { merge_content, source_content, sub_type, binary_idx });
 	if (!result.success)
 	{
 		m_log(
