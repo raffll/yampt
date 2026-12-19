@@ -1407,3 +1407,134 @@ TEST_CASE("plugin_scan_t::record_broken_reason, names every plugin with a broken
 	for (const auto & [name, body] : files)
 		fs::remove(temp_plugin_path(name));
 }
+
+static std::string make_moved_ref_group(
+    uint32_t raw_frmr,
+    const std::string & object_id,
+    int32_t grid_x,
+    int32_t grid_y)
+{
+	std::string destination(8, '\0');
+	std::memcpy(destination.data(), &grid_x, 4);
+	std::memcpy(destination.data() + 4, &grid_y, 4);
+	return make_sub("MVRF", make_uint32(raw_frmr)) + make_sub("CNDT", destination) +
+	       make_ref_group(raw_frmr, object_id, "");
+}
+
+static size_t count_moved_markers_without_their_reference(const std::string & content)
+{
+	size_t orphans = 0;
+	bool marker_open = false;
+	uint32_t marker_index = 0;
+	sub_record_iter_t iter(content);
+	sub_record_view_t view;
+	while (iter.next(view))
+	{
+		if (view.type == "MVRF")
+		{
+			orphans += marker_open ? 1 : 0;
+			marker_open = true;
+			marker_index = read_frmr_raw_index(view.data, view.size) & 0x00FFFFFF;
+			continue;
+		}
+
+		if (view.type != "FRMR" || !marker_open)
+			continue;
+
+		orphans += (read_frmr_raw_index(view.data, view.size) & 0x00FFFFFF) == marker_index ? 0 : 1;
+		marker_open = false;
+	}
+	return orphans + (marker_open ? 1 : 0);
+}
+
+static size_t count_sub_records(const std::string & content, const std::string & sub_type)
+{
+	size_t total = 0;
+	sub_record_iter_t iter(content);
+	sub_record_view_t view;
+	while (iter.next(view))
+		total += view.type == sub_type ? 1 : 0;
+	return total;
+}
+
+static std::string localize_moved_ref_cell(const std::string & cell_content, const std::string & excluded_owner)
+{
+	namespace fs = std::filesystem;
+
+	const std::string master_1 = "yampt_moved_m1.esm";
+	const std::string master_2 = "yampt_moved_m2.esm";
+	const std::string plugin_p = "yampt_moved_p.esp";
+
+	const std::vector<std::pair<std::string, std::string>> files {
+		{ master_1, make_header_with_masters({}) },
+		{ master_2, make_header_with_masters({}) },
+		{ plugin_p, make_header_with_masters({ master_1, master_2 }) },
+	};
+
+	plugin_scan_t scan;
+	for (const auto & [name, body] : files)
+	{
+		write_plugin_file(temp_plugin_path(name), body);
+		scan.load_plugin(temp_plugin_path(name));
+	}
+	scan.set_active_plugin("Merged Patch.esp");
+
+	const auto localized = scan.localize_cell_refs_to_active(
+	    find_plugin_index(scan, plugin_p), cell_content, [&](const std::string & owner) {
+		return owner == excluded_owner;
+	});
+
+	for (const auto & [name, body] : files)
+		fs::remove(temp_plugin_path(name));
+	return localized;
+}
+
+TEST_CASE(
+    "plugin_scan_t::localize_cell_refs_to_active, moved reference of an excluded owner leaves no orphan marker",
+    "[i]")
+{
+	const uint32_t moved_in_m2 = (2u << 24) | 1u;
+	const auto cell_content = make_ref_cell(
+	    make_ref_group(3, "chest", "") + make_moved_ref_group(moved_in_m2, "barrel", 4, 5) +
+	    make_ref_group(9, "crate", ""));
+	REQUIRE(count_moved_markers_without_their_reference(cell_content) == 0);
+
+	const auto localized = localize_moved_ref_cell(cell_content, "yampt_moved_m2.esm");
+
+	CHECK(read_raw_frmr_values(localized).size() == 2);
+	CHECK(count_moved_markers_without_their_reference(localized) == 0);
+	CHECK(count_sub_records(localized, "MVRF") == 0);
+	CHECK(count_sub_records(localized, "CNDT") == 0);
+}
+
+TEST_CASE(
+    "plugin_scan_t::localize_cell_refs_to_active, first moved reference of an excluded owner drops its marker",
+    "[i]")
+{
+	const uint32_t moved_in_m2 = (2u << 24) | 1u;
+	const auto cell_content =
+	    make_ref_cell(make_moved_ref_group(moved_in_m2, "barrel", 4, 5) + make_ref_group(9, "crate", ""));
+
+	const auto localized = localize_moved_ref_cell(cell_content, "yampt_moved_m2.esm");
+
+	CHECK(read_raw_frmr_values(localized).size() == 1);
+	CHECK(count_sub_records(localized, "MVRF") == 0);
+	CHECK(count_sub_records(localized, "CNDT") == 0);
+}
+
+TEST_CASE(
+    "plugin_scan_t::localize_cell_refs_to_active, moved reference of an owner that is not excluded keeps its marker",
+    "[i]")
+{
+	const uint32_t moved_in_m2 = (2u << 24) | 1u;
+	const auto cell_content = make_ref_cell(
+	    make_ref_group(3, "chest", "") + make_moved_ref_group(moved_in_m2, "barrel", 4, 5) +
+	    make_ref_group(9, "crate", ""));
+
+	const auto localized = localize_moved_ref_cell(cell_content, "yampt_moved_m1.esm");
+
+	CHECK(read_raw_frmr_values(localized).size() == 3);
+	CHECK(count_sub_records(localized, "MVRF") == 1);
+	CHECK(count_sub_records(localized, "CNDT") == 1);
+	CHECK(count_moved_markers_without_their_reference(localized) == 0);
+}

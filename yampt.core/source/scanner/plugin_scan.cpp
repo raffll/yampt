@@ -239,6 +239,44 @@ static int find_master_position(const std::vector<std::string> & masters, const 
 	return -1;
 }
 
+namespace {
+struct ref_span_t
+{
+	size_t start_offset;
+	size_t frmr_offset;
+	size_t end_offset;
+	uint32_t raw_frmr;
+};
+} // namespace
+
+static std::vector<ref_span_t> collect_ref_spans(const std::string & content)
+{
+	std::vector<ref_span_t> spans;
+	size_t marker_offset = std::string::npos;
+	sub_record_iter_t iter(content);
+	sub_record_view_t view;
+	while (iter.next(view))
+	{
+		if (!spans.empty() && spans.back().end_offset == 0 && is_ref_group_end(view.type))
+			spans.back().end_offset = view.offset;
+
+		if (view.type == "MVRF")
+			marker_offset = view.offset;
+		else if (view.type != "CNDT" && view.type != "FRMR")
+			marker_offset = std::string::npos;
+
+		if (view.type != "FRMR")
+			continue;
+
+		const auto start_offset = marker_offset == std::string::npos ? view.offset : marker_offset;
+		spans.push_back({ start_offset, view.offset, 0, read_frmr_raw_index(view.data, view.size) });
+		marker_offset = std::string::npos;
+	}
+	if (!spans.empty() && spans.back().end_offset == 0)
+		spans.back().end_offset = content.size();
+	return spans;
+}
+
 std::string plugin_scan_t::localize_cell_refs_to_active(
     int source_plugin,
     const std::string & content,
@@ -249,26 +287,7 @@ std::string plugin_scan_t::localize_cell_refs_to_active(
 
 	auto & active_masters = m_plugins[m_active_plugin_idx]->master_files;
 
-	struct ref_span_t
-	{
-		size_t frmr_offset;
-		size_t end_offset;
-		uint32_t raw_frmr;
-	};
-
-	std::vector<ref_span_t> spans;
-	sub_record_iter_t iter(content);
-	sub_record_view_t view;
-	while (iter.next(view))
-	{
-		if (!spans.empty() && spans.back().end_offset == 0 && is_ref_group_end(view.type))
-			spans.back().end_offset = view.offset;
-
-		if (view.type == "FRMR")
-			spans.push_back({ view.offset, 0, read_frmr_raw_index(view.data, view.size) });
-	}
-	if (!spans.empty() && spans.back().end_offset == 0)
-		spans.back().end_offset = content.size();
+	const auto spans = collect_ref_spans(content);
 
 	std::string result = content;
 	for (auto it_span = spans.rbegin(); it_span != spans.rend(); ++it_span)
@@ -285,7 +304,7 @@ std::string plugin_scan_t::localize_cell_refs_to_active(
 			    "[debug] cell reference " + std::to_string(it_span->raw_frmr & 0x00FFFFFF) + " of \"" + owner +
 			        "\" left out of the active plugin\n",
 			    true);
-			result.erase(it_span->frmr_offset, it_span->end_offset - it_span->frmr_offset);
+			result.erase(it_span->start_offset, it_span->end_offset - it_span->start_offset);
 			continue;
 		}
 
@@ -1205,8 +1224,7 @@ void plugin_scan_t::recompute_entries(const std::vector<size_t> & entry_indices)
 		const size_t begin_pos = worker_index * chunk;
 		const size_t end_pos = std::min(begin_pos + chunk, entry_indices.size());
 		auto & error_log = worker_errors[worker_index];
-		workers.emplace_back(
-		    [this, &entry_indices, begin_pos, end_pos, &error_log]
+		workers.emplace_back([this, &entry_indices, begin_pos, end_pos, &error_log]
 		{
 			for (size_t pos = begin_pos; pos < end_pos; ++pos)
 			{
