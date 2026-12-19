@@ -317,6 +317,9 @@ std::string plugin_scan_t::localize_cell_refs_to_active(
 
 		const uint32_t localized = (static_cast<uint32_t>(position + 1) << 24) | (it_span->raw_frmr & 0x00FFFFFF);
 		std::memcpy(&result[it_span->frmr_offset + 8], &localized, sizeof(uint32_t));
+
+		if (it_span->start_offset != it_span->frmr_offset)
+			std::memcpy(&result[it_span->start_offset + 8], &localized, sizeof(uint32_t));
 	}
 
 	if (result.size() != content.size())

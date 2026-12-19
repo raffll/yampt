@@ -1457,6 +1457,18 @@ static size_t count_sub_records(const std::string & content, const std::string &
 	return total;
 }
 
+static std::vector<uint32_t> read_raw_marker_values(const std::string & content)
+{
+std::vector<uint32_t> values;
+sub_record_iter_t iter(content);
+sub_record_view_t view;
+while (iter.next(view))
+{
+if (view.type == "MVRF")
+values.push_back(read_frmr_raw_index(view.data, view.size));
+}
+return values;
+}
 static std::string localize_moved_ref_cell(const std::string & cell_content, const std::string & excluded_owner)
 {
 	namespace fs = std::filesystem;
@@ -1537,4 +1549,24 @@ TEST_CASE(
 	CHECK(count_sub_records(localized, "MVRF") == 1);
 	CHECK(count_sub_records(localized, "CNDT") == 1);
 	CHECK(count_moved_markers_without_their_reference(localized) == 0);
+}
+
+TEST_CASE(
+    "plugin_scan_t::localize_cell_refs_to_active, kept moved reference gets the same master number on marker and reference",
+    "[i]")
+{
+const uint32_t moved_in_m1 = (1u << 24) | 1u;
+const auto cell_content = make_ref_cell(
+    make_ref_group(3, "chest", "") + make_moved_ref_group(moved_in_m1, "barrel", 4, 5) +
+    make_ref_group(9, "crate", ""));
+
+const auto localized = localize_moved_ref_cell(cell_content, "yampt_moved_m2.esm");
+
+const auto marker_values = read_raw_marker_values(localized);
+const auto reference_values = read_raw_frmr_values(localized);
+REQUIRE(marker_values.size() == 1);
+REQUIRE(reference_values.size() == 3);
+CHECK(marker_values[0] == reference_values[1]);
+CHECK((marker_values[0] >> 24) == 2u);
+CHECK((marker_values[0] & 0x00FFFFFFu) == 1u);
 }
