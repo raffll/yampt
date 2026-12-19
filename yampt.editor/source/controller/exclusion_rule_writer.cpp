@@ -5,7 +5,7 @@ namespace exclusion_rule_writer {
 std::size_t apply_change(settings_store_t & settings, const rule_change_t & change)
 {
 	auto rules = merge_exclusions_t::parse(settings.merge_excludes());
-	const auto & rule = change.rule;
+	const auto & rule = change.exclusion_rule;
 	if (change.add_rule)
 	{
 		const bool present =
