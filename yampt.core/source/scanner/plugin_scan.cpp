@@ -222,6 +222,11 @@ static bool is_ref_group_end(const std::string & sub_type)
 	return sub_type == "FRMR" || sub_type == "NAM0" || sub_type == "MVRF";
 }
 
+static bool is_ref_number_sub(const std::string & sub_type)
+{
+	return sub_type == "FRMR" || sub_type == "MVRF";
+}
+
 static void write_record_body_size(std::string & content)
 {
 	const auto body_size = domain_types::convert_uint_to_string_byte_array(content.size() - 16);
@@ -344,7 +349,7 @@ std::vector<std::string> plugin_scan_t::active_ref_owner_files() const
 		sub_record_view_t view;
 		while (iter.next(view))
 		{
-			if (view.type != "FRMR")
+			if (!is_ref_number_sub(view.type))
 				continue;
 
 			const uint32_t raw_frmr = read_frmr_raw_index(view.data, view.size);
@@ -379,7 +384,7 @@ void plugin_scan_t::rebase_active_masters(const std::vector<std::string> & new_m
 		sub_record_view_t view;
 		while (iter.next(view))
 		{
-			if (view.type != "FRMR")
+			if (!is_ref_number_sub(view.type))
 				continue;
 
 			const uint32_t raw_frmr = read_frmr_raw_index(view.data, view.size);

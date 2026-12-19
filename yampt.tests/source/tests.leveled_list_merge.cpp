@@ -1570,3 +1570,48 @@ CHECK(marker_values[0] == reference_values[1]);
 CHECK((marker_values[0] >> 24) == 2u);
 CHECK((marker_values[0] & 0x00FFFFFFu) == 1u);
 }
+
+TEST_CASE("plugin_scan_t::rebase_active_masters, moved reference marker is rebased with its reference", "[i]")
+{
+namespace fs = std::filesystem;
+const std::string master_1 = "yampt_rebase_m1.esm";
+const std::string master_2 = "yampt_rebase_m2.esm";
+const std::string plugin_p = "yampt_rebase_p.esp";
+const uint32_t moved_in_m2 = (2u << 24) | 1u;
+const std::vector<std::pair<std::string, std::string>> files {
+{ master_1, make_header_with_masters({}) },
+{ master_2, make_header_with_masters({}) },
+{ plugin_p,
+  make_header_with_masters({ master_1, master_2 }) +
+      make_ref_cell(make_moved_ref_group(moved_in_m2, "barrel", 4, 5)) },
+};
+plugin_scan_t scan;
+for (const auto & [name, body] : files)
+{
+write_plugin_file(temp_plugin_path(name), body);
+scan.load_plugin(temp_plugin_path(name));
+}
+scan.set_active_plugin("Merged Patch.esp");
+scan.rebuild_conflicts();
+const auto source_index = find_plugin_index(scan, plugin_p);
+const auto * entry = scan.find("CELL", "Ref Cell");
+REQUIRE(entry != nullptr);
+for (const auto & version : entry->versions)
+{
+if (version.plugin_idx == source_index)
+scan.copy_record_to_active(source_index, version.record_index);
+}
+
+scan.rebase_active_masters({ master_1, master_2 });
+
+const auto * merged = scan.find_active_content("CELL", "Ref Cell");
+REQUIRE(merged != nullptr);
+const auto marker_values = read_raw_marker_values(*merged);
+const auto reference_values = read_raw_frmr_values(*merged);
+REQUIRE(marker_values.size() == 1);
+REQUIRE(reference_values.size() == 1);
+CHECK(reference_values[0] == moved_in_m2);
+CHECK(marker_values[0] == reference_values[0]);
+for (const auto & [name, body] : files)
+fs::remove(temp_plugin_path(name));
+}
