@@ -33,8 +33,8 @@ Pick one topic, below called T, whose translation is not Translated yet.
 ## B. yEditor — bug fixes follow merge exclusions (`642bdbc`)
 
 Setup: a load order with an interior cell that has fog density 0 (fog fix), a known summon creature such as
-`clannfear_summon` without the persistent flag (summon fix), and an exterior cell renamed by one plugin and reverted
-by a later one (cell name fix). Fixes are on in Settings > Fixes.
+`clannfear_summon` without the persistent flag (summon fix), and an exterior cell renamed by one plugin and given an
+empty name by a later one (cell name fix; a later plugin that restores the original name is merged normally and needs no fix). Fixes are on in Settings > Fixes.
 
 | ID | Steps | Expected | Result |
 |---|---|---|---|
