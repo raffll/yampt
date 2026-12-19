@@ -83,4 +83,21 @@ std::string choose_selected_model(
 	return default_model;
 }
 
+bool is_model_listed(const std::vector<std::string> & choices, const std::string & model_name)
+{
+	return std::find(choices.begin(), choices.end(), model_name) != choices.end();
+}
+
+std::vector<std::string> choices_with_saved_model(
+    const std::vector<std::string> & choices,
+    const std::string & saved_model)
+{
+	if (saved_model.empty() || is_model_listed(choices, saved_model))
+		return choices;
+
+	auto extended = choices;
+	extended.insert(extended.begin(), saved_model);
+	return extended;
+}
+
 } // namespace model_list_utils

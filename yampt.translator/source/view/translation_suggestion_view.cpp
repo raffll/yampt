@@ -456,8 +456,11 @@ void translation_suggestion_view_t::update_model_controls()
 			selected = stored;
 	}
 
+	if (!model_list_utils::is_model_listed(model_setting->choices, selected))
+		append_log(
+		    "[warning] saved model '" + selected + "' is not in the model list of provider '" + config.identifier + "', select another model\n");
 	m_model_combo->show();
-	populate_model_combo(model_setting->choices, selected);
+	populate_model_combo(model_list_utils::choices_with_saved_model(model_setting->choices, selected), selected);
 
 	if (config.models_endpoint.empty())
 		m_refresh_models->hide();

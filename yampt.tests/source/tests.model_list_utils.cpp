@@ -81,3 +81,26 @@ TEST_CASE("model_list_utils::choose_selected_model, previous absent uses default
 
 	REQUIRE(selected == "one");
 }
+
+TEST_CASE("model_list_utils::is_model_listed, retired model is not listed", "[u]")
+{
+	const std::vector<std::string> choices { "one", "two" };
+	REQUIRE(model_list_utils::is_model_listed(choices, "two"));
+	REQUIRE_FALSE(model_list_utils::is_model_listed(choices, "retired"));
+}
+
+TEST_CASE("model_list_utils::choices_with_saved_model, retired saved model is placed first", "[u]")
+{
+	const std::vector<std::string> choices { "one", "two" };
+	const auto extended = model_list_utils::choices_with_saved_model(choices, "retired");
+	REQUIRE(extended.size() == 3);
+	REQUIRE(extended[0] == "retired");
+	REQUIRE(extended[1] == "one");
+}
+
+TEST_CASE("model_list_utils::choices_with_saved_model, listed or empty saved model keeps choices", "[u]")
+{
+	const std::vector<std::string> choices { "one", "two" };
+	REQUIRE(model_list_utils::choices_with_saved_model(choices, "two") == choices);
+	REQUIRE(model_list_utils::choices_with_saved_model(choices, std::string()) == choices);
+}
