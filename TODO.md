@@ -25,7 +25,7 @@ Ordered by priority, highest first: sections from top to bottom, and entries wit
 - colors blend together / hard to distinguish — adjust the palette so states are easier to tell apart (user reported with screenshot) — yTranslator
 - Korean, Chinese and Japanese support: Nexus has Morrowind translation mods in these languages. Find out which text encodings they use and add the languages and their encodings to docs/dev/reference/languages.md and the apps — yTranslator / yEditor / CLI
 - let the user customize the colors in settings (bigger task than just adjusting defaults) — yTranslator
-- Cross-workspace search window: search a phrase across all open dictionaries, results in a separate window with dictionary name column and highlighted match — yTranslator
+- Cross-workspace search: search a phrase across all open dictionaries, shown as a Search tab in the top-right panel (next to the existing tabs there), results with a dictionary name column and the match highlighted; selecting a result opens that entry — yTranslator
 - unify validation feedback across apps: yTranslator informs (three-tier, own validator) while yEditor blocks (binary, validator in yampt.core) — contradicts Consistent Across Apps; needs a design decision (shared validation core, unified message wording, deliberate block-vs-inform per app) before implementing
 
 ## Merged patch location (yEditor)
