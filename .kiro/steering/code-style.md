@@ -46,6 +46,7 @@ Never add logic to an app's main-window class. It is a signal router: it constru
 - No comments unless the code cannot be explained by names alone; then one short line. No decorative banners.
 - When hiding a UI feature (settings page, combo box, panel), remove it from the layout entirely (no `addWidget`/`addTab`); do not call `setVisible(false)`. Keep the object alive only if its API is still used internally.
 - Lists the user sees, such as languages and translation providers, are stored in alphabetical order of their English display name wherever they are written: data files (`languages.json`, the `languages` lists in `providers/*.json`), code tables, docs tables and manuals. Never sort them at runtime. Keep the order when adding an entry. Never save a list position in settings; save the code and derive the position from it.
+- English is an ordinary language. Translating into English (for example a Russian or Polish mod into English) is a supported use case, and English can be both the source and the target. Never skip, hide or special-case English in language lists, translation model selection or provider language lists.
 
 ## Localization
 
