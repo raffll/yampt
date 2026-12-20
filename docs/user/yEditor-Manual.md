@@ -193,7 +193,7 @@ To switch which plugin receives copies, right-click any plugin in the navigation
 
 ### Locking Merged Patch Values
 
-Locking only applies to the merged patch, because a lock protects a value from being overwritten the next time the auto-merge runs. It is offered only when the merged patch is the active plugin; a hand-made plugin created with Create New Plugin has nothing to lock against, so the option does not appear there.
+Locking only applies to the merged patch, because a lock protects a value from being overwritten the next time the auto-merge runs. It works only when the merged patch is the active plugin; a hand-made plugin created with Create New Plugin has nothing to lock against, so the option stays in the menu but is greyed out there.
 
 Right-click a cell in the merged patch column and choose Lock in Merged Patch to freeze that value. You can lock a whole record, a single sub-record, a decoded field, an individual flag bit, or a group — the lock covers exactly what you right-clicked, following the same selection rules as copying. A locked cell is shown with a light blue background and blue text, and keeps the value it had when you locked it. If you later edit a locked value, the lock pins your edited value: the change you made is what the merged patch keeps, not the value from when you first locked. When the cell you right-clicked has nothing that can be locked, the option appears greyed out. The copy and lock options stay in the right-click menu and are greyed out when they do not apply, and hovering one shows the reason, for example that there is no active plugin, that the record type cannot be copied or locked, or that the option is only available in the merged patch.
 

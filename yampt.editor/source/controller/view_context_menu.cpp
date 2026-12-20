@@ -102,10 +102,8 @@ void view_context_menu_t::show_nav_menu(const QPoint & global_pos, const nav_tre
 			m_merge.copy_whole_record(info.plugin_idx, info.rec_type, info.record_id);
 		});
 		const auto reason = menu_eligibility::copy_disabled_reason(
-		    { .has_active_plugin = m_session.scan().has_active(),
-		      .record_in_active_plugin = record_in_active,
-		      .record_type_allows = record_allows_copy(info.rec_type),
-		      .row_shape_allows = true });
+		    menu_eligibility::whole_record_copy_inputs(
+		        m_session.scan().has_active(), record_in_active, record_allows_copy(info.rec_type)));
 		grey_out_copy(copy_action, copy_block_tooltip(reason, m_merge.copy_refusal(info.rec_type, info.record_id)));
 
 		menu.addSeparator();
@@ -295,7 +293,9 @@ void view_context_menu_t::show_view_menu(const QPoint & global_pos, const QModel
 		return row_kind_t::other;
 	}();
 
-	view_menu_context_t context { index, row, rec_type, record_id, plugin_idx, col, bin_idx, parent_row_idx, kind };
+	view_menu_context_t context {
+		index, row, rec_type, record_id, plugin_idx, col, bin_idx, parent_row_idx, kind, false
+	};
 	QMenu menu;
 
 	if (has_valid_column)
@@ -303,11 +303,16 @@ void view_context_menu_t::show_view_menu(const QPoint & global_pos, const QModel
 		const bool is_on_active = m_session.scan().is_active_plugin(plugin_idx);
 		const bool is_on_merged_patch = m_session.scan().plugin_filename(plugin_idx) == merged_patch::filename;
 		const bool record_in_active = m_session.scan().find_active_content(rec_type, record_id) != nullptr;
-		if (is_on_active && is_on_merged_patch)
+		context.on_merged_patch = is_on_merged_patch;
+		const auto plan = menu_eligibility::plan_view_menu(
+		    { .clicked_plugin_is_active = is_on_active,
+		      .clicked_plugin_is_merged_patch = is_on_merged_patch,
+		      .record_in_active_plugin = record_in_active });
+		if (plan.lock_menu)
 			build_lock_menu(menu, context);
-		else if (!record_in_active)
+		if (plan.copy_menu == menu_eligibility::view_copy_menu_t::whole_record)
 			build_copy_to_merge_menu(menu, context);
-		else
+		if (plan.copy_menu == menu_eligibility::view_copy_menu_t::row_level)
 			build_source_copy_menu(menu, context);
 	}
 
@@ -323,6 +328,7 @@ void view_context_menu_t::show_view_menu(const QPoint & global_pos, const QModel
 	menu.setToolTipsVisible(true);
 	menu.exec(global_pos);
 }
+
 void view_context_menu_t::build_sub_record_ignore_menu(QMenu & menu, const view_menu_context_t & context)
 {
 	const auto target = context.rec_type + ":" + context.row.type;
@@ -361,7 +367,7 @@ void view_context_menu_t::build_copy_to_merge_menu(QMenu & menu, const view_menu
 			m_merge.copy_cell_record(
 			    context.plugin_idx, context.rec_type, context.record_id, context.index, context.col);
 		});
-		grey_out_ineligible_copy(action, context);
+		grey_out_whole_record_copy(action, context);
 	}
 	else
 	{
@@ -369,7 +375,7 @@ void view_context_menu_t::build_copy_to_merge_menu(QMenu & menu, const view_menu
 		    menu.addAction(QCoreApplication::translate("yEditor", "Copy Record to Active Plugin"), [this, &context]() {
 			m_merge.copy_whole_record(context.plugin_idx, context.rec_type, context.record_id);
 		});
-		grey_out_ineligible_copy(action, context);
+		grey_out_whole_record_copy(action, context);
 	}
 }
 
@@ -450,6 +456,14 @@ void view_context_menu_t::grey_out_ineligible_copy(QAction * action, const view_
 	grey_out_copy(action, copy_block_tooltip(reason, m_merge.copy_refusal(context.rec_type, context.record_id)));
 }
 
+void view_context_menu_t::grey_out_whole_record_copy(QAction * action, const view_menu_context_t & context)
+{
+	const auto reason = menu_eligibility::copy_disabled_reason(
+	    menu_eligibility::whole_record_copy_inputs(
+	        m_session.scan().has_active(), false, record_allows_copy(context.rec_type)));
+	grey_out_copy(action, copy_block_tooltip(reason, m_merge.copy_refusal(context.rec_type, context.record_id)));
+}
+
 void view_context_menu_t::build_source_copy_menu(QMenu & menu, const view_menu_context_t & context)
 {
 	switch (context.kind)
@@ -525,6 +539,7 @@ void view_context_menu_t::build_source_copy_menu(QMenu & menu, const view_menu_c
 	}
 	}
 }
+
 void view_context_menu_t::build_merge_remove_menu(QMenu & menu, const view_menu_context_t & context)
 {
 	if (!caps_for(context.kind).can_remove)
@@ -685,7 +700,7 @@ void view_context_menu_t::build_lock_menu(QMenu & menu, const view_menu_context_
 	const bool invalid_sub_type = needs_sub_type && lock.sub_type.empty();
 	const bool invalid_group = lock.scope == lock_scope_t::group && lock.group_start < 0;
 	const auto reason = menu_eligibility::lock_disabled_reason(
-	    { .on_merged_patch = true,
+	    { .on_merged_patch = context.on_merged_patch,
 	      .record_type_allows = record_allows_lock(context.rec_type),
 	      .row_shape_allows = caps_for(context.kind).can_lock && !invalid_sub_type && !invalid_group });
 	const bool can_lock = reason == menu_eligibility::disabled_reason_t::none;

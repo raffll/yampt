@@ -64,6 +64,7 @@ private:
 		int bin_idx;
 		int parent_row_idx;
 		row_kind_t kind;
+		bool on_merged_patch;
 	};
 
 	void build_source_file_menu(QMenu & menu, const nav_tree_model_t::node_info_t & info);
@@ -73,6 +74,7 @@ private:
 	void build_copy_to_merge_menu(QMenu & menu, const view_menu_context_t & context);
 	void build_source_copy_menu(QMenu & menu, const view_menu_context_t & context);
 	void add_copy_group_action(QMenu & menu, const view_menu_context_t & context);
+	void grey_out_whole_record_copy(QAction * action, const view_menu_context_t & context);
 	void grey_out_ineligible_copy(QAction * action, const view_menu_context_t & context);
 	void add_nav_lock_action(QMenu & menu, const nav_tree_model_t::node_info_t & info);
 	void build_merge_remove_menu(QMenu & menu, const view_menu_context_t & context);
