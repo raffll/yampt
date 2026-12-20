@@ -73,6 +73,12 @@ translation_suggestion_view_t::translation_suggestion_view_t(QWidget * parent)
 	model_row->addStretch();
 	layout->addLayout(model_row);
 
+	m_retired_model_label = new QLabel(this);
+	m_retired_model_label->setWordWrap(true);
+	m_retired_model_label->setStyleSheet("color: rgb(200, 60, 60);");
+	m_retired_model_label->hide();
+	layout->addWidget(m_retired_model_label);
+
 	m_result_text = new QPlainTextEdit(this);
 	m_result_text->setReadOnly(true);
 	m_result_text->setPlaceholderText(tr("Translation suggestion will appear here"));
@@ -135,6 +141,7 @@ void translation_suggestion_view_t::setup_controls()
 		}
 
 		web_provider->set_setting("model", value.toStdString());
+		update_retired_model_label(value.toStdString());
 	});
 
 	connect(
@@ -436,6 +443,7 @@ void translation_suggestion_view_t::update_model_controls()
 	{
 		m_model_combo->hide();
 		m_refresh_models->hide();
+		m_retired_model_label->hide();
 		return;
 	}
 
@@ -445,6 +453,7 @@ void translation_suggestion_view_t::update_model_controls()
 	{
 		m_model_combo->hide();
 		m_refresh_models->hide();
+		m_retired_model_label->hide();
 		return;
 	}
 
@@ -456,16 +465,28 @@ void translation_suggestion_view_t::update_model_controls()
 			selected = stored;
 	}
 
-	if (!model_list_utils::is_model_listed(model_setting->choices, selected))
+	if (model_list_utils::is_retired_model(model_setting->choices, selected))
 		append_log(
 		    "[warning] saved model '" + selected + "' is not in the model list of provider '" + config.identifier + "', select another model\n");
 	m_model_combo->show();
 	populate_model_combo(model_list_utils::choices_with_saved_model(model_setting->choices, selected), selected);
+	update_retired_model_label(selected);
 
 	if (config.models_endpoint.empty())
 		m_refresh_models->hide();
 	else
 		m_refresh_models->show();
+}
+
+void translation_suggestion_view_t::update_retired_model_label(const std::string & model_name)
+{
+	const auto * model_setting = find_model_setting(active_web_provider()->config());
+	const bool retired = model_list_utils::is_retired_model(model_setting->choices, model_name);
+	m_retired_model_label->setVisible(retired);
+	if (retired)
+		m_retired_model_label->setText(
+		    tr("The saved model '%1' is no longer offered by this provider. Select another model.")
+		        .arg(QString::fromStdString(model_name)));
 }
 
 void translation_suggestion_view_t::set_glossary_fn(std::function<std::string(const std::string &)> fn)

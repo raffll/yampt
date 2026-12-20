@@ -67,11 +67,13 @@ private:
 	std::vector<std::string> build_segment_sources() const;
 	std::string reassemble_segment_results() const;
 	void update_model_controls();
+	void update_retired_model_label(const std::string & model_name);
 	web_translator_t * active_web_provider() const;
 	void populate_model_combo(const std::vector<std::string> & models, const std::string & selected);
 
 	QComboBox * m_provider_combo = nullptr;
 	QComboBox * m_model_combo = nullptr;
+	QLabel * m_retired_model_label = nullptr;
 	QPushButton * m_refresh_models = nullptr;
 	QPushButton * m_translate_all_btn = nullptr;
 	QPlainTextEdit * m_result_text = nullptr;

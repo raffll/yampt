@@ -104,3 +104,11 @@ TEST_CASE("model_list_utils::choices_with_saved_model, listed or empty saved mod
 	REQUIRE(model_list_utils::choices_with_saved_model(choices, "two") == choices);
 	REQUIRE(model_list_utils::choices_with_saved_model(choices, std::string()) == choices);
 }
+
+TEST_CASE("model_list_utils::is_retired_model, saved model missing from choices is retired", "[u]")
+{
+	const std::vector<std::string> choices { "one", "two" };
+	REQUIRE(model_list_utils::is_retired_model(choices, "gone"));
+	REQUIRE_FALSE(model_list_utils::is_retired_model(choices, "two"));
+	REQUIRE_FALSE(model_list_utils::is_retired_model(choices, std::string()));
+}
