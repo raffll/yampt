@@ -10,7 +10,7 @@ Open File → Add Folder and point it to a directory containing your plugins and
 
 - **Left top** — Files tab (sidebar with loaded files), Filters tab (record type list), Statuses tab (status filter with counters), and Find/Replace tab (batch find and replace in translations).
 - **Left bottom** — Annotations tab (glossary matches for the current entry), Auto Translate tab (translation providers), and History tab (edit history).
-- **Right top** — Records table showing all entries in the active dictionary. Preview tab renders book HTML for TEXT records and full script source for SCTX/BNAM records. Log tab shows operation output.
+- **Right top** — Records table showing all entries in the active dictionary. Preview tab renders book HTML for TEXT records and full script source for SCTX/BNAM records. Search tab searches every open dictionary at once. Log tab shows operation output.
 - **Right bottom** — Editor with three panels: Original (read-only source text), Details (adaptation info when available), and Translation (editable).
 - **Toolbar** — Search field with toggle buttons: Aa for case-sensitive, .* for regex, and column selectors (Key, Original, Translation) to control which fields are searched.
 
@@ -122,6 +122,9 @@ Type text into the search field to filter the Records table. Only rows matching 
 
 Press Escape or click the Clear button in the toolbar to clear the search and show all rows again.
 
+## Search Tab
+The toolbar search filters only the active dictionary. The Search tab in the top-right panel, next to Records, Preview and Log, searches every open dictionary at once. Type a phrase into its field and press Enter or click Search. Every entry whose key, original text or translation contains the phrase is listed with the name of its dictionary, its key, its original text and its translation, and the matching text is highlighted. Letter case is ignored. A line above the list shows how many entries were found; when more than 1000 match, only the first 1000 are listed and the line says so.
+Click a result to open it: yTranslator switches to the dictionary that holds the entry, shows the Records tab and selects the entry so that it loads into the editor. If the type filter, the status filter or the toolbar search currently hides the entry, it cannot be selected and a warning in the Log tab says so; clear the filter and click the result again.
 ## Status Filter (Statuses tab)
 
 The Statuses tab shows a list of all statuses present in the current dictionary, each with a colored bullet and a count. The counts reflect the active type filter: with a record type soloed in the Filters tab, each status count is the number of matching entries within that subset rather than the whole dictionary. The counts are not narrowed by the status selection or the search field, so soloing one status still shows the full tally for the others, and typing in the search box does not change them. Click a status to solo it (show only entries with that status). Right-click to toggle individual statuses on or off. Click "All" to reset and show everything. The status filter operates independently from the type filter.

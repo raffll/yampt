@@ -12,7 +12,7 @@ Wybierz File → Add Folder i wskaż folder z pluginami i słownikami. Pasek boc
 
 - **Lewa góra** — zakładka Files (pasek boczny z wczytanymi plikami), zakładka Filters (lista typów rekordów), zakładka Statuses (filtr statusów z licznikami) i zakładka Find/Replace (zbiorcze wyszukiwanie i zamiana w tłumaczeniach).
 - **Lewy dół** — zakładka Annotations (dopasowania ze słowniczka dla bieżącego wpisu), zakładka Auto Translate (dostawcy tłumaczenia maszynowego) i zakładka History (historia edycji).
-- **Prawa góra** — tabela Records ze wszystkimi wpisami aktywnego słownika. Zakładka Preview wyświetla HTML książek dla rekordów TEXT i pełny kod skryptu dla rekordów SCTX/BNAM. Zakładka Log pokazuje wyniki operacji.
+- **Prawa góra** — tabela Records ze wszystkimi wpisami aktywnego słownika. Zakładka Preview wyświetla HTML książek dla rekordów TEXT i pełny kod skryptu dla rekordów SCTX/BNAM. Zakładka Search przeszukuje naraz wszystkie otwarte słowniki. Zakładka Log pokazuje wyniki operacji.
 - **Prawy dół** — edytor z trzema panelami: Original (tekst źródłowy, tylko do odczytu), Details (informacje o adaptacji, jeśli są dostępne) i Translation (tekst do edycji).
 - **Pasek narzędzi** — pole wyszukiwania z przyciskami przełączającymi: Aa dla rozróżniania wielkości liter, .* dla wyrażeń regularnych oraz przyciski kolumn (Key, Original, Translation), którymi wybierasz, w których polach szukać.
 
@@ -124,6 +124,9 @@ Wpisz tekst w polu wyszukiwania, aby przefiltrować tabelę Records. Widoczne s�
 
 Naciśnij Escape albo przycisk Clear na pasku narzędzi, aby wyczyścić wyszukiwanie i znów pokazać wszystkie wiersze.
 
+## Zakładka Search
+Wyszukiwanie na pasku narzędzi filtruje tylko aktywny słownik. Zakładka Search w prawym górnym panelu, obok Records, Preview i Log, przeszukuje naraz wszystkie otwarte słowniki. Wpisz frazę w jej polu i naciśnij Enter albo kliknij Search. Każdy wpis, którego klucz, tekst oryginalny lub tłumaczenie zawiera frazę, jest wypisany z nazwą słownika, kluczem, tekstem oryginalnym i tłumaczeniem, a pasujący tekst jest podświetlony. Wielkość liter jest pomijana. Wiersz nad listą pokazuje liczbę znalezionych wpisów; gdy pasuje ich więcej niż 1000, wypisane jest tylko pierwsze 1000, o czym informuje ten wiersz.
+Kliknij wynik, aby go otworzyć: yTranslator przełącza się na słownik zawierający wpis, pokazuje zakładkę Records i zaznacza wpis, tak że ładuje się do edytora. Jeśli filtr typu, filtr statusów lub wyszukiwanie na pasku narzędzi ukrywa wpis, nie można go zaznaczyć, a ostrzeżenie w zakładce Log o tym informuje; wyczyść filtr i kliknij wynik ponownie.
 ## Filtr statusów (zakładka Statuses)
 
 Zakładka Statuses pokazuje listę wszystkich statusów występujących w bieżącym słowniku, każdy z kolorową kropką i licznikiem. Liczniki uwzględniają aktywny filtr typu: gdy w zakładce Filters wybrany jest tylko jeden typ rekordu, licznik każdego statusu pokazuje liczbę pasujących wpisów w tym podzbiorze, a nie w całym słowniku. Liczniki nie zależą od wyboru statusu ani od pola wyszukiwania, więc po wybraniu jednego statusu nadal widać pełne liczby dla pozostałych, a wpisywanie w pole wyszukiwania ich nie zmienia. Kliknij status, aby pokazać tylko wpisy z tym statusem. Kliknij prawym przyciskiem myszy, aby włączać i wyłączać pojedyncze statusy. Kliknij „All", aby zresetować filtr i pokazać wszystko. Filtr statusów działa niezależnie od filtra typu.

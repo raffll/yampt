@@ -151,6 +151,7 @@
     <ClCompile Include="..\yampt.translator\source\model\yaml_document.cpp" />
     <ClCompile Include="..\yampt.translator\source\model\sidebar_model.cpp" />
     <ClCompile Include="..\yampt.translator\source\editor\row_filter.cpp" />
+    <ClCompile Include="..\yampt.translator\source\editor\workspace_search.cpp" />
     <ClCompile Include="..\yampt.translator\source\editor\glossary.cpp" />
     <ClCompile Include="..\yampt.translator\source\controller\editor_controller.cpp" />
     <ClCompile Include="..\yampt.translator\source\session\shortcuts_controller.cpp" />
@@ -207,6 +208,7 @@
     <ClCompile Include="source\tests.string_utils.cpp" />
     <ClCompile Include="source\tests.byte_limit_validator.cpp" />
     <ClCompile Include="source\tests.row_filter.cpp" />
+    <ClCompile Include="source\tests.workspace_search.cpp" />
     <ClCompile Include="source\tests.pending_status.cpp" />
     <ClCompile Include="source\tests.script_tokenizer_extended.cpp" />
     <ClCompile Include="..\yampt.translator\source\editor\commit_orchestrator.cpp" />

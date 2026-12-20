@@ -18,6 +18,7 @@
 #include "view/status_filter_view.hpp"
 #include "view/translation_suggestion_view.hpp"
 #include "view/validation_view.hpp"
+#include "view/workspace_search_view.hpp"
 #include <utility/string_utils.hpp>
 #include <algorithm>
 #include <resource_paths.hpp>
@@ -304,6 +305,8 @@ void main_window_t::setup_editor_panel()
 	m_log_view = new log_view_t(m_record_tabs);
 	m_record_tabs->addTab(m_table_view, tr("Records"));
 	m_record_tabs->addTab(m_book_preview_view, tr("Preview"));
+	m_search_view = new workspace_search_view_t(m_record_tabs);
+	m_record_tabs->addTab(m_search_view, tr("Search"));
 	m_record_tabs->addTab(m_log_view, tr("Log"));
 	right_top_layout->addWidget(m_record_tabs, 1);
 
@@ -919,6 +922,16 @@ void main_window_t::connect_editor_signals()
 void main_window_t::connect_search_signals()
 {
 	connect(m_search_field, &QLineEdit::textChanged, this, &main_window_t::on_search_changed);
+	connect(
+	    m_search_view,
+	    &workspace_search_view_t::search_requested,
+	    this,
+	    [this](const QString & phrase) { m_search_controller->on_search_requested(phrase); });
+	connect(
+	    m_search_view,
+	    &workspace_search_view_t::result_activated,
+	    this,
+	    [this](const workspace_search::search_hit_t & hit) { m_search_controller->on_result_activated(hit); });
 	connect(m_search_clear, &QToolButton::clicked, m_search_field, &QLineEdit::clear);
 	connect(m_case_sensitive_check, &QToolButton::toggled, this, [this]() { on_case_sensitive_changed(0); });
 	connect(m_regex_check, &QToolButton::toggled, this, [this]() { on_search_changed(m_search_query); });

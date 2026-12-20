@@ -45,6 +45,7 @@ An interactive workbench for translating plugins.
 - Record table filtered by type, sub-type, and translation status
 - Entry validation, status tracking, and history with undo and revert
 - Find and replace across the dictionary
+- Search a phrase across all open dictionaries, with the matches highlighted and a click to open the entry
 
 ### Workflows
 - Topic tags: marks dialogue topics, including inflected forms, as clickable links in translated responses, and removes them again

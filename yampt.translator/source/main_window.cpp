@@ -20,6 +20,7 @@
 #include "view/status_filter_view.hpp"
 #include "view/translation_suggestion_view.hpp"
 #include "view/validation_view.hpp"
+#include "view/workspace_search_view.hpp"
 #include <translator/translation_example_ops.hpp>
 #include <utility/language_config.hpp>
 #include <utility/string_utils.hpp>
@@ -85,6 +86,13 @@ main_window_t::main_window_t(QWidget * parent)
 		update_annotations();
 	}, [this]() { save_config(); }, [this](bool dirty) { set_unsaved_changes(dirty); } } });
 
+	m_search_controller = std::make_unique<workspace_search_controller_t>(workspace_search_deps_t {
+	    m_session,
+	    *m_search_view,
+	    *m_log_view,
+	    { [this](const std::string & document_path) { return open_document_for_search(document_path); },
+	      [this]() { m_record_tabs->setCurrentWidget(m_table_view); },
+	      [this](const table_row_t & wanted) { return select_record_row(wanted); } } });
 	m_plugin_ops_controller = std::make_unique<plugin_operations_controller_t>(
 	    plugin_operations_deps_t { m_session,
 	                               m_file_list,
@@ -441,6 +449,21 @@ void main_window_t::rebuild_table_dict(dict_document_t * dict_doc)
 	clear_editor_panels();
 }
 
+bool main_window_t::open_document_for_search(const std::string & document_path)
+{
+	m_sidebar_controller->on_item_clicked(document_path);
+	return m_active_doc && string_utils::paths_equal(m_active_doc->path(), document_path);
+}
+bool main_window_t::select_record_row(const table_row_t & wanted)
+{
+	const auto row = workspace_search::find_row_index(*m_table_model, wanted);
+	if (row < 0)
+		return false;
+
+	m_table_view->selectRow(row);
+	m_table_view->scrollTo(m_table_model->index(row, 0));
+	return true;
+}
 void main_window_t::on_row_selected(int row)
 {
 	if (row == m_editor_controller.current_row())
