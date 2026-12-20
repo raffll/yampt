@@ -69,12 +69,24 @@ URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/es
 License: (GPL-3.0 OR LGPL-3.0 OR MPL-1.1)
 
 ==============================================================================
+es_MX — Spanish (Latin America)
+==============================================================================
+Source: wooorm/dictionaries, folder `es-MX`
+URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/es-MX
+License: (GPL-3.0 OR LGPL-3.0 OR MPL-1.1)
+==============================================================================
 pt_PT — Portuguese (Portugal)
 ==============================================================================
 Source: wooorm/dictionaries, folder `pt-PT`
 URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/pt-PT
 License: (GPL-2.0 OR LGPL-2.1 OR MPL-1.1)
 
+==============================================================================
+pt_BR — Portuguese (Brazil)
+==============================================================================
+Source: wooorm/dictionaries, folder `pt`
+URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/pt
+License: (LGPL-3.0 OR MPL-2.0)
 ==============================================================================
 cs_CZ — Czech
 ==============================================================================

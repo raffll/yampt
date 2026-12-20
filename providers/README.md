@@ -108,6 +108,7 @@ Available in `endpoint`, `headers`, `body`, and the system prompt:
 | `{{target_lang_code}}` | Target language code from the provider's `languages` object (DeepL: `ES`, `ES-419`, `PT-PT`, `PT-BR`, `EN-US`). A language the provider does not list fails the request with an error that names the language |
 | `{{source_lang}}` | Source language code |
 | `{{source_lang_code}}` | Source language code from the provider's `languages` object. A language without a source code fails the request with an error that names the language |
+| `{{target_lang_upper}}`, `{{source_lang_upper}}` | Removed. A provider file that still uses them sends the placeholder text unchanged. Use `{{target_lang_code}}` and `{{source_lang_code}}` with a `languages` object |
 | `{{deepl_api_host}}` | DeepL API host for the key: `api-free.deepl.com` for keys ending in `:fx`, `api.deepl.com` for all other keys |
 
 ### Response Path
