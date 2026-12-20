@@ -124,3 +124,148 @@ TEST_CASE("sub_record_merge_t::merge, truth table matrix, NPC_", "[u][matrix]")
 {
 	run_matrix_for_record_type("NPC_");
 }
+
+TEST_CASE("sub_record_merge_t::merge, truth table matrix, ACTI", "[u][matrix]")
+{
+	run_matrix_for_record_type("ACTI");
+}
+
+TEST_CASE("sub_record_merge_t::merge, truth table matrix, APPA", "[u][matrix]")
+{
+	run_matrix_for_record_type("APPA");
+}
+
+TEST_CASE("sub_record_merge_t::merge, truth table matrix, BODY", "[u][matrix]")
+{
+	run_matrix_for_record_type("BODY");
+}
+
+TEST_CASE("sub_record_merge_t::merge, truth table matrix, BOOK", "[u][matrix]")
+{
+	run_matrix_for_record_type("BOOK");
+}
+
+TEST_CASE("sub_record_merge_t::merge, truth table matrix, BSGN", "[u][matrix]")
+{
+	run_matrix_for_record_type("BSGN");
+}
+
+TEST_CASE("sub_record_merge_t::merge, truth table matrix, CLAS", "[u][matrix]")
+{
+	run_matrix_for_record_type("CLAS");
+}
+
+TEST_CASE("sub_record_merge_t::merge, truth table matrix, CONT", "[u][matrix]")
+{
+	run_matrix_for_record_type("CONT");
+}
+
+TEST_CASE("sub_record_merge_t::merge, truth table matrix, CREA", "[u][matrix]")
+{
+	run_matrix_for_record_type("CREA");
+}
+
+TEST_CASE("sub_record_merge_t::merge, truth table matrix, ENCH", "[u][matrix]")
+{
+	run_matrix_for_record_type("ENCH");
+}
+
+TEST_CASE("sub_record_merge_t::merge, truth table matrix, GLOB", "[u][matrix]")
+{
+	run_matrix_for_record_type("GLOB");
+}
+
+TEST_CASE("sub_record_merge_t::merge, truth table matrix, GMST", "[u][matrix]")
+{
+	run_matrix_for_record_type("GMST");
+}
+
+TEST_CASE("sub_record_merge_t::merge, truth table matrix, INGR", "[u][matrix]")
+{
+	run_matrix_for_record_type("INGR");
+}
+
+TEST_CASE("sub_record_merge_t::merge, truth table matrix, LIGH", "[u][matrix]")
+{
+	run_matrix_for_record_type("LIGH");
+}
+
+TEST_CASE("sub_record_merge_t::merge, truth table matrix, LOCK", "[u][matrix]")
+{
+	run_matrix_for_record_type("LOCK");
+}
+
+TEST_CASE("sub_record_merge_t::merge, truth table matrix, LTEX", "[u][matrix]")
+{
+	run_matrix_for_record_type("LTEX");
+}
+
+TEST_CASE("sub_record_merge_t::merge, truth table matrix, MGEF", "[u][matrix]")
+{
+	run_matrix_for_record_type("MGEF");
+}
+
+TEST_CASE("sub_record_merge_t::merge, truth table matrix, PROB", "[u][matrix]")
+{
+	run_matrix_for_record_type("PROB");
+}
+
+TEST_CASE("sub_record_merge_t::merge, truth table matrix, RACE", "[u][matrix]")
+{
+	run_matrix_for_record_type("RACE");
+}
+
+TEST_CASE("sub_record_merge_t::merge, truth table matrix, REPA", "[u][matrix]")
+{
+	run_matrix_for_record_type("REPA");
+}
+
+TEST_CASE("sub_record_merge_t::merge, truth table matrix, SKIL", "[u][matrix]")
+{
+	run_matrix_for_record_type("SKIL");
+}
+
+TEST_CASE("sub_record_merge_t::merge, truth table matrix, SNDG", "[u][matrix]")
+{
+	run_matrix_for_record_type("SNDG");
+}
+
+TEST_CASE("sub_record_merge_t::merge, truth table matrix, SOUN", "[u][matrix]")
+{
+	run_matrix_for_record_type("SOUN");
+}
+
+TEST_CASE("sub_record_merge_t::merge, truth table matrix, SPEL", "[u][matrix]")
+{
+	run_matrix_for_record_type("SPEL");
+}
+
+TEST_CASE("sub_record_merge_t::merge, truth table matrix, SSCR", "[u][matrix]")
+{
+	run_matrix_for_record_type("SSCR");
+}
+
+TEST_CASE("sub_record_merge_t::merge, truth table matrix, STAT", "[u][matrix]")
+{
+	run_matrix_for_record_type("STAT");
+}
+
+TEST_CASE("sub_record_merge_t::merge, truth table matrix, merge excluded record types", "[u][matrix]")
+{
+	for (const std::string record_type : { "LAND", "PGRD", "SCPT" })
+	{
+		INFO(record_type);
+		CHECK(is_merge_excluded(record_type));
+		CHECK_FALSE(record_composition(record_type).empty());
+	}
+}
+
+TEST_CASE("sub_record_merge_t::merge, truth table matrix, GMST LTEX and GLOB units come from the tables", "[u][matrix]")
+{
+	CHECK(has_unit("LTEX", "INTV", 4));
+	CHECK(has_unit("GLOB", "FNAM", 1));
+	CHECK(has_unit("GLOB", "FLTV", 4));
+	CHECK(has_unit("GMST", "STRV", 0));
+	CHECK(has_unit("GMST", "INTV", 4));
+	CHECK(has_unit("GMST", "FLTV", 4));
+}

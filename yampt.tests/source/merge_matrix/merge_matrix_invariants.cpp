@@ -1,5 +1,6 @@
 #include "merge_matrix/merge_matrix_invariants.hpp"
 #include "merge_matrix/merge_matrix_record_builder.hpp"
+#include <utility/record_behavior.hpp>
 #include <algorithm>
 #include <optional>
 namespace merge_matrix_invariants {
@@ -54,8 +55,25 @@ std::vector<invariant_failure_t> check_two_versions(const case_run_t & run)
 		return {};
 	return { { two_versions, "unchanged winner", run.result.changed ? "changed" : "content differs" } };
 }
+bool is_winner_only_unit(const merge_matrix_unit_list::merge_unit_t & unit)
+{
+	const auto * rule = find_sub_record_rule(find_record_behavior(unit.record_type), unit.sub_type, unit.payload_size);
+	return rule && has_flag(rule->flags, sub_rule_flag_t::skip_merge);
+}
+
+std::vector<invariant_failure_t> check_winner_only_value(const case_run_t & run)
+{
+	const auto expected = payload_of_symbol(run, run.pattern.back());
+	const auto actual = unit_value_in(content_after_merge(run), run.unit.sub_type);
+	if (expected == actual)
+		return {};
+	return { { winner_changed, describe_value(run, expected), describe_value(run, actual) } };
+}
+
 std::vector<invariant_failure_t> check_unit_value(const case_run_t & run)
 {
+	if (is_winner_only_unit(run.unit))
+		return check_winner_only_value(run);
 	const auto expected = payload_of_symbol(run, expected_symbol(run.pattern));
 	const auto actual = unit_value_in(content_after_merge(run), run.unit.sub_type);
 	if (expected == actual)

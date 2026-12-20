@@ -39,6 +39,14 @@ bool is_keyed_sub_type(const std::string & record_type, const std::string & sub_
 {
 	return keyed_spec_of(record_type, sub_type) != nullptr || is_keyed_list_sub_type(record_type, sub_type);
 }
+size_t single_fixed_field_size(const std::string & record_type, const std::string & sub_type)
+{
+	const auto * schema = find_largest_schema(record_type, sub_type);
+	if (!schema || schema->expected_size != text_schema_size || schema->field_count != 1)
+		return text_schema_size;
+	return schema->fields[0].size;
+}
+
 merge_unit_t make_unit(const std::string & record_type, const std::string & sub_type, size_t payload_size)
 {
 	const auto kind = payload_size == text_schema_size ? payload_kind_t::text : payload_kind_t::bytes;
@@ -51,6 +59,8 @@ std::vector<merge_unit_t> units_of_sub_type(const std::string & record_type, con
 	const auto sizes = schema_sizes(record_type, sub_type);
 	if (sizes.empty())
 		return { make_unit(record_type, sub_type, text_schema_size) };
+	if (const auto fixed_size = single_fixed_field_size(record_type, sub_type); fixed_size != text_schema_size)
+		return { make_unit(record_type, sub_type, fixed_size) };
 	std::vector<merge_unit_t> units;
 	for (const auto size : sizes)
 		units.push_back(make_unit(record_type, sub_type, size));

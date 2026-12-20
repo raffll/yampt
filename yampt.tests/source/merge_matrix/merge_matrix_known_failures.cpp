@@ -62,6 +62,17 @@ const std::vector<known_failure_t> & known_failures()
 		{ "NPC_", "NPDT", 52, "extra", "-,v,-,v", "I4", npdt_changed_reference },
 		{ "NPC_", "NPDT", 52, "extra", "-,-,v,v", "I4", npdt_changed_reference },
 		{ "NPC_", "NPDT", 52, "extra", "-,-,v,w", "I4", npdt_changed_reference },
+		{ "CREA", "NPDT", 96, "4.6", "B,v,w,B", "I3", paired_fields_reference },
+		{ "ENCH", "ENAM", 24, "P3.6", "B,-,B", "I3", enam_removal_reference },
+		{ "ENCH", "ENAM", 24, "P4.9", "B,B,-,B", "I3", enam_removal_reference },
+		{ "ENCH", "ENAM", 24, "extra", "B,v,-,B", "I3", enam_removal_reference },
+		{ "ENCH", "ENAM", 24, "P4.8", "B,-,B,B", "I3", enam_removal_reference },
+		{ "ENCH", "ENAM", 24, "extra", "B,-,-,B", "I3", enam_removal_reference },
+		{ "SPEL", "ENAM", 24, "P3.6", "B,-,B", "I3", enam_removal_reference },
+		{ "SPEL", "ENAM", 24, "P4.9", "B,B,-,B", "I3", enam_removal_reference },
+		{ "SPEL", "ENAM", 24, "extra", "B,v,-,B", "I3", enam_removal_reference },
+		{ "SPEL", "ENAM", 24, "P4.8", "B,-,B,B", "I3", enam_removal_reference },
+		{ "SPEL", "ENAM", 24, "extra", "B,-,-,B", "I3", enam_removal_reference },
 	};
 	return entries;
 }
