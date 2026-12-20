@@ -8,6 +8,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -370,4 +371,25 @@ TEST_CASE("conflict_slots::build, ARMO and CLOT parts with 1-byte INDX align by 
 		CHECK(result.parsed[0][indx_slots[1]->indices[0]].data[0] == static_cast<char>(boots.slot));
 		CHECK(result.parsed[1][indx_slots[1]->indices[1]].data[0] == static_cast<char>(boots.slot));
 	}
+}
+
+static std::string make_item_with_trailing_script(bool has_script)
+{
+auto body = make_sub("NAME", make_string("test_item")) + make_sub("MODL", make_string("item.nif")) +
+            make_sub("AODT", std::string(24, '\0')) + make_part(helm);
+if (has_script)
+body += make_sub("SCRI", make_string("trailing_script"));
+return make_record("ARMO", body);
+}
+
+TEST_CASE("sub_record_merge_t::merge, armor trailing sub-record removed by an earlier plugin throws", "[u]")
+{
+merge_input_t input;
+input.rec_type = "ARMO";
+input.record_id = "test_item";
+input.version_contents = { make_item_with_trailing_script(true),
+                       make_item_with_trailing_script(false),
+                       make_item_with_trailing_script(true) };
+
+CHECK_THROWS_AS(sub_record_merge_t::merge(input), std::runtime_error);
 }

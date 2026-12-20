@@ -11,6 +11,7 @@
 #include <map>
 #include <optional>
 #include <set>
+#include <stdexcept>
 #include <string_view>
 
 static constexpr size_t enam_slot_size = enam_layout::slot_size;
@@ -1304,6 +1305,10 @@ static size_t merged_armor_parts_offset(
 	    merged_header.begin(), merged_header.end(), [&first_trailing_type](const sub_record_entry_t & entry) {
 		return entry.type == first_trailing_type;
 	});
+
+	if (it_trailing == merged_header.end())
+		throw std::runtime_error(
+		    "armor merge: trailing sub-record " + first_trailing_type + " is missing from the merged header");
 
 	return static_cast<size_t>(std::distance(merged_header.begin(), it_trailing));
 }
