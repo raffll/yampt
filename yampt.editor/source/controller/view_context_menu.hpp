@@ -73,8 +73,8 @@ private:
 	void build_copy_to_merge_menu(QMenu & menu, const view_menu_context_t & context);
 	void build_source_copy_menu(QMenu & menu, const view_menu_context_t & context);
 	void add_copy_group_action(QMenu & menu, const view_menu_context_t & context);
-	// Greys out a copy action and shows the refusal as its tooltip; does nothing when the refusal is empty.
-	void grey_out_refused_copy(QMenu & menu, QAction * action, const std::string & refusal);
+	void grey_out_ineligible_copy(QAction * action, const view_menu_context_t & context);
+	void add_nav_lock_action(QMenu & menu, const nav_tree_model_t::node_info_t & info);
 	void build_merge_remove_menu(QMenu & menu, const view_menu_context_t & context);
 	void build_lock_menu(QMenu & menu, const view_menu_context_t & context);
 	merge_lock_t build_lock_for(const view_menu_context_t & context) const;

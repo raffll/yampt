@@ -5,6 +5,7 @@
 #include "../view/record_view.hpp"
 #include "copy_refusal.hpp"
 #include "exclusion_rule_writer.hpp"
+#include "menu_eligibility.hpp"
 #include "merge_controller.hpp"
 #include <scanner/merge_exclusions.hpp>
 #include <scanner/record_conflict.hpp>
@@ -18,6 +19,23 @@
 #include <QDir>
 #include <QMenu>
 #include <QMessageBox>
+
+static void grey_out_copy(QAction * action, const QString & tooltip)
+{
+	if (tooltip.isEmpty())
+		return;
+
+	action->setEnabled(false);
+	action->setToolTip(tooltip);
+}
+
+static QString copy_block_tooltip(menu_eligibility::disabled_reason_t reason, const std::string & refusal)
+{
+	if (reason != menu_eligibility::disabled_reason_t::none)
+		return menu_eligibility::tooltip_for(reason);
+
+	return copy_refusal::action_state(refusal).tooltip;
+}
 
 view_context_menu_t::row_kind_caps_t view_context_menu_t::caps_for(row_kind_t kind)
 {
@@ -66,19 +84,7 @@ void view_context_menu_t::show_nav_menu(const QPoint & global_pos, const nav_tre
 
 	if (!info.record_id.empty() && is_active)
 	{
-		if (m_session.scan().plugin_filename(info.plugin_idx) == merged_patch::filename &&
-		    record_allows_lock(info.rec_type))
-		{
-			merge_lock_t lock;
-			lock.rec_type = info.rec_type;
-			lock.record_id = info.record_id;
-			lock.scope = lock_scope_t::whole_record;
-
-			const bool locked = m_merge.is_active_locked(lock);
-			const auto lock_label = locked ? QCoreApplication::translate("yEditor", "Unlock in Merged Patch")
-			                               : QCoreApplication::translate("yEditor", "Lock in Merged Patch");
-			menu.addAction(lock_label, [this, lock]() { m_merge.toggle_active_lock(lock); });
-		}
+		add_nav_lock_action(menu, info);
 
 		add_exclude_record_action(menu, info);
 
@@ -95,9 +101,12 @@ void view_context_menu_t::show_nav_menu(const QPoint & global_pos, const nav_tre
 		    menu.addAction(QCoreApplication::translate("yEditor", "Copy Record to Active Plugin"), [this, info]() {
 			m_merge.copy_whole_record(info.plugin_idx, info.rec_type, info.record_id);
 		});
-		copy_action->setEnabled(
-		    m_session.scan().has_active() && !record_in_active && record_allows_copy(info.rec_type));
-		grey_out_refused_copy(menu, copy_action, m_merge.copy_refusal(info.rec_type, info.record_id));
+		const auto reason = menu_eligibility::copy_disabled_reason(
+		    { .has_active_plugin = m_session.scan().has_active(),
+		      .record_in_active_plugin = record_in_active,
+		      .record_type_allows = record_allows_copy(info.rec_type),
+		      .row_shape_allows = true });
+		grey_out_copy(copy_action, copy_block_tooltip(reason, m_merge.copy_refusal(info.rec_type, info.record_id)));
 
 		menu.addSeparator();
 
@@ -115,7 +124,27 @@ void view_context_menu_t::show_nav_menu(const QPoint & global_pos, const nav_tre
 	if (menu.actions().isEmpty())
 		return;
 
+	menu.setToolTipsVisible(true);
 	menu.exec(global_pos);
+}
+
+void view_context_menu_t::add_nav_lock_action(QMenu & menu, const nav_tree_model_t::node_info_t & info)
+{
+	merge_lock_t lock;
+	lock.rec_type = info.rec_type;
+	lock.record_id = info.record_id;
+	lock.scope = lock_scope_t::whole_record;
+	const auto reason = menu_eligibility::lock_disabled_reason(
+	    { .on_merged_patch = m_session.scan().plugin_filename(info.plugin_idx) == merged_patch::filename,
+	      .record_type_allows = record_allows_lock(info.rec_type),
+	      .row_shape_allows = true });
+	const bool can_lock = reason == menu_eligibility::disabled_reason_t::none;
+	const bool locked = can_lock && m_merge.is_active_locked(lock);
+	const auto label = locked ? QCoreApplication::translate("yEditor", "Unlock in Merged Patch")
+	                          : QCoreApplication::translate("yEditor", "Lock in Merged Patch");
+	auto * action = menu.addAction(label, [this, lock]() { m_merge.toggle_active_lock(lock); });
+	action->setEnabled(can_lock);
+	action->setToolTip(menu_eligibility::tooltip_for(reason));
 }
 
 void view_context_menu_t::build_source_file_menu(QMenu & menu, const nav_tree_model_t::node_info_t & info)
@@ -269,26 +298,17 @@ void view_context_menu_t::show_view_menu(const QPoint & global_pos, const QModel
 	view_menu_context_t context { index, row, rec_type, record_id, plugin_idx, col, bin_idx, parent_row_idx, kind };
 	QMenu menu;
 
-	if (has_valid_column && m_session.scan().has_active())
+	if (has_valid_column)
 	{
 		const bool is_on_active = m_session.scan().is_active_plugin(plugin_idx);
 		const bool is_on_merged_patch = m_session.scan().plugin_filename(plugin_idx) == merged_patch::filename;
 		const bool record_in_active = m_session.scan().find_active_content(rec_type, record_id) != nullptr;
-
 		if (is_on_active && is_on_merged_patch)
-		{
-			if (record_allows_lock(rec_type))
-				build_lock_menu(menu, context);
-		}
+			build_lock_menu(menu, context);
 		else if (!record_in_active)
-		{
-			if (record_allows_copy(rec_type))
-				build_copy_to_merge_menu(menu, context);
-		}
-		else if (record_allows_copy(rec_type))
-		{
+			build_copy_to_merge_menu(menu, context);
+		else
 			build_source_copy_menu(menu, context);
-		}
 	}
 
 	if (kind == row_kind_t::sub_record || kind == row_kind_t::schema_record)
@@ -300,9 +320,9 @@ void view_context_menu_t::show_view_menu(const QPoint & global_pos, const QModel
 	if (menu.actions().isEmpty())
 		return;
 
+	menu.setToolTipsVisible(true);
 	menu.exec(global_pos);
 }
-
 void view_context_menu_t::build_sub_record_ignore_menu(QMenu & menu, const view_menu_context_t & context)
 {
 	const auto target = context.rec_type + ":" + context.row.type;
@@ -341,13 +361,15 @@ void view_context_menu_t::build_copy_to_merge_menu(QMenu & menu, const view_menu
 			m_merge.copy_cell_record(
 			    context.plugin_idx, context.rec_type, context.record_id, context.index, context.col);
 		});
-		grey_out_refused_copy(menu, action, m_merge.copy_refusal(context.rec_type, context.record_id));
+		grey_out_ineligible_copy(action, context);
 	}
 	else
 	{
-		menu.addAction(QCoreApplication::translate("yEditor", "Copy Record to Active Plugin"), [this, &context]() {
+		auto * action =
+		    menu.addAction(QCoreApplication::translate("yEditor", "Copy Record to Active Plugin"), [this, &context]() {
 			m_merge.copy_whole_record(context.plugin_idx, context.rec_type, context.record_id);
 		});
+		grey_out_ineligible_copy(action, context);
 	}
 }
 
@@ -385,8 +407,12 @@ void view_context_menu_t::add_copy_bit_action(QMenu & menu, const view_menu_cont
 {
 	const auto resolved = resolve_schema_bit(context);
 	if (!resolved.found)
+	{
+		auto * unresolved = menu.addAction(QCoreApplication::translate("yEditor", "Copy Bit to Active Plugin"));
+		grey_out_copy(
+		    unresolved, menu_eligibility::tooltip_for(menu_eligibility::disabled_reason_t::row_shape_forbids));
 		return;
-
+	}
 	merge_controller_t::copy_bit_params_t params;
 	params.plugin_idx = context.plugin_idx;
 	params.rec_type = context.rec_type;
@@ -402,7 +428,7 @@ void view_context_menu_t::add_copy_bit_action(QMenu & menu, const view_menu_cont
 	    menu.addAction(QCoreApplication::translate("yEditor", "Copy Bit to Active Plugin"), [this, params]() {
 		m_merge.copy_bit(params);
 	});
-	grey_out_refused_copy(menu, action, m_merge.copy_refusal(context.rec_type, context.record_id));
+	grey_out_ineligible_copy(action, context);
 }
 
 void view_context_menu_t::add_copy_group_action(QMenu & menu, const view_menu_context_t & context)
@@ -411,16 +437,17 @@ void view_context_menu_t::add_copy_group_action(QMenu & menu, const view_menu_co
 	    menu.addAction(QCoreApplication::translate("yEditor", "Copy Group to Active Plugin"), [this, &context]() {
 		m_merge.copy_group(context.plugin_idx, context.rec_type, context.record_id, context.parent_row_idx);
 	});
-	grey_out_refused_copy(menu, action, m_merge.copy_refusal(context.rec_type, context.record_id));
+	grey_out_ineligible_copy(action, context);
 }
 
-void view_context_menu_t::grey_out_refused_copy(QMenu & menu, QAction * action, const std::string & refusal)
+void view_context_menu_t::grey_out_ineligible_copy(QAction * action, const view_menu_context_t & context)
 {
-	if (refusal.empty())
-		return;
-	action->setEnabled(false);
-	action->setToolTip(QCoreApplication::translate("yEditor", "Cannot copy: %1").arg(QString::fromStdString(refusal)));
-	menu.setToolTipsVisible(true);
+	const auto reason = menu_eligibility::copy_disabled_reason(
+	    { .has_active_plugin = m_session.scan().has_active(),
+	      .record_in_active_plugin = false,
+	      .record_type_allows = record_allows_copy(context.rec_type),
+	      .row_shape_allows = caps_for(context.kind).can_copy });
+	grey_out_copy(action, copy_block_tooltip(reason, m_merge.copy_refusal(context.rec_type, context.record_id)));
 }
 
 void view_context_menu_t::build_source_copy_menu(QMenu & menu, const view_menu_context_t & context)
@@ -436,7 +463,7 @@ void view_context_menu_t::build_source_copy_menu(QMenu & menu, const view_menu_c
 		    QCoreApplication::translate("yEditor", "Copy Sub-Record to Active Plugin"),
 		    [this, &context, sub_type, bin_idx]()
 		{ m_merge.copy_sub_record(context.plugin_idx, context.rec_type, context.record_id, sub_type, bin_idx); });
-		grey_out_refused_copy(menu, action, m_merge.copy_refusal(context.rec_type, context.record_id));
+		grey_out_ineligible_copy(action, context);
 		break;
 	}
 
@@ -456,8 +483,12 @@ void view_context_menu_t::build_source_copy_menu(QMenu & menu, const view_menu_c
 
 		const auto resolved = resolve_schema_field(context);
 		if (!resolved.found)
+		{
+			auto * unresolved = menu.addAction(QCoreApplication::translate("yEditor", "Copy Field to Active Plugin"));
+			grey_out_copy(
+			    unresolved, menu_eligibility::tooltip_for(menu_eligibility::disabled_reason_t::row_shape_forbids));
 			break;
-
+		}
 		const auto sub_type = resolved.sub_type;
 		const auto sub_size = resolved.sub_size;
 		const int field_bin = resolved.binary_index;
@@ -476,7 +507,7 @@ void view_context_menu_t::build_source_copy_menu(QMenu & menu, const view_menu_c
 			    field_bin,
 			    child_field_idx);
 		});
-		grey_out_refused_copy(menu, action, m_merge.copy_refusal(context.rec_type, context.record_id));
+		grey_out_ineligible_copy(action, context);
 		break;
 	}
 
@@ -487,10 +518,13 @@ void view_context_menu_t::build_source_copy_menu(QMenu & menu, const view_menu_c
 	}
 
 	case row_kind_t::other:
+	{
+		auto * action = menu.addAction(QCoreApplication::translate("yEditor", "Copy Sub-Record to Active Plugin"));
+		grey_out_ineligible_copy(action, context);
 		break;
 	}
+	}
 }
-
 void view_context_menu_t::build_merge_remove_menu(QMenu & menu, const view_menu_context_t & context)
 {
 	if (!caps_for(context.kind).can_remove)
@@ -650,9 +684,11 @@ void view_context_menu_t::build_lock_menu(QMenu & menu, const view_menu_context_
 	    lock.scope == lock_scope_t::sub_record || lock.scope == lock_scope_t::field || lock.scope == lock_scope_t::bit;
 	const bool invalid_sub_type = needs_sub_type && lock.sub_type.empty();
 	const bool invalid_group = lock.scope == lock_scope_t::group && lock.group_start < 0;
-	const bool can_lock =
-	    caps_for(context.kind).can_lock && record_allows_lock(context.rec_type) && !invalid_sub_type && !invalid_group;
-
+	const auto reason = menu_eligibility::lock_disabled_reason(
+	    { .on_merged_patch = true,
+	      .record_type_allows = record_allows_lock(context.rec_type),
+	      .row_shape_allows = caps_for(context.kind).can_lock && !invalid_sub_type && !invalid_group });
+	const bool can_lock = reason == menu_eligibility::disabled_reason_t::none;
 	const bool locked = can_lock && m_merge.is_active_locked(lock);
 
 	if (!menu.actions().isEmpty())
@@ -664,4 +700,5 @@ void view_context_menu_t::build_lock_menu(QMenu & menu, const view_menu_context_
 	auto * action =
 	    can_lock ? menu.addAction(label, [this, lock]() { m_merge.toggle_active_lock(lock); }) : menu.addAction(label);
 	action->setEnabled(can_lock);
+	action->setToolTip(menu_eligibility::tooltip_for(reason));
 }

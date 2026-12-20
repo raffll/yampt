@@ -44,6 +44,7 @@
 - [FIX] yEditor now saves and restores its window size, position and panel layout in the same settings file as all other settings. Before, it used a yEditor.ini in the folder it was started from, so starting yEditor from a shortcut or another folder (for example from Mod Organizer 2) lost the window layout or created a second yEditor.ini there
 - [FIX] The merged patch no longer writes records that match the winning plugin except for a trailing null character in a text. Some plugins, such as Tamriel_Data.esm, store a name or script text with one more zero byte at the end than other plugins, so a faction (for example Redoran), a dialogue response (for example BM_Rumors) or a leveled list that equals the winning plugin was written to the patch anyway. Such texts now count as the same, and the record is left to the winning plugin
 - [FIX] The merged patch now removes a sub-record that a plugin between the master and the winning plugin removed, when the winning plugin left that sub-record as the master has it. Previously the sub-record was kept, so the removal did not reach the game
+- [FIX] Right-click menus in yEditor now keep Lock in Merged Patch and the copy actions in the menu and grey them out, with a tooltip that gives the reason, when they do not apply: no active plugin, the record is already in the active plugin, the record type or row cannot be copied or locked, or the clicked plugin is not the merged patch. Before, these actions disappeared from the menu
 
 ## [0.1321] - 2026-11-30
 
