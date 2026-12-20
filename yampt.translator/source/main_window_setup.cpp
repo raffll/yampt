@@ -322,6 +322,7 @@ void main_window_t::setup_editor_panel()
 	m_hl_translation->set_translation_mode(true);
 
 	m_spell_menu = new spell_context_menu_t(&m_spell_checker, m_hl_translation);
+	m_editor_view->translation_editor()->set_spell_context_menu(m_spell_menu);
 }
 
 void main_window_t::setup_status_bar()

@@ -238,6 +238,7 @@
     <ClCompile Include="source\translator\web_response_utils.cpp" />
     <ClCompile Include="source\translator\translation_example_ops.cpp" />
     <ClCompile Include="source\editor\spell_checker.cpp" />
+    <ClCompile Include="source\editor\spell_word_utils.cpp" />
     <ClCompile Include="source\highlighter\grammar_checker.cpp" />
     <ClCompile Include="source\view\display_name.cpp" />
     <ClCompile Include="source\highlighter\highlight_coordinator.cpp" />
@@ -282,6 +283,7 @@
     <ClInclude Include="source\view\display_name.hpp" />
     <ClInclude Include="source\model\plugin_op.hpp" />
     <ClInclude Include="source\editor\spell_checker.hpp" />
+    <ClInclude Include="source\editor\spell_word_utils.hpp" />
     <ClInclude Include="source\highlighter\grammar_checker.hpp" />
     <ClInclude Include="source\highlighter\highlight_coordinator.hpp" />
     <ClInclude Include="source\highlighter\highlight_applier.hpp" />

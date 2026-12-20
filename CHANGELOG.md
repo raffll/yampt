@@ -18,6 +18,7 @@
 - [FIX] The DeepL web translation provider now accepts keys of paid DeepL plans. It always used the DeepL Free server, which rejects every key that does not end in :fx, so users with a paid plan could not translate. Keys ending in :fx still go to the Free server and all other keys go to the paid server. The provider is now listed as DeepL instead of DeepL Free
 - [FIX] Web translation no longer fails when an API key is saved with spaces before or after it, for example from pasting a key with a trailing space. The spaces are now ignored, so the DeepL, ChatGPT, Claude and Google providers accept the key
 - [FIX] When a web translation provider answers with HTTP 429 (too many requests), Auto Translate now says that the provider is rate-limited or blocked from this network, for example a VPN, and suggests trying later, without the VPN, or with another provider. Google Free in particular throttles the shared address of many VPNs. Before, the generic network error text was shown.
+- [FIX] Right-clicking a misspelled word in the Translation panel now opens a menu with up to ten spelling suggestions and Add to dictionary. Choosing a suggestion replaces the word, and Add to dictionary stops marking the word as misspelled. Before, the menu never appeared. Right-clicking a correct word, or any word while Spell Check is off, shows the usual editing menu
 - [REMOVE] Export as Reference Pool is gone from the EET file menu. Use Import Against Source Plugin, which now brings in everything the EET file translates and gives a dictionary you can apply
 
 ### yEditor

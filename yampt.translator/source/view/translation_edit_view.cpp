@@ -1,4 +1,6 @@
 #include "translation_edit_view.hpp"
+#include "../dialog/spell_context_menu.hpp"
+#include <QContextMenuEvent>
 #include <QKeyEvent>
 #include <QMimeData>
 
@@ -21,6 +23,19 @@ void translation_edit_view_t::set_record_type(rec_type_t type)
 	m_record_type = type;
 }
 
+void translation_edit_view_t::set_spell_context_menu(spell_context_menu_t * spell_menu)
+{
+	m_spell_context_menu = spell_menu;
+}
+void translation_edit_view_t::contextMenuEvent(QContextMenuEvent * event)
+{
+	if (m_spell_context_menu && m_spell_context_menu->show_menu(this, event->pos()))
+	{
+		event->accept();
+		return;
+	}
+	QPlainTextEdit::contextMenuEvent(event);
+}
 bool translation_edit_view_t::handle_navigation_keys(QKeyEvent * event)
 {
 	if (event->modifiers() == Qt::ShiftModifier && (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter))

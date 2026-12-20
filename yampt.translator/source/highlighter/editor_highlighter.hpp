@@ -18,6 +18,7 @@ public:
 	void set_record_type(rec_type_t type);
 	void set_translation_mode(bool enabled);
 	void set_spell_checker(spell_checker_t * checker);
+	bool spell_check_active() const;
 
 protected:
 	void highlightBlock(const QString & text) override;

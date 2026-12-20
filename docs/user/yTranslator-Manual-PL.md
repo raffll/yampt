@@ -138,7 +138,7 @@ Zakładka Filters pokazuje typy rekordów występujące w bieżącym słowniku (
 
 - **Toggle Sidebar** — pokazuje lub ukrywa cały lewy panel.
 - **Toggle Bottom Panel** — pokazuje lub ukrywa obszar edytora.
-- **Spell Check** — po włączeniu błędnie zapisane słowa w panelu Translation są podkreślane na czerwono. Używa słowników Hunspell ustawionych w Settings → Language.
+- **Spell Check** — po włączeniu błędnie zapisane słowa w panelu Translation są podkreślane na czerwono. Używa słowników Hunspell ustawionych w Settings → Language. Kliknięcie prawym przyciskiem myszy na błędnie zapisanym słowie otwiera menu z maksymalnie dziesięcioma propozycjami poprawek oraz pozycją Add to dictionary: wybranie propozycji zastępuje słowo, a Add to dictionary przestaje oznaczać je jako błędne do końca sesji. Na poprawnym słowie, lub gdy Spell Check jest wyłączony, prawy przycisk myszy pokazuje zwykłe menu edycji.
 - **Grammar Check** — oznacza typowe problemy bursztynowym falistym podkreśleniem (innym niż czerwone faliste podkreślenie błędów pisowni): podwójne spacje, niedomknięte cudzysłowy lub nawiasy, brak kończącego znaku interpunkcyjnego. Tekst w cudzysłowach jest wyświetlany jaśniejszym kolorem, żeby go wyróżnić.
 - **Whitespace Markers** — wyświetla w panelach edytora spacje jako kropki, a końce wierszy jako znaki akapitu.
 - **Sync Scrolling** — wiąże przewijanie paneli Original i Translation, więc pozostają wyrównane, gdy przewijasz którykolwiek z nich. Ustawienie jest zapamiętywane między sesjami.

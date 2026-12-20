@@ -45,6 +45,10 @@ void editor_highlighter_t::set_spell_checker(spell_checker_t * checker)
 		rehighlight();
 }
 
+bool editor_highlighter_t::spell_check_active() const
+{
+	return m_is_translation && m_spell_checker && m_spell_checker->is_loaded();
+}
 void editor_highlighter_t::apply_syntax_tokens(const QString & text)
 {
 	const auto utf8 = text.toStdString();
@@ -118,7 +122,7 @@ void editor_highlighter_t::highlightBlock(const QString & text)
 
 	apply_forbidden_chars(text);
 
-	if (!m_is_translation || !m_spell_checker || !m_spell_checker->is_loaded())
+	if (!spell_check_active())
 		return;
 
 	apply_spell_check(text);

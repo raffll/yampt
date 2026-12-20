@@ -136,7 +136,7 @@ The Filters tab shows record types present in the current dictionary (CELL, DIAL
 
 - **Toggle Sidebar** — show or hide the left panel entirely.
 - **Toggle Bottom Panel** — show or hide the editor area.
-- **Spell Check** — when enabled, misspelled words in the Translation panel are underlined in red. Uses Hunspell dictionaries configured in Settings → Language.
+- **Spell Check** — when enabled, misspelled words in the Translation panel are underlined in red. Uses Hunspell dictionaries configured in Settings → Language. Right-click a misspelled word to open a menu with up to ten spelling suggestions and Add to dictionary: choosing a suggestion replaces the word, and Add to dictionary stops marking it as misspelled for the rest of the session. On a correct word, or while Spell Check is off, right-click shows the usual editing menu.
 - **Grammar Check** — marks common issues with an amber wavy underline (distinct from the red wavy underline used for spelling): double spaces, unmatched quotes or parentheses, missing terminal punctuation. Quoted text within entries is shown in a lighter color for visual distinction.
 - **Whitespace Markers** — renders spaces as dots and line endings as paragraph marks in the editor panels.
 - **Sync Scrolling** — locks the scroll position between the Original and Translation panels so they stay aligned as you scroll either one. The setting is remembered between sessions.
