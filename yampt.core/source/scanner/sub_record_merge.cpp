@@ -5,6 +5,7 @@
 #include "../utility/app_logger.hpp"
 #include "../utility/record_behavior.hpp"
 #include "../utility/string_utils.hpp"
+#include "record_text_equality.hpp"
 #include <algorithm>
 #include <cstring>
 #include <map>
@@ -687,7 +688,8 @@ void sub_record_merge_t::apply_intermediate(
 			continue;
 		}
 
-		if (intermediate[i].data == first[first_idx].data)
+		const auto & first_entry = first[static_cast<size_t>(first_idx)];
+		if (record_text_equality::entries_equal_by_text(rec_type, { intermediate[i], first_entry }))
 			continue;
 
 		const auto winner_idx = find_by_type_and_occurrence(winner, intermediate[i].type, occurrence);
@@ -731,9 +733,12 @@ void sub_record_merge_t::merge_matched_entry(const matched_entry_t & entries, co
 		return;
 	}
 
-	const bool inter_changed = inter_data != first_data;
-	const bool winner_unchanged = winner_data == first_data;
-	const bool output_unclaimed = entries.output_entry.data == winner_data;
+	const bool inter_changed =
+	    !record_text_equality::entries_equal_by_text(rec_type, { entries.inter_entry, entries.first_entry });
+	const bool winner_unchanged =
+	    record_text_equality::entries_equal_by_text(rec_type, { entries.winner_entry, entries.first_entry });
+	const bool output_unclaimed =
+	    record_text_equality::entries_equal_by_text(rec_type, { entries.output_entry, entries.winner_entry });
 
 	if (inter_changed && winner_unchanged && output_unclaimed)
 		entries.output_entry.data = inter_data;
@@ -1700,7 +1705,9 @@ merge_result_t sub_record_merge_t::merge_generic(const merge_input_t & input)
 	const uint32_t merged_flags = record_header_flags::merge_flags(versions);
 	const bool header_flags_changed = merged_flags != record_header_flags::read_flags(winner_content);
 
-	if (output == winner_subs && !variable_size_merged && !frmr_groups_added && !header_flags_changed)
+	const bool output_is_winner =
+	    record_text_equality::sequences_equal_by_text(input.rec_type, { output, winner_subs });
+	if (output_is_winner && !variable_size_merged && !frmr_groups_added && !header_flags_changed)
 		return { false, winner_content };
 
 	auto result = reconstruct_record(winner_content, output);

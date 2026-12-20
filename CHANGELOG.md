@@ -38,6 +38,7 @@
 - [FIX] A merged cell whose first placed object was moved by the winning plugin now carries that object's move marker once. Previously the marker was also kept in front of the cell's placed objects, so the merged patch held it twice
 - [FIX] Excluding or including a sub-record from the record view context menu is now saved to the settings file at once. Before, the rule was written only when yEditor closed normally, so a crash or a forced close could lose it
 - [FIX] yEditor now saves and restores its window size, position and panel layout in the same settings file as all other settings. Before, it used a yEditor.ini in the folder it was started from, so starting yEditor from a shortcut or another folder (for example from Mod Organizer 2) lost the window layout or created a second yEditor.ini there
+- [FIX] The merged patch no longer writes records that match the winning plugin except for a trailing null character in a text. Some plugins, such as Tamriel_Data.esm, store a name or script text with one more zero byte at the end than other plugins, so a faction (for example Redoran), a dialogue response (for example BM_Rumors) or a leveled list that equals the winning plugin was written to the patch anyway. Such texts now count as the same, and the record is left to the winning plugin
 
 ## [0.1321] - 2026-11-30
 

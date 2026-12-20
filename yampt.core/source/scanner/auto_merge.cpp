@@ -4,6 +4,7 @@
 #include "fog_fixer.hpp"
 #include "leveled_list_merge.hpp"
 #include "plugin_scan.hpp"
+#include "record_text_equality.hpp"
 #include "summon_fixer.hpp"
 #include <algorithm>
 #include <unordered_map>
@@ -411,7 +412,7 @@ void auto_merge_t::prune_unchanged()
 		const auto winning = m_scan.read_record_content(last_ver.plugin_idx, last_ver.record_index);
 		const auto filtered_winning = filter_ignored_sub_records(rec_type, winning);
 
-		if (merge_content == filtered_winning)
+		if (record_text_equality::records_equal_by_text(rec_type, { merge_content, filtered_winning }))
 			to_remove.emplace_back(rec_type, record_id);
 	}
 
