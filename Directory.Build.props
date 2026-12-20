@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!--
+    Shared locations of the vcpkg packages and the CTranslate2 build. Defaults are this
+    checkout. A worktree overrides them from the command line (see
+    docs/dev/architecture/project-structure.md, Building in a worktree):
+      /p:VcpkgInstalledDir=<main checkout>\vcpkg_installed\x64-windows\
+      /p:CTranslate2BuildDir=<main checkout>\external\CTranslate2\build
+    VcpkgInstalledDir is vcpkg's own property; vcpkg appends the triplet folder to it, so
+    the packages live in <VcpkgInstalledDir>x64-windows.
+  -->
+  <PropertyGroup>
+    <YamptVcpkgInstalledDir>$(VcpkgInstalledDir)</YamptVcpkgInstalledDir>
+    <YamptVcpkgInstalledDir Condition="'$(YamptVcpkgInstalledDir)' == ''">$(MSBuildThisFileDirectory)vcpkg_installed\x64-windows\</YamptVcpkgInstalledDir>
+    <YamptVcpkgInstalledDir Condition="!$(YamptVcpkgInstalledDir.EndsWith('\'))">$(YamptVcpkgInstalledDir)\</YamptVcpkgInstalledDir>
+    <YamptVcpkgPackagesDir>$(YamptVcpkgInstalledDir)x64-windows</YamptVcpkgPackagesDir>
+    <CTranslate2BuildDir Condition="'$(CTranslate2BuildDir)' == ''">$(MSBuildThisFileDirectory)external\CTranslate2\build</CTranslate2BuildDir>
+  </PropertyGroup>
+</Project>

@@ -41,8 +41,8 @@ Uses the default `x64-windows` triplet. No custom triplet or overlay-triplets co
 - Built separately via CMake (VS 18 2026 generator, Release, Ruy backend)
 - Produces `ctranslate2.dll` + `ctranslate2.lib` at `external/CTranslate2/build/Release/`
 - Must copy `ctranslate2.dll` to output dir (`x64/Debug/` or `x64/Release/`) for runtime
-- Include paths: `$(SolutionDir)external\CTranslate2\include` and `$(SolutionDir)external\CTranslate2\build`
-- Link: `ctranslate2.lib` with lib dir `$(SolutionDir)external\CTranslate2\build\Release`
+- Include paths: `$(SolutionDir)external\CTranslate2\include` and `$(CTranslate2BuildDir)` (default `external\CTranslate2\build`, see `Directory.Build.props`)
+- Link: `ctranslate2.lib` with lib dir `$(CTranslate2BuildDir)\Release`
 
 ## Model Download
 

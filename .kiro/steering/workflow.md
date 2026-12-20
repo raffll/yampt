@@ -71,6 +71,7 @@ Never create file system links of any kind: no junctions, symbolic links or hard
 
 A link makes a delete follow it into the real folder: removing a worktree that linked `vcpkg_installed` to the main checkout deleted the main checkout's vcpkg packages. If a tool or build step seems to need a link (for example a worktree without `vcpkg_installed`), stop and report the underlying problem instead of working around it with a link.
 
+A worktree builds against the main checkout's packages and CTranslate2 build with `/p:VcpkgInstalledDir`, `/p:VcpkgManifestInstall=false` and `/p:CTranslate2BuildDir`, never with a link (command: `docs/dev/architecture/project-structure.md` → Building in a worktree).
 Before removing a worktree or deleting any folder, check it for links (`Get-ChildItem -Recurse -Force -Attributes ReparsePoint`). If one is found, do not delete; report it.
 
 ## File Safety

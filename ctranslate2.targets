@@ -20,7 +20,7 @@
   <PropertyGroup>
     <CTranslate2Root>$(MSBuildThisFileDirectory)</CTranslate2Root>
     <CTranslate2Source>$(CTranslate2Root)external\CTranslate2</CTranslate2Source>
-    <CTranslate2Build>$(CTranslate2Source)\build</CTranslate2Build>
+    <CTranslate2Build>$(CTranslate2BuildDir)</CTranslate2Build>
     <CTranslate2Lib>$(CTranslate2Build)\Release\ctranslate2.lib</CTranslate2Lib>
     <CTranslate2Dll>$(CTranslate2Build)\Release\ctranslate2.dll</CTranslate2Dll>
     <!-- CMake resolution order: explicit CTranslate2CMake override, then the

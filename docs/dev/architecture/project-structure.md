@@ -153,6 +153,18 @@ Debug build:
 
 > First build is slow (~50 min on a cold vcpkg cache): vcpkg compiles Qt6 (qtbase) and other dependencies from source, and CTranslate2 builds on its first run. This is a one-time cost — once cached, subsequent builds take seconds to a few minutes. A long silent stretch during the Qt or CTranslate2 compile is normal progress, not a hang. A clean build ends with `Liczba błędów: 0` / `0 Error(s)` in the MSBuild summary.
 
+## Building in a worktree
+
+A git worktree has no `vcpkg_installed` folder and no CTranslate2 build. Never link them to the main checkout (`workflow.md`, No Links). Point the worktree build at the main checkout's copies with MSBuild properties instead. Run from the worktree root:
+```powershell
+& $msbuild yampt.sln /p:Configuration=Debug /p:Platform=x64 /p:VcpkgInstalledDir=C:\OMEN\Morrowind\yampt\vcpkg_installed\x64-windows\ /p:VcpkgManifestInstall=false /p:CTranslate2BuildDir=C:\OMEN\Morrowind\yampt\external\CTranslate2\build
+```
+- `VcpkgInstalledDir` is vcpkg's own property. It names the folder that holds the triplet folder, so it ends in `vcpkg_installed\x64-windows\` (the packages are in `x64-windows\x64-windows`). Keep the trailing backslash.
+- `VcpkgManifestInstall=false` stops vcpkg from installing packages into the worktree or the main checkout.
+- `CTranslate2BuildDir` is the CMake build folder that contains `Release\ctranslate2.lib`. Without it the build looks in the worktree's own `external\CTranslate2\build`.
+- The CTranslate2 headers still come from the worktree's `external\CTranslate2` submodule: run `git submodule update --init external/CTranslate2` in the worktree first.
+- Both properties default to the current checkout, set in `Directory.Build.props`, so a normal build needs neither.
+
 ## Tests
 
 Test rules, test naming, running tests and the integration test output structure: see `.kiro/steering/testing.md`.
