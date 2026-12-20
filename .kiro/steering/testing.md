@@ -7,10 +7,10 @@ Use the lowest layer that can see the behavior. This file is the single home for
 | Layer | Tests | Where | Data |
 |---|---|---|---|
 | Unit `[u]` | Logic in memory | `yampt.tests` | Inline bytes, no files |
-| Component `[i]` | Classes with files: scan, merge, models | `yampt.tests`, `yampt.gui.tests` | Synthetic, in the temp folder |
+| Component `[i]` | Classes with files: scan, merge, models | `yampt.tests` | Synthetic, in the temp folder |
 | App integration | Real `yEditor.exe` via `--dump-state`: settings, load, merge and view together | `scripts\test-runners\run_dump_state_tests.py` | Synthetic, a test ini, the temp folder |
 | Pipeline integration | CLI dictionary pipeline | `scripts\test-runners\run_cli_pipeline_tests.ps1` | Real game files, translation engine |
-| End to end | Real window and menus, driven by the UI driver | `scripts\yeditor-e2e-tests` (`ui_driver.py`) | Real data or a sandbox, read-only |
+| End to end | Real window and menus, driven by the UI driver: widget wiring and what the user sees | `scripts\yeditor-e2e-tests` (`ui_driver.py`) | Synthetic plugins and a test ini, or a read-only sandbox |
 | Manual QA | What no test sees: the game, the look | `docs\dev\QA-*.md` | Real data |
 
 ## Rules
@@ -29,14 +29,14 @@ Use the lowest layer that can see the behavior. This file is the single home for
 
 ```
 x64\<Config>\yampt.tests.exe
-x64\<Config>\yampt.gui.tests.exe
+x64\<Config>\yampt.gui.tests.exe   (until it is retired, see GUI Tests below)
 python scripts\test-runners\run_dump_state_tests.py [--config Release]
 ```
 `<Config>` is `Debug` or `Release`. The first two run the unit and component tests (Catch2, self-contained); the script runs the app integration tests.
 
 ## Test Before Fix
 
-Write the failing test FIRST, at the lowest layer that can see the bug. It must fail against the broken behavior, then pass after the fix. Most "GUI" bugs are computation bugs (a duplicate or omitted row, a wrong filtered set, a wrong status) and get a failing logic test against the extracted seam. Only an irreducibly visual bug (a view that fails to refresh, a rendering fault) gets a failing GUI test in `yampt.gui.tests`.
+Write the failing test FIRST, at the lowest layer that can see the bug. It must fail against the broken behavior, then pass after the fix. Most "GUI" bugs are computation bugs (a duplicate or omitted row, a wrong filtered set, a wrong status) and get a failing logic test against the extracted seam. Only an irreducibly visual bug (a view that fails to refresh, a rendering fault, a broken signal connection) gets a failing end-to-end test that drives the real window.
 
 ## Don't Delete Tests
 
@@ -50,7 +50,7 @@ Write the failing test FIRST, at the lowest layer that can see the bug. It must 
 
 - A test for every function, at the lowest layer that can see it.
 - Every algorithm is callable from a unit test without heavy dependencies (no file I/O, no UI, no loaded plugins): pure logic lives in free or namespace functions that take data and return results, and class methods that need infrastructure are thin wrappers (`code-style.md` → Function Design).
-- The logic suite stays UI-free. Widget wiring and presentation are verified by GUI tests, which deliberately build real widgets offscreen.
+- The logic suite stays UI-free. Widget wiring and rendering are verified by end-to-end tests on the real window, only where a real risk exists.
 
 ## Unit and Component Test Rules
 
@@ -76,21 +76,11 @@ Format: `"owner::member, description"`, for example `"dict_merger_t::add_record,
 
 `scripts\test-runners\run_cli_pipeline_tests.ps1`, run from the repo root. Make-base tests require the translation engine. Do not assert on `missing_count` or `heuristic_matches`: tests only verify that output is produced and basic sanity (total > 0, cells non-empty), because real game files give unstable exact values. Tests that depend on earlier output read from `tests/`. Output layout: `docs/dev/reference/test-details.md`.
 
-## GUI (Widget) Tests
+## GUI Tests
 
-Default to a logic test. A GUI test is the slowest, most brittle kind (`QApplication`, moc, offscreen), so write one only when the behavior cannot be observed without a widget. It is justified only for:
+No widget tests. Do not write new tests in `yampt.gui.tests`; the project is being retired (`TODO.md`): its assertions that check a computation move to the logic suite, the rest and the project are removed. In the meantime it still builds and runs before a commit.
 
-- signal/slot wiring with no observable seam (a model change must refresh the live view);
-- true rendering output (colors, geometry, paint).
-
-Everything else is a logic test: all computation (filtering, merge, propagation, validation, status mapping, eligibility rules, byte limits, diffing, row building) and presentation decisions and values (that a control is greyed, that a settings row height is 24). If a computable behavior seems to need a widget, extract it into a non-widget seam and make the widget a thin, behavior-preserving caller (`engineering-discipline.md` → No Regressions). A feature with both a computation and a wire is split: logic test for the computation, GUI test only for the wire.
-
-Never test that widgets work (a button fires its slot, a checkbox toggles): that tests Qt. A GUI test that re-checks a computation already covered logic-side is redundant.
-
-Mechanics:
-- GUI tests run in the separate `yampt.gui.tests` executable and vcxproj, never folded into `yampt.tests`.
-- Catch2 is the runner and assertion framework; QTest is only the widget and event driver inside `TEST_CASE`s.
-- One `QApplication` per process under the `offscreen` platform (`QT_QPA_PLATFORM` set with `qputenv` before it is constructed). Tests never block on a modal `exec()`.
-- `Q_OBJECT` classes under test are MOC'd in the GUI project with the existing `CustomBuild` pattern: one `moc_*.cpp` per header, each with its own `ObjectFileName`.
-- The `.runsettings` filter matches both executables, so both are discovered.
+- Everything computable is a logic test: filtering, merge, propagation, validation, status mapping, eligibility rules, byte limits, diffing, row building, and presentation decisions and values (that a control is greyed, that a settings row height is 24). If a computable behavior seems to need a widget, extract it into a non-widget seam and make the widget a thin, behavior-preserving caller (`engineering-discipline.md` → No Regressions).
+- Widget wiring and rendering (a model change must refresh the live view, a handler must run, colors, geometry) are checked by an end-to-end test on the real window, only where a real risk exists.
+- Never test that widgets work (a button fires its slot, a checkbox toggles): that tests Qt.
 - GUI conventions (24px rows, tooltips, padding) are owned by `gui-conventions.md`.
