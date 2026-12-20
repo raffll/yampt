@@ -4,6 +4,7 @@
 #include "cell_name_fixer.hpp"
 #include "fog_fixer.hpp"
 #include "leveled_list_merge.hpp"
+#include "merge_reason.hpp"
 #include "plugin_scan.hpp"
 #include "record_key.hpp"
 #include "record_text_equality.hpp"
@@ -281,23 +282,28 @@ void auto_merge_t::process_three_way(const record_group_t & group, merge_counter
 	if (!result.changed)
 		return;
 
-	auto filtered = filter_ignored_sub_records(group.rec_type, result.content);
+	const auto merged_content = filter_ignored_sub_records(group.rec_type, result.content);
+	auto filtered = merged_content;
 	if (group.rec_type == "CELL")
 		filtered = localize_cell_refs(group.versions[source_version].plugin_idx, filtered);
 
 	m_scan.copy_record_to_active_raw(group.rec_type, group.record_id, filtered);
 	++counters.three_way;
 
-	std::string plugins;
+	log_three_way(group, merged_content);
+}
+
+void auto_merge_t::log_three_way(const record_group_t & group, const std::string & merged_content)
+{
+	merge_reason_input_t reason_input;
+	reason_input.version_contents = read_version_contents(group);
+	reason_input.merged_content = merged_content;
 	for (const auto & ver : group.versions)
-	{
-		if (!plugins.empty())
-			plugins += ", ";
+		reason_input.plugin_names.push_back(m_scan.plugin_filename(ver.plugin_idx));
 
-		plugins += m_scan.plugin_filename(ver.plugin_idx);
-	}
-
-	add_log("[info] merge 3-way: " + group.rec_type + " \"" + group.record_id + "\" (" + plugins + ")");
+	add_log(
+	    "[info] merge 3-way: " + group.rec_type + " \"" + group.record_id + "\" (" +
+	    merge_reason::describe(reason_input) + ")");
 }
 
 void auto_merge_t::apply_fixes(merge_counters_t & counters)
