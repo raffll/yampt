@@ -67,44 +67,6 @@ void sidebar_controller_t::on_save_requested(const std::string & path)
 		m_deps.callbacks.set_unsaved_changes(false);
 }
 
-void sidebar_controller_t::on_unload_requested(const std::string & path)
-{
-	auto * doc = m_deps.session.find(path);
-	if (!doc)
-	{
-		m_deps.file_list.remove(path);
-		rebuild_sidebar();
-		return;
-	}
-
-	if (doc->is_dirty())
-	{
-		auto answer = QMessageBox::question(
-		    m_deps.parent_widget,
-		    QCoreApplication::translate("yTranslator", "Unsaved Changes"),
-		    QCoreApplication::translate("yTranslator", "This dictionary has unsaved changes. Save before unloading?"),
-		    QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
-
-		if (answer == QMessageBox::Cancel)
-			return;
-
-		if (answer == QMessageBox::Save)
-			doc->save();
-	}
-
-	if (m_deps.active_doc && m_deps.active_doc->path() == doc->path())
-		m_deps.callbacks.switch_document(nullptr);
-
-	m_deps.session.close(path);
-
-	const auto canonical_path = string_utils::canonicalize_path(path);
-	m_deps.filter_states.erase(canonical_path);
-
-	m_deps.callbacks.rebuild_annotations();
-	m_deps.last_annotation_version = m_deps.session.dict_version();
-	rebuild_sidebar();
-}
-
 void sidebar_controller_t::on_delete_requested(const std::string & path)
 {
 	const auto separator_index = path.find_last_of("/\\");

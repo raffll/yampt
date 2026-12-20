@@ -45,7 +45,6 @@ public:
 
 	void on_item_clicked(const std::string & path);
 	void on_save_requested(const std::string & path);
-	void on_unload_requested(const std::string & path);
 	void on_delete_requested(const std::string & path);
 	void on_export_native_requested(const std::string & path);
 	void on_generate_loc_requested(const std::string & path);

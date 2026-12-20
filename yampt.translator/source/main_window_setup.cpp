@@ -564,7 +564,6 @@ void main_window_t::connect_sidebar_signals()
 	connect(m_sidebar, &sidebar_view_t::item_clicked, this, &main_window_t::on_item_clicked);
 	connect(m_sidebar, &sidebar_view_t::operation_requested, this, &main_window_t::on_operation_requested);
 	connect(m_sidebar, &sidebar_view_t::save_requested, this, &main_window_t::on_save_requested);
-	connect(m_sidebar, &sidebar_view_t::unload_requested, this, &main_window_t::on_unload_requested);
 	connect(m_sidebar, &sidebar_view_t::delete_requested, this, &main_window_t::on_delete_requested);
 
 	connect(m_sidebar, &sidebar_view_t::export_native_requested, this, [this](const std::string & path) {

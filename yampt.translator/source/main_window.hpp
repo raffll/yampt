@@ -99,7 +99,6 @@ private slots:
 	void on_item_clicked(const std::string & path);
 	void on_operation_requested(const std::string & path, plugin_op_t op);
 	void on_save_requested(const std::string & path);
-	void on_unload_requested(const std::string & path);
 	void on_delete_requested(const std::string & path);
 
 private:

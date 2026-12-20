@@ -1111,12 +1111,6 @@ void main_window_t::on_save_requested(const std::string & path)
 	m_sidebar_controller->on_save_requested(path);
 }
 
-void main_window_t::on_unload_requested(const std::string & path)
-{
-	m_sidebar_controller->on_unload_requested(path);
-	rebuild_table();
-}
-
 void main_window_t::on_delete_requested(const std::string & path)
 {
 	m_sidebar_controller->on_delete_requested(path);

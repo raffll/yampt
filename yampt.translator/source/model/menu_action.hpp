@@ -8,7 +8,5 @@ enum class menu_action_t
 	convert,
 	create_plugin,
 	save,
-	save_as,
-	unload,
 	delete_file
 };
