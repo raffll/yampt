@@ -1,8 +1,13 @@
+#include "test_temp.hpp"
 #include <catch2/catch_all.hpp>
 #include <decoder/conflict_slots.hpp>
 #include <decoder/sub_record_iter.hpp>
+#include <scanner/auto_merge.hpp>
+#include <scanner/plugin_scan.hpp>
 #include <scanner/sub_record_merge.hpp>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -249,6 +254,94 @@ TEST_CASE(
 
 		CHECK_FALSE(result.changed);
 		CHECK(result.content == input.version_contents.back());
+	}
+}
+
+static std::string changed_data_sub(const std::string & rec_type, char value)
+{
+		auto data_bytes = std::string(rec_type == "ARMO" ? 24 : 12, '\0');
+		data_bytes.front() = value;
+		return make_sub(rec_type == "ARMO" ? "AODT" : "CTDT", data_bytes);
+}
+
+TEST_CASE(
+		"sub_record_merge_t::merge, sub-record after the parts stays after them in the winner's part order",
+		"[u]")
+{
+	for (const std::string rec_type : { "ARMO", "CLOT" })
+	{
+		INFO(rec_type);
+		const part_t groin { 4, "a_groin", "" };
+		const part_t left_upper_leg { 22, "a_ul", "" };
+		const std::vector<part_t> master_parts { groin, left_upper_leg };
+		const std::vector<part_t> winner_parts { left_upper_leg, groin };
+		auto winner = make_item_with_value(rec_type, winner_parts, 0);
+		const auto master_enchantment = make_sub("ENAM", make_string("test_enchantment"));
+		const auto winner_enchantment = make_sub("ENAM", make_string("test_enchantmenX"));
+		winner.replace(winner.find(master_enchantment), master_enchantment.size(), winner_enchantment);
+		merge_input_t input;
+		input.rec_type = rec_type;
+		input.record_id = "test_item";
+		input.version_contents = { make_item_with_value(rec_type, master_parts, 0),
+																								make_item_with_value(rec_type, master_parts, 5),
+																								winner };
+
+		const auto result = sub_record_merge_t::merge(input);
+
+		std::vector<part_t> merged;
+		REQUIRE(openmw_part_error(result.content, merged).empty());
+		REQUIRE(merged.size() == 2);
+		CHECK(merged[0].slot == 22);
+		CHECK(merged[1].slot == 4);
+		CHECK(result.content.find(changed_data_sub(rec_type, 5)) != std::string::npos);
+		const auto enchantment_position = result.content.find(winner_enchantment);
+		REQUIRE(enchantment_position != std::string::npos);
+		CHECK(enchantment_position > result.content.find(make_sub("INDX", std::string(1, '\x04'))));
+	}
+}
+
+static std::string make_plugin_header(const std::vector<std::string> & masters)
+{
+	auto body = make_sub("HEDR", std::string(300, '\0'));
+	for (const auto & master : masters)
+		body += make_sub("MAST", make_string(master)) + make_sub("DATA", std::string(8, '\0'));
+	return make_record("TES3", body);
+}
+
+TEST_CASE("auto_merge_t::execute, ARMO and CLOT changed only by the last plugin are not written to the patch", "[i]")
+{
+	for (const std::string rec_type : { "ARMO", "CLOT" })
+	{
+		INFO(rec_type);
+		const part_t groin { 4, "a_groin", "" };
+		const part_t left_upper_leg { 22, "a_ul", "" };
+		const part_t right_upper_leg { 21, "a_ul", "" };
+		const std::vector<part_t> parts { groin, left_upper_leg, right_upper_leg };
+		const auto master_content = make_item_with_value(rec_type, parts, 70);
+		const auto winner_content = make_item_with_value(rec_type, parts, 20);
+		const auto temp_dir = test_temp::dir();
+		const std::vector<std::pair<std::string, std::string>> files {
+				{ "yampt_armor_master.esm", make_plugin_header({}) + master_content },
+				{ "yampt_armor_identical.esm", make_plugin_header({ "yampt_armor_master.esm" }) + master_content },
+				{ "yampt_armor_winner.esm",
+				  make_plugin_header({ "yampt_armor_master.esm", "yampt_armor_identical.esm" }) + winner_content },
+		};
+		plugin_scan_t scan;
+		for (const auto & [name, body] : files)
+		{
+				const auto path = (temp_dir / name).string();
+				std::ofstream(path, std::ios::binary).write(body.data(), static_cast<std::streamsize>(body.size()));
+				scan.load_plugin(path);
+		}
+		scan.set_active_plugin("Merged Patch.esp");
+		scan.rebuild_conflicts();
+
+		auto_merge_t merge(scan);
+		merge.execute();
+
+		CHECK(scan.active_record_count() == 0);
+		for (const auto & [name, body] : files)
+				std::filesystem::remove(temp_dir / name);
 	}
 }
 
