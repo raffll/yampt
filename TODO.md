@@ -5,7 +5,7 @@ Ordered by priority, highest first: sections from top to bottom, and entries wit
 ## High
 
 ## yTranslator
-- User report (miamian, regression): the Annotations panel no longer shows the purple Enchantment line for enchanted items (example: CLOT heartbite ring, Heartbite Ring); it used to. Find the commit that broke it, pin with a test — yTranslator
+- User report (miamian, regression): the Annotations panel no longer shows the purple Enchantment line for enchanted items (example: CLOT heartbite ring, Heartbite Ring); it used to. Not reproduced in the current version: every make-dictionary path writes the enchantment, and Release yTranslator shows the line with heartbite_en for CLOT^heartbite ring. Needs miamian's dictionary file and how it was made (Make Dict, Make Base, EET import, Merge, or an older yampt version) — yTranslator
 - DeepL key with surrounding spaces: the host is chosen from the trimmed key (7c98e02), but the authorization header sends the key untrimmed, so a key pasted with a trailing space picks the right host and is still rejected. Trim it the same way for the header, pin with a test — yTranslator
 - colors blend together / hard to distinguish — adjust the palette so states are easier to tell apart (user reported with screenshot) — yTranslator
 - Korean, Chinese and Japanese support: Nexus has Morrowind translation mods in these languages. Find out which text encodings they use and add the languages and their encodings to docs/dev/reference/languages.md and the apps — yTranslator / yEditor / CLI
