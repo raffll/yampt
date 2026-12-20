@@ -175,6 +175,7 @@ When the selected provider is an AI service that offers a choice of models, a mo
 Next to the model combo is a Refresh control. When the provider can report its own model list, clicking Refresh contacts the service and replaces the choices with the models currently available on your account. Your previously selected model stays selected if it is still offered; otherwise the provider's default is chosen. If the refresh cannot complete — for example when no API key is set or the service is unreachable — the existing list is kept and the reason is reported in the panel's output area.
 
 After a successful translation, the entry status is set to Generated. Review the result and set to Translated when satisfied.
+When a web provider refuses a request because it receives too many requests from your network, the suggestion area of the Auto Translate panel shows an error saying that the provider is rate-limited or blocked from this network, for example a VPN. Google Free is the provider most likely to do this, because it limits requests per address and many VPNs share one address. Try again later, turn the VPN off, or select another provider.
 
 Additional providers can be added by placing a configuration file in the `providers/` folder next to the application.
 

@@ -177,6 +177,7 @@ Gdy wybrany dostawca jest usługą AI z kilkoma modelami do wyboru, w wierszu po
 Obok listy modeli jest przycisk Refresh. Jeśli dostawca udostępnia listę swoich modeli, kliknięcie Refresh łączy się z usługą i zastępuje listę modelami dostępnymi obecnie na twoim koncie. Wcześniej wybrany model pozostaje wybrany, jeśli nadal jest dostępny; w przeciwnym razie wybierany jest model domyślny dostawcy. Jeśli odświeżenie się nie powiedzie — na przykład gdy nie ustawiono klucza API albo usługa jest niedostępna — dotychczasowa lista zostaje, a przyczyna jest podana w obszarze wyników panelu.
 
 Po udanym tłumaczeniu wpis dostaje status Generated. Przejrzyj wynik i ustaw status Translated, gdy jesteś z niego zadowolony.
+Gdy dostawca internetowy odrzuca żądanie, bo z twojej sieci przychodzi zbyt wiele zapytań, pole sugestii panelu Auto Translate pokazuje błąd z informacją, że dostawca ogranicza liczbę zapytań lub blokuje tę sieć, na przykład VPN. Najczęściej zdarza się to w Google Free, który ogranicza liczbę żądań na adres, a wiele VPN dzieli jeden adres. Spróbuj ponownie później, wyłącz VPN albo wybierz innego dostawcę.
 
 Kolejnych dostawców można dodać, umieszczając plik konfiguracyjny w folderze `providers/` obok programu.
 

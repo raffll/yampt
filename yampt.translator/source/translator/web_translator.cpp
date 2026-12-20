@@ -29,6 +29,8 @@ std::string replace_placeholder(std::string text, const std::string & placeholde
 	return text;
 }
 
+constexpr int http_status_too_many_requests = 429;
+
 constexpr std::string_view target_code_placeholder = "{{target_lang_code}}";
 constexpr std::string_view source_code_placeholder = "{{source_lang_code}}";
 
@@ -423,6 +425,13 @@ void web_translator_t::on_reply_finished(QNetworkReply * reply)
 
 	if (reply->error() != QNetworkReply::NoError)
 	{
+		const auto http_status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+		if (http_status == http_status_too_many_requests)
+		{
+			emit translation_finished({ "", false, web_response_utils::rate_limit_message(m_config.display_name) });
+			return;
+		}
+
 		emit translation_finished({ "", false, reply->errorString().toStdString() });
 		return;
 	}

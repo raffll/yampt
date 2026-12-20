@@ -1,4 +1,5 @@
 #include "web_response_utils.hpp"
+#include <QCoreApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -86,6 +87,16 @@ std::string extract_by_path(const QJsonDocument & document, const std::string & 
 		return current.toString().toStdString();
 
 	return {};
+}
+
+
+std::string rate_limit_message(const std::string & provider_name)
+{
+	return QCoreApplication::translate(
+	           "yTranslator",
+	           "%1 is rate-limited or blocked from this network, for example a VPN; try later, without the VPN, or use another provider")
+	    .arg(QString::fromStdString(provider_name))
+	    .toStdString();
 }
 
 } // namespace web_response_utils

@@ -95,3 +95,11 @@ TEST_CASE("web_response_utils::extract_by_path, invalid json returns empty", "[u
 	const auto doc = parse("not json");
 	REQUIRE(web_response_utils::extract_by_path(doc, "data.text").empty());
 }
+
+TEST_CASE("web_response_utils::rate_limit_message, names the provider and suggests a VPN check", "[u]")
+{
+	const auto message = web_response_utils::rate_limit_message("Google Free");
+
+	REQUIRE(message.starts_with("Google Free is rate-limited or blocked from this network"));
+	REQUIRE(message.find("VPN") != std::string::npos);
+}

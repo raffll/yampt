@@ -17,7 +17,7 @@ struct captured_request_t
 class fake_http_server_t
 {
 public:
-	explicit fake_http_server_t(std::string response_body);
+	explicit fake_http_server_t(std::string response_body, std::string status_line = "200 OK");
 
 	quint16 port() const;
 	bool request_received() const;
@@ -29,6 +29,7 @@ private:
 
 	QTcpServer m_server;
 	std::string m_response_body;
+	std::string m_status_line;
 	captured_request_t m_request;
 	bool m_request_received = false;
 };

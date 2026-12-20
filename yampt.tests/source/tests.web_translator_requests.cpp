@@ -25,6 +25,7 @@ struct provider_case_t
 	std::string endpoint_query;
 	std::string target = target_language;
 	std::string source;
+	std::string status_line = "200 OK";
 };
 
 struct exchange_t
@@ -58,7 +59,7 @@ web_translator_config_t local_config(const provider_case_t & provider_case, quin
 
 exchange_t run_exchange(const provider_case_t & provider_case)
 {
-	fake_http_server_t server(provider_case.response_body);
+	fake_http_server_t server(provider_case.response_body, provider_case.status_line);
 	web_translator_t translator(local_config(provider_case, server.port()));
 	translator.set_provider_settings(provider_case.settings);
 	if (!provider_case.source.empty())
@@ -350,4 +351,15 @@ TEST_CASE("web_translator_t::translate, google free provider sends query request
 	CHECK(query.queryItemValue("tl").toStdString() == target_language);
 	CHECK(query.queryItemValue("dt") == "t");
 	CHECK(query.queryItemValue("q", QUrl::FullyDecoded).toStdString() == source_text);
+}
+
+TEST_CASE("web_translator_t::translate, google free provider reports a rate limit on http 429", "[i]")
+{
+	const auto exchange = run_exchange({ "google_free.json", {}, "", "", target_language, "", "429 Too Many Requests" });
+
+	REQUIRE(exchange.finished);
+	CHECK_FALSE(exchange.result.success);
+	CHECK(
+	    exchange.result.error ==
+	    "Google Free is rate-limited or blocked from this network, for example a VPN; try later, without the VPN, or use another provider");
 }

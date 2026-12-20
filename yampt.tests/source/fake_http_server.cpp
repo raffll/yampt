@@ -44,8 +44,9 @@ bool is_request_complete(const QByteArray & buffer)
 
 } // namespace
 
-fake_http_server_t::fake_http_server_t(std::string response_body)
+fake_http_server_t::fake_http_server_t(std::string response_body, std::string status_line)
     : m_response_body(std::move(response_body))
+    , m_status_line(std::move(status_line))
 {
 	m_server.listen(QHostAddress::LocalHost, 0);
 	QObject::connect(&m_server, &QTcpServer::newConnection, &m_server, [this]() { accept_connection(); });
@@ -86,7 +87,8 @@ void fake_http_server_t::read_request(QTcpSocket * socket, const std::shared_ptr
 	m_request_received = true;
 
 	const auto body = QByteArray::fromStdString(m_response_body);
-	socket->write("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: ");
+	socket->write(QByteArray::fromStdString("HTTP/1.1 " + m_status_line));
+	socket->write("\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: ");
 	socket->write(QByteArray::number(body.size()));
 	socket->write("\r\n\r\n");
 	socket->write(body);
