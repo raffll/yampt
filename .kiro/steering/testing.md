@@ -29,10 +29,9 @@ Use the lowest layer that can see the behavior. This file is the single home for
 
 ```
 x64\<Config>\yampt.tests.exe
-x64\<Config>\yampt.gui.tests.exe   (until it is retired, see GUI Tests below)
 python scripts\test-runners\run_dump_state_tests.py [--config Release]
 ```
-`<Config>` is `Debug` or `Release`. The first two run the unit and component tests (Catch2, self-contained); the script runs the app integration tests.
+`<Config>` is `Debug` or `Release`. The first runs the unit and component tests (Catch2, self-contained); the script runs the app integration tests.
 
 ## Test Before Fix
 
@@ -78,7 +77,7 @@ Format: `"owner::member, description"`, for example `"dict_merger_t::add_record,
 
 ## GUI Tests
 
-No widget tests. Do not write new tests in `yampt.gui.tests`; the project is being retired (`TODO.md`): its assertions that check a computation move to the logic suite, the rest and the project are removed. In the meantime it still builds and runs before a commit.
+No widget tests.
 
 - Everything computable is a logic test: filtering, merge, propagation, validation, status mapping, eligibility rules, byte limits, diffing, row building, and presentation decisions and values (that a control is greyed, that a settings row height is 24). If a computable behavior seems to need a widget, extract it into a non-widget seam and make the widget a thin, behavior-preserving caller (`engineering-discipline.md` → No Regressions).
 - Widget wiring and rendering (a model change must refresh the live view, a handler must run, colors, geometry) are checked by an end-to-end test on the real window, only where a real risk exists.

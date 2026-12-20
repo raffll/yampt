@@ -516,3 +516,46 @@ TEST_CASE("char_diff::compute_document_ranges, long english text ranges cover th
 		}
 	}
 }
+
+namespace {
+std::string inserted_text(const std::vector<diff_segment_t> & segments)
+{
+std::string joined;
+for (const auto & segment : segments)
+{
+if (segment.operation == diff_op_t::inserted)
+joined += segment.text;
+}
+return joined;
+}
+} // namespace
+
+TEST_CASE("char_diff::compute_char_diff, polish accented substitution marks whole character", "[u]")
+{
+const std::string new_text = "mu\xC5\x82"
+                             "a";
+const std::string adapted_from = "mu\xC5\x9B"
+                                 "a";
+const auto segments = compute_char_diff(new_text, adapted_from);
+REQUIRE(inserted_text(segments) == "\xC5\x9B");
+const auto ranges = compute_document_ranges(segments, diff_op_t::inserted);
+REQUIRE(ranges.size() == 1);
+REQUIRE(ranges[0].start == 2);
+REQUIRE(ranges[0].length == 1);
+for (const auto & segment : segments)
+REQUIRE(segment.text.find("\xEF\xBF\xBD") == std::string::npos);
+}
+
+TEST_CASE("char_diff::compute_char_diff, cyrillic substitution marks whole character", "[u]")
+{
+const std::string new_text = "\xD0\x91\xD0\xB0\xD0\xBB\xD0\xBC\xD0\xB0\xD1\x80\xD0\xB0";
+const std::string adapted_from = "\xD0\x91\xD0\xB0\xD0\xBB\xD0\xBC\xD0\xBE\xD1\x80\xD0\xB0";
+const auto segments = compute_char_diff(new_text, adapted_from);
+REQUIRE(inserted_text(segments) == "\xD0\xBE");
+const auto ranges = compute_document_ranges(segments, diff_op_t::inserted);
+REQUIRE(ranges.size() == 1);
+REQUIRE(ranges[0].start == 4);
+REQUIRE(ranges[0].length == 1);
+for (const auto & segment : segments)
+REQUIRE(segment.text.find("\xEF\xBF\xBD") == std::string::npos);
+}

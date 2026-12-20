@@ -10,7 +10,7 @@ import os
 import re
 
 repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-test_projects = ("yampt.tests", "yampt.gui.tests")
+test_projects = ("yampt.tests",)
 test_case_pattern = re.compile(r'\b(?:TEST_CASE|TEST_CASE_METHOD|SCENARIO)\s*\(\s*"(?:[^"\\]|\\.)*"\s*(?:,\s*"((?:[^"\\]|\\.)*)")?')
 compile_pattern = re.compile(r'<ClCompile\s+Include="([^"]+)"')
 

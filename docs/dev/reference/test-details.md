@@ -52,7 +52,7 @@ Unit tests in `yampt.tests/source/tests.merge_matrix.cpp` with helpers in `yampt
 - Phase 1 covers DOOR, MISC, WEAP, ALCH and NPC_. Keyed lists (NPCO, NPCS) are bystanders. Run one type with `x64\Debug\yampt.tests.exe "sub_record_merge_t::merge, truth table matrix, WEAP"`.
 ## Test Discovery
 
-The Catch2 adapter's `FilenameFilter` in `yampt.runsettings` matches both `yampt.tests` and `yampt.gui.tests`. The `.runsettings` file uses `--reporter xml` for discovery, which handles test names of any length.
+The Catch2 adapter's `FilenameFilter` in `yampt.runsettings` matches `yampt.tests`. The `.runsettings` file uses `--reporter xml` for discovery, which handles test names of any length.
 
 ## Synthetic ESM Tests
 

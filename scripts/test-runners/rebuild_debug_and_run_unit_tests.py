@@ -17,7 +17,6 @@ import argparse
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -27,9 +26,6 @@ repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__fi
 msbuild_path = r"C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe"
 debug_dir = os.path.join(repo_root, "x64", "Debug")
 test_exe = os.path.join(debug_dir, "yampt.tests.exe")
-vcpkg_debug_bin = os.path.join(repo_root, "vcpkg_installed", "x64-windows", "x64-windows", "debug", "bin")
-# A full Rebuild lets yampt.gui.tests' clean delete this from the shared OutDir.
-dlls_lost_on_rebuild = ("Qt6Testd.dll",)
 build_tool_processes = ("MSBuild.exe", "cl.exe", "link.exe")
 
 
@@ -54,17 +50,6 @@ def rebuild(log_path):
              "/p:Configuration=Debug", "/p:Platform=x64", "/v:minimal", "/nologo"],
             stdout=log, stderr=subprocess.STDOUT)
     return completed.returncode
-
-
-def restore_lost_dlls():
-    restored = []
-    for name in dlls_lost_on_rebuild:
-        target = os.path.join(debug_dir, name)
-        source = os.path.join(vcpkg_debug_bin, name)
-        if not os.path.exists(target) and os.path.exists(source):
-            shutil.copy2(source, target)
-            restored.append(name)
-    return restored
 
 
 def run_tests(xml_path, stall_seconds):
@@ -125,7 +110,6 @@ def main():
         result["build_exit"] = rebuild(build_log)
 
     if result["build_exit"] in (0, "skipped"):
-        result["restored_dlls"] = restore_lost_dlls()
         kill_stray_tests()
         result["test_exit"], result["stalled"] = run_tests(xml_path, arguments.stall_seconds)
         result.update(summarize_xml(xml_path))

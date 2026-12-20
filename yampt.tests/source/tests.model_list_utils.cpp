@@ -110,3 +110,29 @@ TEST_CASE("model_list_utils::choices_with_saved_model, refreshed list lists the 
 	REQUIRE(listed == std::vector<std::string>({ "retired", "fresh_a", "fresh_b" }));
 	REQUIRE(model_list_utils::is_retired_model(fetched, "retired"));
 }
+
+TEST_CASE("model_list_utils::is_retired_model, refreshed list containing the saved model is not retired", "[u]")
+{
+const std::vector<std::string> before_refresh { "alpha" };
+const std::vector<std::string> after_refresh { "alpha", "beta" };
+REQUIRE(model_list_utils::is_retired_model(before_refresh, "beta"));
+REQUIRE_FALSE(model_list_utils::is_retired_model(after_refresh, "beta"));
+REQUIRE(model_list_utils::choices_with_saved_model(after_refresh, "beta") == after_refresh);
+}
+
+TEST_CASE("model_list_utils::is_retired_model, refreshed list dropping the saved model is retired", "[u]")
+{
+const std::vector<std::string> before_refresh { "alpha", "beta" };
+const std::vector<std::string> after_refresh { "alpha" };
+REQUIRE_FALSE(model_list_utils::is_retired_model(before_refresh, "beta"));
+REQUIRE(model_list_utils::is_retired_model(after_refresh, "beta"));
+REQUIRE(model_list_utils::choices_with_saved_model(after_refresh, "beta").front() == "beta");
+}
+
+TEST_CASE("model_list_utils::choices_with_saved_model, saved model changed between refreshes follows the new one", "[u]")
+{
+const std::vector<std::string> fetched { "alpha", "gamma" };
+REQUIRE(model_list_utils::choices_with_saved_model(fetched, "beta").size() == 3);
+REQUIRE(model_list_utils::choices_with_saved_model(fetched, "gamma") == fetched);
+REQUIRE_FALSE(model_list_utils::is_retired_model(fetched, "gamma"));
+}

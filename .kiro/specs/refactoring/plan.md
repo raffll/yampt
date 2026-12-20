@@ -11,7 +11,7 @@ series that leaves the build green.
 1. Behavior stays the same. A step that finds a real bug stops, records it in TODO.md and asks before fixing it.
 2. Tests first: before moving code, add tests that pin the current behavior of the code being moved, run them green,
    then move.
-3. Gate before commit: Debug and Release build with 0 errors, `yampt.tests` and `yampt.gui.tests` pass in both, and for
+3. Gate before commit: Debug and Release build with 0 errors, `yampt.tests` passes in both, and for
    yEditor steps the `--dump-state` output of a fixed set of records is identical before and after (see "Dump baseline").
 4. One step at a time, each reviewed before the next starts.
 

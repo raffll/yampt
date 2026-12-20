@@ -18,7 +18,7 @@ import re
 import sys
 
 repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-test_folders = ("yampt.tests", "yampt.gui.tests")
+test_folders = ("yampt.tests",)
 production_folders = ("yampt.core", "yampt.cli", "yampt.editor", "yampt.qt", "yampt.translator")
 source_suffixes = (".hpp", ".cpp", ".h", ".c")
 identifier_pattern = re.compile(r"[A-Za-z_~]\w*")
