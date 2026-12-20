@@ -265,6 +265,7 @@
     <ClCompile Include="source\tests.merge_fixers.cpp" />
     <ClCompile Include="source\tests.leveled_list_merge.cpp" />
     <ClCompile Include="source\tests.merge_equals_winner.cpp" />
+    <ClCompile Include="source\tests.record_key.cpp" />
     <ClCompile Include="source\tests.record_text_equality.cpp" />
     <ClCompile Include="source\tests.dialogue_arranger.cpp" />
     <ClCompile Include="source\tests.folder_plugin_order.cpp" />

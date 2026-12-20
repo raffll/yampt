@@ -4,10 +4,11 @@
 #include "fog_fixer.hpp"
 #include "leveled_list_merge.hpp"
 #include "plugin_scan.hpp"
+#include "record_key.hpp"
 #include "record_text_equality.hpp"
 #include "summon_fixer.hpp"
 #include <algorithm>
-#include <unordered_map>
+#include <map>
 
 auto_merge_t::auto_merge_t(plugin_scan_t & scan)
     : m_scan(scan)
@@ -50,7 +51,7 @@ const std::vector<merge_log_entry_t> & auto_merge_t::log_entries() const
 void auto_merge_t::build_record_groups()
 {
 	m_groups.clear();
-	std::unordered_map<std::string, size_t> lookup;
+	std::map<record_key_t, size_t> lookup;
 
 	int guard_index = -1;
 	for (int i = 0; i < static_cast<int>(m_scan.plugin_count()); ++i)
@@ -59,7 +60,7 @@ void auto_merge_t::build_record_groups()
 			guard_index = i;
 	}
 
-	std::set<std::string> guard_records;
+	std::set<record_key_t> guard_records;
 	if (guard_index >= 0)
 	{
 		const auto & guard_idx = m_scan.index(guard_index);
@@ -68,7 +69,7 @@ void auto_merge_t::build_record_groups()
 			if (rec.rec_type == "TES3")
 				continue;
 
-			guard_records.insert(rec.rec_type + "\x00" + rec.record_id);
+			guard_records.insert(record_key::make_record_key(rec.rec_type, rec.record_id));
 		}
 	}
 
@@ -83,7 +84,7 @@ void auto_merge_t::build_record_groups()
 			if (rec.rec_type == "TES3")
 				continue;
 
-			const auto key = rec.rec_type + "\x00" + rec.record_id;
+			const auto key = record_key::make_record_key(rec.rec_type, rec.record_id);
 
 			if (guard_index >= 0 && pi < guard_index && guard_records.count(key) > 0)
 				continue;
@@ -391,9 +392,9 @@ void auto_merge_t::apply_cell_name_fixes(merge_counters_t & counters)
 
 void auto_merge_t::prune_unchanged()
 {
-	std::unordered_map<std::string, const record_group_t *> group_lookup;
+	std::map<record_key_t, const record_group_t *> group_lookup;
 	for (const auto & group : m_groups)
-		group_lookup[group.rec_type + "\x00" + group.record_id] = &group;
+		group_lookup[record_key::make_record_key(group.rec_type, group.record_id)] = &group;
 
 	std::vector<std::pair<std::string, std::string>> to_remove;
 
@@ -403,7 +404,7 @@ void auto_merge_t::prune_unchanged()
 		const auto & record_id = m_scan.active_record_id(i);
 		const auto & merge_content = m_scan.active_record_content(i);
 
-		const auto key = rec_type + "\x00" + record_id;
+		const auto key = record_key::make_record_key(rec_type, record_id);
 		auto it_found = group_lookup.find(key);
 		if (it_found == group_lookup.end())
 			continue;
