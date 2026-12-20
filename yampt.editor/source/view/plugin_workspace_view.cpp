@@ -854,7 +854,7 @@ void plugin_workspace_view_t::log_message(const std::string & msg)
 
 void plugin_workspace_view_t::save_session_state()
 {
-	const auto ini_path = QDir(settings_store_t::settings_dir()).filePath("yEditor.ini");
+	const auto ini_path = m_settings.file_path();
 
 	m_session->save_session_state(ini_path);
 
@@ -967,8 +967,7 @@ conflict_sub_record_filter::display_scope_t plugin_workspace_view_t::automation_
 
 void plugin_workspace_view_t::restore_session_state()
 {
-	const auto ini_path = QDir(settings_store_t::settings_dir()).filePath("yEditor.ini");
-	QSettings settings(ini_path, QSettings::IniFormat);
+	QSettings settings(m_settings.file_path(), QSettings::IniFormat);
 
 	apply_saved_view_settings(settings);
 
@@ -985,7 +984,7 @@ void plugin_workspace_view_t::restore_session_state()
 		m_content_splitter->restoreState(content_state);
 
 	show_progress(tr("Loading plugins..."));
-	m_session->restore_session_state(ini_path);
+	m_session->restore_session_state(m_settings.file_path());
 	m_merge_controller->sync_active_locks();
 	hide_progress();
 

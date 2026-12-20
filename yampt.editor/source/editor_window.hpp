@@ -34,7 +34,7 @@ private:
 	void restore_panel_state();
 
 	plugin_workspace_view_t * m_plugin_workspace_view = nullptr;
-	settings_store_t m_settings { "yEditor.ini" };
+	settings_store_t m_settings { settings_store_t::editor_filename() };
 
 	QString m_active_plugin_name;
 

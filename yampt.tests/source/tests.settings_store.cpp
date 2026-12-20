@@ -141,3 +141,11 @@ CHECK(reader.window_geometry() == geometry);
 CHECK(reader.window_layout() == layout);
 QFile::remove(file_path);
 }
+
+TEST_CASE("settings_store_t::editor_filename, store on it resolves inside the settings folder", "[i]")
+{
+	CHECK(settings_store_t::editor_filename() == QString("yEditor.ini"));
+	const settings_store_t store(settings_store_t::editor_filename());
+	CHECK(QFileInfo(store.file_path()).absoluteDir() == QDir(settings_store_t::settings_dir()));
+	CHECK(QFileInfo(store.file_path()).fileName() == settings_store_t::editor_filename());
+}

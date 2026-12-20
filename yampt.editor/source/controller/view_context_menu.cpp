@@ -183,7 +183,7 @@ void view_context_menu_t::build_source_file_menu(QMenu & menu, const nav_tree_mo
 			patch_copy.insert(filename);
 
 		m_session.set_patch_plugins(patch_copy);
-		m_session.save_session_state(QDir(settings_store_t::settings_dir()).filePath("yEditor.ini"));
+		m_session.save_session_state(m_settings.file_path());
 		m_nav_view.notify_plugin_changed(info.plugin_idx);
 	});
 }

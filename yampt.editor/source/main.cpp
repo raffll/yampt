@@ -39,7 +39,7 @@ int main(int argc, char * argv[])
 		}
 	}
 
-	settings_store_t startup_settings("yEditor.ini");
+	settings_store_t startup_settings(settings_store_t::editor_filename());
 	theme_system_t::instance().set_theme(startup_settings.theme());
 	theme_system_t::instance().apply_to_application();
 

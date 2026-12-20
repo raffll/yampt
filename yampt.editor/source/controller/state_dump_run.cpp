@@ -104,7 +104,7 @@ int run(const options_t & options)
 	// settings_store_t resolves a relative name against the config folder, so a given file is made absolute first and
 	// the file that is checked is the file that is read.
 	const auto settings_file = options.settings_path.empty()
-	                               ? QString("yEditor.ini")
+	                               ? settings_store_t::editor_filename()
 	                               : QFileInfo(QString::fromStdString(options.settings_path)).absoluteFilePath();
 	settings_store_t settings(settings_file);
 	plugin_workspace_view_t workspace(settings);

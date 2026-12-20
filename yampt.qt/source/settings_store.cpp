@@ -10,6 +10,11 @@ QString settings_store_t::settings_dir()
 	return QString::fromStdString(resource_paths::config_dir());
 }
 
+QString settings_store_t::editor_filename()
+{
+	return QStringLiteral("yEditor.ini");
+}
+
 settings_store_t::settings_store_t(const QString & filename)
     : m_settings(QDir(settings_dir()).filePath(filename), QSettings::IniFormat)
 {}

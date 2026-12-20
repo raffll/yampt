@@ -14,6 +14,7 @@ public:
 	explicit settings_store_t(const QString & filename);
 
 	static QString settings_dir();
+	static QString editor_filename();
 	QString file_path() const;
 
 	int encoding_index() const;
