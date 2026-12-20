@@ -66,22 +66,6 @@ TEST_CASE("model_list_utils::extract_model_list, custom id key", "[u]")
 	REQUIRE(models[1] == "b");
 }
 
-TEST_CASE("model_list_utils::choose_selected_model, previous present keeps previous", "[u]")
-{
-	const std::vector<std::string> new_list { "one", "two", "three" };
-	const auto selected = model_list_utils::choose_selected_model("two", new_list, "one");
-
-	REQUIRE(selected == "two");
-}
-
-TEST_CASE("model_list_utils::choose_selected_model, previous absent uses default", "[u]")
-{
-	const std::vector<std::string> new_list { "one", "two", "three" };
-	const auto selected = model_list_utils::choose_selected_model("gone", new_list, "one");
-
-	REQUIRE(selected == "one");
-}
-
 TEST_CASE("model_list_utils::is_model_listed, retired model is not listed", "[u]")
 {
 	const std::vector<std::string> choices { "one", "two" };
@@ -119,10 +103,10 @@ TEST_CASE("model_list_utils::saved_or_default_model, empty saved model gives the
 	REQUIRE(model_list_utils::saved_or_default_model("saved_model", "default_model") == "saved_model");
 }
 
-TEST_CASE("model_list_utils::choices_with_saved_model, refreshed list without the saved model lists it first and keeps the fetched order", "[u]")
+TEST_CASE("model_list_utils::choices_with_saved_model, refreshed list lists the saved model first", "[u]")
 {
-const std::vector<std::string> fetched = {"fresh_a", "fresh_b"};
-const auto listed = model_list_utils::choices_with_saved_model(fetched, "retired");
-REQUIRE(listed == std::vector<std::string>({"retired", "fresh_a", "fresh_b"}));
-REQUIRE(model_list_utils::is_retired_model(fetched, "retired"));
+	const std::vector<std::string> fetched = { "fresh_a", "fresh_b" };
+	const auto listed = model_list_utils::choices_with_saved_model(fetched, "retired");
+	REQUIRE(listed == std::vector<std::string>({ "retired", "fresh_a", "fresh_b" }));
+	REQUIRE(model_list_utils::is_retired_model(fetched, "retired"));
 }

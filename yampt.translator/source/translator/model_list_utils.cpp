@@ -71,18 +71,6 @@ std::vector<std::string> extract_model_list(const QJsonDocument & document, cons
 	return models;
 }
 
-std::string choose_selected_model(
-    const std::string & previous_model,
-    const std::vector<std::string> & new_list,
-    const std::string & default_model)
-{
-	const bool previous_present = std::find(new_list.begin(), new_list.end(), previous_model) != new_list.end();
-	if (previous_present)
-		return previous_model;
-
-	return default_model;
-}
-
 bool is_model_listed(const std::vector<std::string> & choices, const std::string & model_name)
 {
 	return std::find(choices.begin(), choices.end(), model_name) != choices.end();

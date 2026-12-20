@@ -69,6 +69,7 @@ private:
 	std::string reassemble_segment_results() const;
 	void update_model_controls();
 	web_translator_t * active_web_provider() const;
+	std::string active_saved_model_name() const;
 	std::string saved_model_name(const std::string & identifier, const std::string & default_model) const;
 
 	QComboBox * m_provider_combo = nullptr;

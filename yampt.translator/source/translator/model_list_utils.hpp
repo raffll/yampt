@@ -15,11 +15,6 @@ struct model_list_path_t
 
 std::vector<std::string> extract_model_list(const QJsonDocument & document, const model_list_path_t & path);
 
-std::string choose_selected_model(
-    const std::string & previous_model,
-    const std::vector<std::string> & new_list,
-    const std::string & default_model);
-
 bool is_model_listed(const std::vector<std::string> & choices, const std::string & model_name);
 
 std::string saved_or_default_model(const std::string & saved_model, const std::string & default_model);

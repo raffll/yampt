@@ -76,6 +76,7 @@ translation_suggestion_view_t::translation_suggestion_view_t(QWidget * parent)
 
 	m_retired_model_view = new retired_model_view_t(this);
 	layout->addWidget(m_retired_model_view);
+	m_retired_model_view->bind_model_combo(*m_model_combo, [this]() { return active_saved_model_name(); });
 
 	m_result_text = new QPlainTextEdit(this);
 	m_result_text->setReadOnly(true);
@@ -199,10 +200,7 @@ void translation_suggestion_view_t::rebuild_web_providers()
 			if (active_web_provider() != provider)
 				return;
 
-			const auto * model_setting = find_model_setting(provider->config());
-			const auto default_model = model_setting != nullptr ? model_setting->default_value : std::string();
-			const auto saved_model = saved_model_name(provider->config().identifier, default_model);
-			m_retired_model_view->show_models(*m_model_combo, {models, saved_model});
+			m_retired_model_view->show_fetched_models(models);
 			append_log("[info] fetched " + std::to_string(models.size()) + " models\n");
 		});
 
@@ -269,7 +267,8 @@ void translation_suggestion_view_t::apply_provider_settings(const settings_store
 	if (m_languages.empty())
 		rebuild_language_list();
 
-	const int language_index = language_config::translation_model_index(resource_paths::shipped_languages(), m_target_language);
+	const int language_index =
+	    language_config::translation_model_index(resource_paths::shipped_languages(), m_target_language);
 	if (language_index >= 0 && language_index < static_cast<int>(m_languages.size()))
 		load_model_for_language(language_index);
 	else if (!m_languages.empty())
@@ -444,9 +443,10 @@ void translation_suggestion_view_t::update_model_controls()
 
 	if (model_list_utils::is_retired_model(model_setting->choices, selected))
 		append_log(
-		    "[warning] saved model '" + selected + "' is not in the model list of provider '" + config.identifier + "', select another model\n");
+		    "[warning] saved model '" + selected + "' is not in the model list of provider '" + config.identifier +
+		    "', select another model\n");
 	m_model_combo->show();
-	m_retired_model_view->show_models(*m_model_combo, {model_setting->choices, selected});
+	m_retired_model_view->show_models(*m_model_combo, { model_setting->choices, selected });
 
 	if (config.models_endpoint.empty())
 		m_refresh_models->hide();
@@ -454,9 +454,17 @@ void translation_suggestion_view_t::update_model_controls()
 		m_refresh_models->show();
 }
 
+std::string translation_suggestion_view_t::active_saved_model_name() const
+{
+	const auto * web_provider = active_web_provider();
+	const auto * model_setting = find_model_setting(web_provider->config());
+	const auto default_model = model_setting != nullptr ? model_setting->default_value : std::string();
+	return saved_model_name(web_provider->config().identifier, default_model);
+}
+
 std::string translation_suggestion_view_t::saved_model_name(
-	const std::string & identifier,
-	const std::string & default_model) const
+    const std::string & identifier,
+    const std::string & default_model) const
 {
 	const auto stored = m_settings != nullptr ? m_settings->web_provider_setting(identifier, "model") : std::string();
 	return model_list_utils::saved_or_default_model(stored, default_model);
