@@ -37,7 +37,7 @@ No intermediates. The winner is the only possible changer.
 
 `changed` (record differs from Base) is true only in 2.2.
 
-This is the case currently dropped: a base + one plugin that edits a unit MUST yield the plugin's value (2.2), not Base.
+A base + one plugin that edits a unit yields the plugin's value (2.2), not Base. The plugin's record already is that result, so the merge writes no record for this case (see "Where this is implemented").
 
 ---
 
@@ -75,6 +75,9 @@ Priority: W > I2 > I1 > B. I1 and I2 are intermediates, I2 higher priority than 
 | 4.10 | x | y | y | y | **y** | everyone who changed agrees → y |
 | 4.11 | x | y | z | z | **z** | I1 changed to y, I2 & W changed to z → W wins (z) |
 | 4.12 | x | y | y | z | **z** | I1 & I2 changed to y, W changed to z → W wins (z) |
+| 4.13 | x | x | y | y | **y** | I2 & W agree on the change → y |
+| 4.14 | x | y | x | y | **y** | I1 & W agree on the change, I2 unchanged → y |
+| 4.15 | x | y | z | y | **y** | I1 changed to y, I2 to z, W changed to y → W wins (y) |
 
 General N-version rule (any number of intermediates): scan versions from highest priority (W) down to Base; the first one whose value differs from Base is the result; if none differ, the result is Base.
 
@@ -179,7 +182,7 @@ This only affects how the conflict is displayed; it does not change the merge re
 
 - Predicate: `intermediate_claims_bit` / `intermediate_claims_span` in `sub_record_merge.cpp`.
 - Header FLAGS: `record_header_flags::merge_flags` in `decoder/record_header_flags.cpp`.
-- The 2-version case must be reachable: `auto_merge_t::should_skip_group` must not skip non-leveled 2-version groups, and `sub_record_merge_t::merge_generic` must resolve 2 versions as "winner wins if it differs from Base" rather than returning unchanged.
+- The 2-version case needs no merge for a non-leveled record: with no intermediate the winner is the only possible changer, so the winner's record is the result. `auto_merge_t::should_skip_group` skips non-leveled groups of two versions, and `sub_record_merge_t::merge_generic` returns the winner's record unchanged for fewer than three versions. Leveled lists are not skipped when a version differs from Base; `leveled_list_merge_t` resolves them.
 
 ## CELL: Absent Sub-Records Mean Not Set
 - OpenMW keeps the water height (INTV or WHGT, one value), AMBI, RGNN and NAM5 from earlier plugins when a later CELL omits them (Store<ESM::Cell>::load, Cell::loadCell). DATA is always replaced. NAM0 is not merged.
