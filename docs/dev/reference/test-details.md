@@ -50,6 +50,18 @@ Unit tests in `yampt.tests/source/tests.merge_matrix.cpp` with helpers in `yampt
 - At most 200 lines are printed; set `YAMPT_MATRIX_ALL=1` to print all of them. The ENAM entries of ALCH, ENCH and SPEL are ignored by the I10 order check because the ENAM phase rewrites them as a group at the record end, and a test pins that ENAM is the last sub-record of those types. The summary line reads `[matrix] total=... failed=... known=... stale=... unexpected=...`.
 - A failure is accepted only when `merge_matrix_known_failures.cpp` lists it (record type, sub-type, payload size, row, pattern, invariant, and the `TODO.md` item that tracks the bug; one entry per failing case, no wildcards). Every entry needs the user's approval. A listed failure that passes is stale and fails the test: remove the entry.
 - Phase 1 covers DOOR, MISC, WEAP, ALCH and NPC_. Keyed lists (NPCO, NPCS) are bystanders. Run one type with `x64\Debug\yampt.tests.exe "sub_record_merge_t::merge, truth table matrix, WEAP"`.
+## Retired Model End-to-End Test (`run_translator_retired_model_test.py`)
+
+Drives the real Release `yTranslator.exe` window with pywinauto. Run on request, like the other end-to-end scripts, never in the pre-commit set.
+
+```
+py scripts\yeditor-e2e-tests\run_translator_retired_model_test.py [--config Release] [--keep]
+```
+
+- Copies the build output to a temporary folder and replaces its `providers` folder with one local test provider whose models endpoint is a throwaway HTTP server on `127.0.0.1`. The temporary `yTranslator.ini` holds the literal key `test-key` and a saved model the provider does not offer. The user's `yTranslator.ini`, real keys and the network are never used.
+- Checks that the saved model is listed first, selected and warned about at startup and after Refresh, and that picking another model hides the warning and saves the picked model.
+- Exit code 0 when every check passes. `--keep` leaves the temporary folder. Close any running yTranslator started from that folder first; only one UI-driven app may run at a time.
+
 ## Test Discovery
 
 The Catch2 adapter's `FilenameFilter` in `yampt.runsettings` matches `yampt.tests`. The `.runsettings` file uses `--reporter xml` for discovery, which handles test names of any length.

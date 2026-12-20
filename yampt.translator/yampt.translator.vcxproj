@@ -274,6 +274,7 @@
     <ClInclude Include="source\editor\operation_executor.hpp" />    <ClInclude Include="source\highlighter\script_tokenizer.hpp" />    <ClInclude Include="source\translator\translator.hpp" />
     <ClInclude Include="source\translator\web_translator_config.hpp" />
     <ClInclude Include="source\translator\model_list_utils.hpp" />
+    <ClInclude Include="source\translator\model_choices.hpp" />
     <ClInclude Include="source\translator\deepl_host_utils.hpp" />
     <ClInclude Include="source\translator\web_response_utils.hpp" />
     <ClInclude Include="source\translator\translation_example_ops.hpp" />

@@ -103,6 +103,7 @@
     <ClInclude Include="source\model\eet_document.hpp" />
     <ClInclude Include="source\model\table_columns.hpp" />
     <ClInclude Include="source\translator\model_list_utils.hpp" />
+    <ClInclude Include="source\translator\model_choices.hpp" />
     <ClInclude Include="source\translator\deepl_host_utils.hpp" />
     <ClInclude Include="source\translator\web_response_utils.hpp" />
     <ClInclude Include="source\translator\translation_example_ops.hpp" />

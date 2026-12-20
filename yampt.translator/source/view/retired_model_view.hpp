@@ -3,14 +3,10 @@
 #include <string>
 #include <vector>
 #include <QLabel>
+#include "../translator/model_choices.hpp"
 
 class QComboBox;
 
-struct model_choices_t
-{
-	std::vector<std::string> offered_models;
-	std::string saved_model;
-};
 
 class retired_model_view_t : public QLabel
 {
