@@ -4,6 +4,7 @@
 #include "translation_example_ops.hpp"
 #include "web_response_utils.hpp"
 #include <utility/string_utils.hpp>
+#include <string_view>
 #include <QCoreApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -13,7 +14,6 @@
 #include <QNetworkRequest>
 #include <QUrl>
 #include <QUrlQuery>
-#include <string_view>
 
 namespace {
 

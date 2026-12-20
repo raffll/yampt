@@ -74,7 +74,11 @@ const std::string & default_system_prompt();
 std::vector<web_translator_config_t> load_all(const std::string & providers_dir);
 web_translator_config_t load_single(const std::string & json_path);
 web_translator_config_t parse_string(const std::string & json_content, const std::string & identifier);
-std::optional<std::string> target_language_code(const web_translator_config_t & config, const std::string & language_code);
-std::optional<std::string> source_language_code(const web_translator_config_t & config, const std::string & language_code);
+std::optional<std::string> target_language_code(
+    const web_translator_config_t & config,
+    const std::string & language_code);
+std::optional<std::string> source_language_code(
+    const web_translator_config_t & config,
+    const std::string & language_code);
 
 } // namespace web_translator_config

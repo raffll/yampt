@@ -198,10 +198,9 @@ TEST_CASE("web_translator_t::translate, deepl provider reports an unsupported so
 	translator.set_provider_settings({ { "api_key", api_key_value } });
 	translator.set_source_language("gl");
 	std::vector<translation_suggestion_t> results;
-	QObject::connect(
-	    &translator,
-	    &web_translator_t::translation_finished,
-	    [&results](translation_suggestion_t result) { results.push_back(result); });
+	QObject::connect(&translator, &web_translator_t::translation_finished, [&results](translation_suggestion_t result) {
+		results.push_back(result);
+	});
 	translator.translate(source_text, "es");
 	REQUIRE(results.size() == 1);
 	CHECK_FALSE(results[0].success);
@@ -210,12 +209,13 @@ TEST_CASE("web_translator_t::translate, deepl provider reports an unsupported so
 
 TEST_CASE("web_translator_t::translate, deepl provider sends the regional codes for Latin American Spanish", "[i]")
 {
-	const auto exchange = run_exchange({ "deepl.json",
-	                                     { { "api_key", api_key_value } },
-	                                     R"({"translations":[{"text":"Hola mundo"}]})",
-	                                     "",
-	                                     "es-la",
-	                                     "es-la" });
+	const auto exchange = run_exchange(
+	    { "deepl.json",
+	      { { "api_key", api_key_value } },
+	      R"({"translations":[{"text":"Hola mundo"}]})",
+	      "",
+	      "es-la",
+	      "es-la" });
 	REQUIRE(exchange.finished);
 	const auto fields = form_fields(exchange);
 	CHECK(fields.queryItemValue("target_lang").toStdString() == "ES-419");
@@ -224,21 +224,18 @@ TEST_CASE("web_translator_t::translate, deepl provider sends the regional codes 
 
 TEST_CASE("web_translator_t::translate, deepl provider sends the regional codes for Portuguese", "[i]")
 {
-	const auto brazil = run_exchange({ "deepl.json",
-	                                   { { "api_key", api_key_value } },
-	                                   R"({"translations":[{"text":"Ola"}]})",
-	                                   "",
-	                                   "pt-br",
-	                                   "pt-br" });
+	const auto brazil = run_exchange(
+	    { "deepl.json",
+	      { { "api_key", api_key_value } },
+	      R"({"translations":[{"text":"Ola"}]})",
+	      "",
+	      "pt-br",
+	      "pt-br" });
 	REQUIRE(brazil.finished);
 	CHECK(form_fields(brazil).queryItemValue("target_lang").toStdString() == "PT-BR");
 	CHECK(form_fields(brazil).queryItemValue("source_lang").toStdString() == "PT");
-	const auto portugal = run_exchange({ "deepl.json",
-	                                     { { "api_key", api_key_value } },
-	                                     R"({"translations":[{"text":"Ola"}]})",
-	                                     "",
-	                                     "pt",
-	                                     "en" });
+	const auto portugal = run_exchange(
+	    { "deepl.json", { { "api_key", api_key_value } }, R"({"translations":[{"text":"Ola"}]})", "", "pt", "en" });
 	REQUIRE(portugal.finished);
 	CHECK(form_fields(portugal).queryItemValue("target_lang").toStdString() == "PT-PT");
 	CHECK(form_fields(portugal).queryItemValue("source_lang").toStdString() == "EN");
@@ -246,12 +243,13 @@ TEST_CASE("web_translator_t::translate, deepl provider sends the regional codes 
 
 TEST_CASE("web_translator_t::translate, google provider sends the base code for Brazilian Portuguese", "[i]")
 {
-	const auto exchange = run_exchange({ "google.json",
-	                                     { { "api_key", api_key_value } },
-	                                     R"({"data":{"translations":[{"translatedText":"Ola"}]}})",
-	                                     "",
-	                                     "pt-br",
-	                                     "en" });
+	const auto exchange = run_exchange(
+	    { "google.json",
+	      { { "api_key", api_key_value } },
+	      R"({"data":{"translations":[{"translatedText":"Ola"}]}})",
+	      "",
+	      "pt-br",
+	      "en" });
 	REQUIRE(exchange.finished);
 	CHECK(body_object(exchange)["target"].toString() == "pt");
 }

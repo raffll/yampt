@@ -234,8 +234,7 @@ void translation_suggestion_view_t::set_settings_store(settings_store_t & settin
 
 void translation_suggestion_view_t::apply_provider_settings(const settings_store_t & settings)
 {
-	const int language_index =
-	    language_config::translation_model_index(language_config::load(resource_paths::languages_file()), settings.native_language());
+	const int language_index = settings.translation_language_index();
 	const auto source_language = settings.foreign_language();
 	const auto shared_prompt = settings.translation_prompt();
 

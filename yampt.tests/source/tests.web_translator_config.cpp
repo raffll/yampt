@@ -338,8 +338,7 @@ TEST_CASE("web_translator_config::parse_string, languages list source and target
 TEST_CASE("web_translator_config::target_language_code, matches case-insensitively", "[u]")
 {
 	const auto config = web_translator_config::parse_string(
-	    R"({ "name": "Sample", "languages": { "pt-br": { "source": "PT", "target": "PT-BR" } } })",
-	    "sample");
+	    R"({ "name": "Sample", "languages": { "pt-br": { "source": "PT", "target": "PT-BR" } } })", "sample");
 	CHECK(web_translator_config::target_language_code(config, "PT-BR") == "PT-BR");
 	CHECK(web_translator_config::source_language_code(config, "pt-br") == "PT");
 }
@@ -347,8 +346,7 @@ TEST_CASE("web_translator_config::target_language_code, matches case-insensitive
 TEST_CASE("web_translator_config::source_language_code, role without a code is unsupported", "[u]")
 {
 	const auto config = web_translator_config::parse_string(
-	    R"({ "name": "Sample", "languages": { "pt-br": { "target": "PT-BR" } } })",
-	    "sample");
+	    R"({ "name": "Sample", "languages": { "pt-br": { "target": "PT-BR" } } })", "sample");
 	CHECK_FALSE(web_translator_config::source_language_code(config, "pt-br").has_value());
 	CHECK_FALSE(web_translator_config::target_language_code(config, "ca").has_value());
 	CHECK_FALSE(web_translator_config::target_language_code(config, "").has_value());
@@ -365,14 +363,14 @@ TEST_CASE("web_translator_config::target_language_code, shipped providers cover 
 	CHECK(web_translator_config::source_language_code(deepl, "pt-br") == "PT");
 	CHECK(web_translator_config::source_language_code(deepl, "es-la") == "ES");
 	CHECK(web_translator_config::target_language_code(deepl, "PL") == "PL");
-CHECK(web_translator_config::source_language_code(deepl, "en") == "EN");
-CHECK(web_translator_config::source_language_code(deepl, "PT") == "PT");
-CHECK(web_translator_config::source_language_code(deepl, "de") == "DE");
-for (const auto * unsupported : { "ca", "hr", "sr", "gl", "" })
-{
-CHECK_FALSE(web_translator_config::target_language_code(deepl, unsupported).has_value());
-CHECK_FALSE(web_translator_config::source_language_code(deepl, unsupported).has_value());
-}
+	CHECK(web_translator_config::source_language_code(deepl, "en") == "EN");
+	CHECK(web_translator_config::source_language_code(deepl, "PT") == "PT");
+	CHECK(web_translator_config::source_language_code(deepl, "de") == "DE");
+	for (const auto * unsupported : { "ca", "hr", "sr", "gl", "" })
+	{
+		CHECK_FALSE(web_translator_config::target_language_code(deepl, unsupported).has_value());
+		CHECK_FALSE(web_translator_config::source_language_code(deepl, unsupported).has_value());
+	}
 	const auto google = web_translator_config::load_single((shipped_providers_dir() / "google.json").string());
 	CHECK(web_translator_config::target_language_code(google, "pt-br") == "pt");
 	CHECK(web_translator_config::target_language_code(google, "es-la") == "es");

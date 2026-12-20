@@ -80,21 +80,6 @@ TEST_CASE("language_config::resolve_dictionary_prefix, unknown code returns empt
 	REQUIRE(language_config::resolve_dictionary_prefix(languages, "ZZ").empty());
 }
 
-TEST_CASE("language_config::translation_model_index, counts languages without english", "[u]")
-{
-	const auto languages = make_languages();
-	REQUIRE(language_config::translation_model_index(languages, "ES") == 0);
-	REQUIRE(language_config::translation_model_index(languages, "PT") == 1);
-	REQUIRE(language_config::translation_model_index(languages, "FI") == 5);
-}
-
-TEST_CASE("language_config::translation_model_index, english and unknown code have no index", "[u]")
-{
-	const auto languages = make_languages();
-	REQUIRE(language_config::translation_model_index(languages, "EN") == -1);
-	REQUIRE(language_config::translation_model_index(languages, "ZZ") == -1);
-}
-
 TEST_CASE("language_config::load, shipped languages split Portuguese and Spanish by region", "[i]")
 {
 	const auto repository_root = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path();

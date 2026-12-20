@@ -37,7 +37,7 @@
         "nl": { "source": "nl", "target": "nl" },
         "sv": { "source": "sv", "target": "sv" },
         "da": { "source": "da", "target": "da" },
-        "nb": { "source": "nb", "target": "nb" },
+        "nb": { "source": "no", "target": "no" },
         "fi": { "source": "fi", "target": "fi" },
         "ca": { "source": "ca", "target": "ca" },
         "gl": { "source": "gl", "target": "gl" }
