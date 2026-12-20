@@ -55,6 +55,19 @@ something from `reference/known-issues.md` — flag them as resolved. If every
 doc matches the code, say "Knowledge base: matches code" and proceed to the code
 audit.
 
+## Step 2 — Targeted Checks
+
+These are patterns earlier audits missed. Check each one explicitly during the
+code audit and report findings under the category given.
+
+- **Unnecessary merges** (Code bugs) — the merged patch must carry only what differs from the winner. Flag new or changed merge code that reorders, re-encodes, sorts or normalizes data, so a merged result that should equal the winner no longer does (examples: armor parts sorted by slot, strings that differ only in trailing nulls).
+- **Hidden fallbacks** (Steering drift) — functions that return a default, a neighbour, a header end, the first match or an empty value when a lookup misses, instead of reporting an error. `engineering-discipline.md` forbids them.
+- **Unreachable UI paths** (GUI behavior) — signals that are never emitted, menu actions that no menu offers, and menus or dialogs that are constructed but never shown.
+- **Provider configs** (Documentation drift) — model IDs and endpoints in `providers/*.json` checked against each provider's current official model and deprecation pages (web lookup). Flag retired or nonexistent models and endpoints that reject a key type.
+- **Tests that test nothing real** (Steering drift) — tests that exercise a test-only helper instead of production code, `[.real]` tests that load files or models that no longer exist, and test `.cpp` files that are not listed in their `.vcxproj` (so they never compile).
+- **Tooling health** (Steering contradictions) — hooks in `.kiro/hooks/` actually fire for the sessions that need them, the tools they and the steering need (clang-format, MSBuild, py) are on PATH, and every script in `scripts/source-code-checks/` that the pre-commit check runs exists and passes on the current tree.
+- **CHANGELOG rules** (Documentation drift) — beyond format: `[XXX]` entries that fix a regression introduced in the same unreleased release (the documentation rule excludes them), and entries under the wrong tag (`[FIX]` for a deliberate behavior change, `[CHANGE]` for a bug).
+
 ## Instructions
 
 - Read the relevant source files before claiming anything.
@@ -71,7 +84,7 @@ audit.
 
 - Do NOT implement the fix. Wait for my approval.
 - Do NOT report issues already listed in `docs/dev/reference/known-issues.md` — except in Step 1, where a listed issue the code has since fixed is reported as resolved.
-- Do NOT report issues in test files unless they violate the "don't delete tests" rule.
+- Do NOT report issues in test files unless they violate the "don't delete tests" rule or fall under "Tests that test nothing real" in Step 2.
 - Prioritize: GUI behavior > bugs > architecture violations > steering drift > dead code > docs > better solutions > contradictions.
 - If you found nothing after a thorough scan, say "No issues found" — do not invent problems.
 
