@@ -201,6 +201,7 @@
     <ClCompile Include="source\view\filter_tree_view.cpp" />
     <ClCompile Include="source\view\status_filter_view.cpp" />
     <ClCompile Include="source\view\translation_suggestion_view.cpp" />
+    <ClCompile Include="source\view\retired_model_view.cpp" />
     <ClCompile Include="source\controller\editor_controller.cpp" />
     <ClCompile Include="source\controller\record_display_controller.cpp" />
     <ClCompile Include="source\controller\translation_request_controller.cpp" />
@@ -450,6 +451,12 @@
       <Outputs>$(IntDir)moc_%(Filename).cpp</Outputs>
       <Message>MOC %(Filename).hpp</Message>
     </CustomBuild>
+    <CustomBuild Include="source\view\retired_model_view.hpp">
+      <FileType>Document</FileType>
+      <Command>if exist "$(QtToolsPath)\moc.exe" "$(QtToolsPath)\moc.exe" "%(FullPath)" -o "$(IntDir)moc_%(Filename).cpp" -I"$(YamptVcpkgPackagesDir)\include"</Command>
+      <Outputs>$(IntDir)moc_%(Filename).cpp</Outputs>
+      <Message>MOC %(Filename).hpp</Message>
+    </CustomBuild>
     <CustomBuild Include="source\translator\ctranslate2_translator.hpp">
       <FileType>Document</FileType>
       <Command>if exist "$(QtToolsPath)\moc.exe" "$(QtToolsPath)\moc.exe" "%(FullPath)" -o "$(IntDir)moc_%(Filename).cpp" -I"$(YamptVcpkgPackagesDir)\include"</Command>
@@ -497,6 +504,7 @@
     <ClCompile Include="$(IntDir)moc_shortcuts_settings_view.cpp" />
     <ClCompile Include="$(IntDir)moc_appearance_settings_view.cpp" />
     <ClCompile Include="$(IntDir)moc_translation_suggestion_view.cpp" />
+    <ClCompile Include="$(IntDir)moc_retired_model_view.cpp" />
     <ClCompile Include="$(IntDir)moc_ctranslate2_translator.cpp" />
     <ClCompile Include="$(IntDir)moc_web_translator.cpp" />
     <ClCompile Include="$(IntDir)moc_workspace_watcher.cpp" />

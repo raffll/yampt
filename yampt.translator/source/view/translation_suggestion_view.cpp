@@ -2,6 +2,7 @@
 #include "../translator/ctranslate2_translator.hpp"
 #include "../translator/model_list_utils.hpp"
 #include "../translator/web_translator.hpp"
+#include "retired_model_view.hpp"
 #include <utility/app_logger.hpp>
 #include <utility/language_config.hpp>
 #include <filesystem>
@@ -73,11 +74,8 @@ translation_suggestion_view_t::translation_suggestion_view_t(QWidget * parent)
 	model_row->addStretch();
 	layout->addLayout(model_row);
 
-	m_retired_model_label = new QLabel(this);
-	m_retired_model_label->setWordWrap(true);
-	m_retired_model_label->setStyleSheet("color: rgb(200, 60, 60);");
-	m_retired_model_label->hide();
-	layout->addWidget(m_retired_model_label);
+	m_retired_model_view = new retired_model_view_t(this);
+	layout->addWidget(m_retired_model_view);
 
 	m_result_text = new QPlainTextEdit(this);
 	m_result_text->setReadOnly(true);
@@ -141,7 +139,7 @@ void translation_suggestion_view_t::setup_controls()
 		}
 
 		web_provider->set_setting("model", value.toStdString());
-		update_retired_model_label(value.toStdString());
+		m_retired_model_view->show_for_model(value.toStdString());
 	});
 
 	connect(
@@ -206,6 +204,8 @@ void translation_suggestion_view_t::rebuild_web_providers()
 			const auto current_text = m_model_combo->currentText().toStdString();
 			const auto selected = model_list_utils::choose_selected_model(current_text, models, default_model);
 			populate_model_combo(models, selected);
+			m_retired_model_view->set_offered_models(models);
+			m_retired_model_view->show_for_model(saved_model_name(provider->config().identifier, default_model));
 			append_log("[info] fetched " + std::to_string(models.size()) + " models\n");
 		});
 
@@ -443,7 +443,7 @@ void translation_suggestion_view_t::update_model_controls()
 	{
 		m_model_combo->hide();
 		m_refresh_models->hide();
-		m_retired_model_label->hide();
+		m_retired_model_view->hide();
 		return;
 	}
 
@@ -453,24 +453,19 @@ void translation_suggestion_view_t::update_model_controls()
 	{
 		m_model_combo->hide();
 		m_refresh_models->hide();
-		m_retired_model_label->hide();
+		m_retired_model_view->hide();
 		return;
 	}
 
-	auto selected = model_setting->default_value;
-	if (m_settings != nullptr)
-	{
-		const auto stored = m_settings->web_provider_setting(config.identifier, "model");
-		if (!stored.empty())
-			selected = stored;
-	}
+	const auto selected = saved_model_name(config.identifier, model_setting->default_value);
 
 	if (model_list_utils::is_retired_model(model_setting->choices, selected))
 		append_log(
 		    "[warning] saved model '" + selected + "' is not in the model list of provider '" + config.identifier + "', select another model\n");
 	m_model_combo->show();
 	populate_model_combo(model_list_utils::choices_with_saved_model(model_setting->choices, selected), selected);
-	update_retired_model_label(selected);
+	m_retired_model_view->set_offered_models(model_setting->choices);
+	m_retired_model_view->show_for_model(selected);
 
 	if (config.models_endpoint.empty())
 		m_refresh_models->hide();
@@ -478,15 +473,15 @@ void translation_suggestion_view_t::update_model_controls()
 		m_refresh_models->show();
 }
 
-void translation_suggestion_view_t::update_retired_model_label(const std::string & model_name)
+std::string translation_suggestion_view_t::saved_model_name(
+	const std::string & identifier,
+	const std::string & default_model) const
 {
-	const auto * model_setting = find_model_setting(active_web_provider()->config());
-	const bool retired = model_list_utils::is_retired_model(model_setting->choices, model_name);
-	m_retired_model_label->setVisible(retired);
-	if (retired)
-		m_retired_model_label->setText(
-		    tr("The saved model '%1' is no longer offered by this provider. Select another model.")
-		        .arg(QString::fromStdString(model_name)));
+	const auto stored = m_settings != nullptr ? m_settings->web_provider_setting(identifier, "model") : std::string();
+	if (stored.empty())
+		return default_model;
+
+	return stored;
 }
 
 void translation_suggestion_view_t::set_glossary_fn(std::function<std::string(const std::string &)> fn)

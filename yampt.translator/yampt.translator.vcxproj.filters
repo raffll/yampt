@@ -27,6 +27,7 @@
     <ClCompile Include="source\view\filter_tree_view.cpp" />
     <ClCompile Include="source\view\status_filter_view.cpp" />
     <ClCompile Include="source\view\translation_suggestion_view.cpp" />
+    <ClCompile Include="source\view\retired_model_view.cpp" />
     <ClCompile Include="source\controller\editor_controller.cpp" />
     <ClCompile Include="source\controller\record_display_controller.cpp" />
     <ClCompile Include="source\controller\translation_request_controller.cpp" />
