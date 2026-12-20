@@ -92,6 +92,8 @@ static const char * codepage_iconv_name(codepage_t codepage)
 		return "CP1251";
 	case codepage_t::windows_1252:
 		return "CP1252";
+	case codepage_t::windows_1254:
+		return "CP1254";
 	}
 	return "CP1252";
 }
@@ -172,6 +174,8 @@ const char * codepage_name(codepage_t cp)
 		return "Windows-1251 (Cyrillic)";
 	case codepage_t::windows_1252:
 		return "Windows-1252 (Western)";
+	case codepage_t::windows_1254:
+		return "Windows-1254 (Turkish)";
 	}
 	return "Unknown";
 }

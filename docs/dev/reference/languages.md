@@ -30,6 +30,7 @@ Current languages:
 | ES-LA | Spanish (Latin America) | es_MX | nllb-600M |
 | ES | Spanish (Spain) | es_ES | nllb-600M |
 | SV | Swedish | sv_SE | nllb-600M |
+| TR | Turkish | tr_TR | nllb-600M |
 | UK | Ukrainian | uk_UA | nllb-600M |
 
 Hunspell Spell-Check Dictionaries
@@ -69,19 +70,21 @@ The NLLB-600M model supports all languages natively. Language codes for CTransla
 - `eng_Latn` → `spa_Latn` (EN→ES-LA)
 - `eng_Latn` → `spa_Latn` (EN→ES)
 - `eng_Latn` → `swe_Latn` (EN→SV)
+- `eng_Latn` → `tur_Latn` (EN→TR)
 - `eng_Latn` → `ukr_Cyrl` (EN→UK)
 
 ## Codepages (from OpenMW `components/toutf8/`)
 
-OpenMW supports exactly 3 codepages. All yampt languages map to one of these:
+OpenMW supports exactly 3 codepages (win1250, win1251, win1252). Every yampt language maps to one of these except Turkish, which uses Windows-1254 (Morrowind on a Turkish system):
 
 | Codepage | OpenMW name | Languages |
 |----------|-------------|-----------|
 | Windows-1250 | `win1250` | HR, CS, HU, PL, RO, SK, SL (Central/Eastern European) |
 | Windows-1251 | `win1251` | BG, RU, SR, UK (Cyrillic) |
 | Windows-1252 | `win1252` | CA, DA, NL, EN, FI, FR, GL, DE, IT, NB, PT-BR, PT, ES-LA, ES, SV (Western European) |
+| Windows-1254 | none      | TR (Turkish) |
 
-yampt must support all 3 codepages for reading/writing ESM/ESP files. The codepage determines how raw bytes in plugin files are decoded to Unicode and re-encoded on save.
+yampt must support all 4 codepages for reading/writing ESM/ESP files. The codepage determines how raw bytes in plugin files are decoded to Unicode and re-encoded on save.
 
 ## Rules
 
@@ -89,7 +92,7 @@ yampt must support all 3 codepages for reading/writing ESM/ESP files. The codepa
 - When adding a new language-dependent feature (spell check, translation suggestions, codepage detection), ensure it works for all of them.
 - The GUI language selector must offer all target languages.
 - Fine-tuning data is currently PL-only, but the base NLLB model handles all of them without fine-tuning.
-- All 3 codepages (1250, 1251, 1252) must be supported for ESM/ESP reading and writing.
+- All 4 codepages (1250, 1251, 1252, 1254) must be supported for ESM/ESP reading and writing.
 - The Translate button only works on entries with status `untranslated`. For all other statuses, it shows an info message and does nothing. Do NOT remove or bypass this restriction.
 
 ## Provider Language Codes

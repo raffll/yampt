@@ -28,6 +28,7 @@ editor_appearance_settings_view_t::editor_appearance_settings_view_t(QWidget * p
 	m_codepage_combo->addItem(tr("Windows-1250 (Polish/Central European)"), 1250);
 	m_codepage_combo->addItem(tr("Windows-1251 (Russian/Cyrillic)"), 1251);
 	m_codepage_combo->addItem(tr("Windows-1252 (English/Western)"), 1252);
+	m_codepage_combo->addItem(tr("Windows-1254 (Turkish)"), 1254);
 	m_codepage_combo->setToolTip(tr("Codepage used for displaying plugin text"));
 	layout->addWidget(m_codepage_combo);
 

@@ -35,6 +35,7 @@
         "es-la": { "source": "ES", "target": "ES-419" },
         "es": { "source": "ES", "target": "ES" },
         "sv": { "source": "SV", "target": "SV" },
+        "tr": { "source": "TR", "target": "TR" },
         "uk": { "source": "UK", "target": "UK" }
     },
     "quota_limit": 500000,

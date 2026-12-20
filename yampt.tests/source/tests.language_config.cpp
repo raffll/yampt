@@ -155,3 +155,14 @@ REQUIRE(languages.size() > 1);
 for (size_t position = 1; position < languages.size(); ++position)
 CHECK(languages[position - 1].display_name < languages[position].display_name);
 }
+TEST_CASE("language_config::load, shipped Turkish row uses Turkish dictionary and Windows-1254", "[i]")
+{
+const auto repository_root = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path();
+const auto languages = language_config::load((repository_root / "languages.json").string());
+const auto * turkish = language_config::find_by_code(languages, "TR");
+REQUIRE(turkish != nullptr);
+CHECK(turkish->display_name == "Turkish");
+CHECK(turkish->nllb_code == "tur_Latn");
+CHECK(turkish->dictionary_prefix == "tr_TR");
+CHECK(turkish->codepage == codepage_t::windows_1254);
+}

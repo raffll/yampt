@@ -24,5 +24,6 @@
 	{ "code": "ES-LA", "name": "Spanish (Latin America)", "nllb": "spa_Latn", "dictionary": "es_MX", "codepage": 1252 },
 	{ "code": "ES", "name": "Spanish (Spain)",   "nllb": "spa_Latn", "dictionary": "es_ES", "codepage": 1252 },
 	{ "code": "SV", "name": "Swedish",   "nllb": "swe_Latn", "dictionary": "sv_SE", "codepage": 1252 },
+	{ "code": "TR", "name": "Turkish",   "nllb": "tur_Latn", "dictionary": "tr_TR", "codepage": 1254 },
 	{ "code": "UK", "name": "Ukrainian", "nllb": "ukr_Cyrl", "dictionary": "uk_UA", "codepage": 1251 }
 ]

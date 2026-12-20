@@ -41,6 +41,7 @@
     <UpstreamDict Include="es_MX"><Folder>es-MX</Folder></UpstreamDict>
     <UpstreamDict Include="es_ES"><Folder>es</Folder></UpstreamDict>
     <UpstreamDict Include="sv_SE"><Folder>sv</Folder></UpstreamDict>
+    <UpstreamDict Include="tr_TR"><Folder>tr</Folder></UpstreamDict>
     <UpstreamDict Include="uk_UA"><Folder>uk</Folder></UpstreamDict>
   </ItemGroup>
 

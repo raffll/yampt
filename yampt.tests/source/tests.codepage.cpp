@@ -82,3 +82,22 @@ TEST_CASE("codepage_t::codepage_name, all codepages", "[u]")
 	REQUIRE(std::string(codepage_name(codepage_t::windows_1251)) == "Windows-1251 (Cyrillic)");
 	REQUIRE(std::string(codepage_name(codepage_t::windows_1252)) == "Windows-1252 (Western)");
 }
+TEST_CASE("codepage_t::decode_to_utf8, round-trip 1254", "[u]")
+{
+const std::string raw_1254 = "\xDD\xFE\xF0\xFD";
+const std::string utf8 = decode_to_utf8(raw_1254, codepage_t::windows_1254);
+REQUIRE(utf8 == "\xC4\xB0\xC5\x9F\xC4\x9F\xC4\xB1");
+REQUIRE(encode_from_utf8(utf8, codepage_t::windows_1254) == raw_1254);
+}
+
+TEST_CASE("codepage_t::codepage_name, 1254", "[u]")
+{
+REQUIRE(std::string(codepage_name(codepage_t::windows_1254)) == "Windows-1254 (Turkish)");
+}
+
+TEST_CASE("codepage_t::codepage_to_index, 1254 follows 1252 and round-trips", "[u]")
+{
+REQUIRE(codepage_to_index(codepage_t::windows_1254) == 3);
+REQUIRE(index_to_codepage(3) == codepage_t::windows_1254);
+REQUIRE(std::size(supported_codepages) == 4);
+}

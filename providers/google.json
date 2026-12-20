@@ -40,6 +40,7 @@
         "es-la": { "source": "es", "target": "es" },
         "es": { "source": "es", "target": "es" },
         "sv": { "source": "sv", "target": "sv" },
+        "tr": { "source": "tr", "target": "tr" },
         "uk": { "source": "uk", "target": "uk" }
     },
     "quota_limit": 500000,
