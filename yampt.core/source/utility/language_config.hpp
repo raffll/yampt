@@ -22,5 +22,6 @@ const language_entry_t * find_by_code(const std::vector<language_entry_t> & lang
 codepage_t resolve_codepage(const std::vector<language_entry_t> & languages, const std::string & code);
 
 std::string resolve_dictionary_prefix(const std::vector<language_entry_t> & languages, const std::string & code);
+int translation_model_index(const std::vector<language_entry_t> & languages, const std::string & code);
 
 } // namespace language_config

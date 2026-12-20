@@ -1,6 +1,5 @@
 #include "web_translator.hpp"
 #include "deepl_host_utils.hpp"
-#include "deepl_language_utils.hpp"
 #include "model_list_utils.hpp"
 #include "translation_example_ops.hpp"
 #include "web_response_utils.hpp"
@@ -30,8 +29,8 @@ std::string replace_placeholder(std::string text, const std::string & placeholde
 	return text;
 }
 
-constexpr std::string_view target_code_placeholder = "{{target_lang_upper}}";
-constexpr std::string_view source_code_placeholder = "{{source_lang_upper}}";
+constexpr std::string_view target_code_placeholder = "{{target_lang_code}}";
+constexpr std::string_view source_code_placeholder = "{{source_lang_code}}";
 
 bool mentions_language_code(const std::string & text)
 {
@@ -189,13 +188,13 @@ void web_translator_t::translate(const std::string & text, const std::string & t
 
 std::string web_translator_t::resolve_language_codes(const std::string & target_lang)
 {
-	const auto target_code = deepl_language_utils::target_language_code(target_lang);
+	const auto target_code = web_translator_config::target_language_code(m_config, target_lang);
 	if (!target_code)
 		return QCoreApplication::translate("yTranslator", "%1 does not support the target language %2")
 		    .arg(QString::fromStdString(m_config.display_name), QString::fromStdString(target_lang))
 		    .toStdString();
 
-	const auto source_code = deepl_language_utils::source_language_code(m_source_language);
+	const auto source_code = web_translator_config::source_language_code(m_config, m_source_language);
 	if (!source_code)
 		return QCoreApplication::translate("yTranslator", "%1 does not support the source language %2")
 		    .arg(QString::fromStdString(m_config.display_name), QString::fromStdString(m_source_language))

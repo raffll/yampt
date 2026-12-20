@@ -1,5 +1,6 @@
 #include <catch2/catch_all.hpp>
 #include <utility/language_config.hpp>
+#include <filesystem>
 
 namespace {
 
@@ -77,4 +78,41 @@ TEST_CASE("language_config::resolve_dictionary_prefix, unknown code returns empt
 	const auto languages = make_languages();
 
 	REQUIRE(language_config::resolve_dictionary_prefix(languages, "ZZ").empty());
+}
+
+TEST_CASE("language_config::translation_model_index, counts languages without english", "[u]")
+{
+	const auto languages = make_languages();
+	REQUIRE(language_config::translation_model_index(languages, "ES") == 0);
+	REQUIRE(language_config::translation_model_index(languages, "PT") == 1);
+	REQUIRE(language_config::translation_model_index(languages, "FI") == 5);
+}
+
+TEST_CASE("language_config::translation_model_index, english and unknown code have no index", "[u]")
+{
+	const auto languages = make_languages();
+	REQUIRE(language_config::translation_model_index(languages, "EN") == -1);
+	REQUIRE(language_config::translation_model_index(languages, "ZZ") == -1);
+}
+
+TEST_CASE("language_config::load, shipped languages split Portuguese and Spanish by region", "[i]")
+{
+	const auto repository_root = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path();
+	const auto languages = language_config::load((repository_root / "languages.json").string());
+	const auto * portugal = language_config::find_by_code(languages, "PT");
+	const auto * brazil = language_config::find_by_code(languages, "PT-BR");
+	const auto * spain = language_config::find_by_code(languages, "ES");
+	const auto * latin_america = language_config::find_by_code(languages, "ES-LA");
+	REQUIRE(portugal != nullptr);
+	REQUIRE(brazil != nullptr);
+	REQUIRE(spain != nullptr);
+	REQUIRE(latin_america != nullptr);
+	CHECK(portugal->display_name == "Portuguese (Portugal)");
+	CHECK(brazil->display_name == "Portuguese (Brazil)");
+	CHECK(spain->display_name == "Spanish (Spain)");
+	CHECK(latin_america->display_name == "Spanish (Latin America)");
+	CHECK(portugal->dictionary_prefix == "pt_PT");
+	CHECK(brazil->dictionary_prefix == "pt_BR");
+	CHECK(spain->dictionary_prefix == "es_ES");
+	CHECK(latin_america->dictionary_prefix == "es_MX");
 }

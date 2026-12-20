@@ -15,6 +15,7 @@ Config schema:
 - `response_path` — dot-separated JSON path with array indexing (e.g. `translations[0].text`, `content[0].text`)
 - `quota_limit` — optional character limit (0 = unlimited)
 - `settings` — array of provider-specific settings (see below)
+- `languages` — optional object keyed by the lowercase yampt language code (`en`, `pt-br`, `es-la`); each value has a `source` and a `target` code that fill `{{source_lang_code}}` and `{{target_lang_code}}`. Parsed by `web_translator_config`; looked up with `target_language_code` and `source_language_code`. A missing key or an entry without the needed code is an error naming the language, not a guess
 
 ### Settings Array
 
@@ -36,8 +37,8 @@ Available in `headers`, `body`, and the system prompt:
 | `{{text}}` | Source text to translate |
 | `{{target_lang}}` | Target language code (as-is from settings) |
 | `{{source_lang}}` | Source language from settings (foreign_language) |
-| `{{target_lang_upper}}` | Target language as DeepL spells it (`ES`, `PL`; `en` becomes `EN-US`, `pt` becomes `PT-PT`). Languages DeepL does not offer (Croatian, Serbian, Catalan, Galician) fail the request with an error instead of being sent |
-| `{{source_lang_upper}}` | Source language as DeepL spells it (`EN`, `PT`); an unsupported language fails the request with an error |
+| `{{target_lang_code}}` | Target language as this provider spells it, from the `languages` object of the provider JSON (DeepL: `ES`, `ES-419`, `PT-PT`, `PT-BR`, `EN-US`). A language the provider does not list fails the request with an error that names the language instead of being sent |
+| `{{source_lang_code}}` | Source language as this provider spells it, from the `languages` object (DeepL: `EN`, `PT`, `ES`); a language without a source code fails the request with an error that names the language |
 | `{{deepl_api_host}}` | DeepL API host chosen from the API key by `deepl_host_utils::api_host`: keys ending in `:fx` after trimming surrounding whitespace (DeepL API Free) give `api-free.deepl.com`, every other key (paid plans, including Developer) gives `api.deepl.com`. The request is never retried against the other host |
 | `{{<setting_key>}}` | Value of any provider setting by its `key` (e.g. `{{model}}`) |
 | `{{examples}}` | System prompt only: marked example lines (`original -> translation`) |

@@ -9,10 +9,34 @@
     },
     "body": {
         "text": "{{text}}",
-        "target_lang": "{{target_lang_upper}}",
-        "source_lang": "{{source_lang_upper}}"
+        "target_lang": "{{target_lang_code}}",
+        "source_lang": "{{source_lang_code}}"
     },
     "response_path": "translations[0].text",
+    "languages": {
+        "en": { "source": "EN", "target": "EN-US" },
+        "pl": { "source": "PL", "target": "PL" },
+        "de": { "source": "DE", "target": "DE" },
+        "fr": { "source": "FR", "target": "FR" },
+        "ru": { "source": "RU", "target": "RU" },
+        "it": { "source": "IT", "target": "IT" },
+        "hu": { "source": "HU", "target": "HU" },
+        "es": { "source": "ES", "target": "ES" },
+        "es-la": { "source": "ES", "target": "ES-419" },
+        "pt": { "source": "PT", "target": "PT-PT" },
+        "pt-br": { "source": "PT", "target": "PT-BR" },
+        "cs": { "source": "CS", "target": "CS" },
+        "sk": { "source": "SK", "target": "SK" },
+        "sl": { "source": "SL", "target": "SL" },
+        "ro": { "source": "RO", "target": "RO" },
+        "uk": { "source": "UK", "target": "UK" },
+        "bg": { "source": "BG", "target": "BG" },
+        "nl": { "source": "NL", "target": "NL" },
+        "sv": { "source": "SV", "target": "SV" },
+        "da": { "source": "DA", "target": "DA" },
+        "nb": { "source": "NB", "target": "NB" },
+        "fi": { "source": "FI", "target": "FI" }
+    },
     "quota_limit": 500000,
     "settings": [
         {

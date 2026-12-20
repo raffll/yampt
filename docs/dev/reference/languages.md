@@ -12,8 +12,8 @@ Current languages:
 | RU | Russian | ru_RU | nllb-600M |
 | IT | Italian | it_IT | nllb-600M |
 | HU | Hungarian | hu_HU | nllb-600M |
-| ES | Spanish | es_ES | nllb-600M |
-| PT | Portuguese | pt_PT | nllb-600M |
+| ES | Spanish (Spain) | es_ES | nllb-600M |
+| PT | Portuguese (Portugal) | pt_PT | nllb-600M |
 | CS | Czech | cs_CZ | nllb-600M |
 | SK | Slovak | sk_SK | nllb-600M |
 | SL | Slovenian | sl_SI | nllb-600M |
@@ -29,6 +29,8 @@ Current languages:
 | FI | Finnish | (none — translation-only) | nllb-600M |
 | CA | Catalan | ca_ES | nllb-600M |
 | GL | Galician | gl_ES | nllb-600M |
+| PT-BR | Portuguese (Brazil) | pt_BR | nllb-600M |
+| ES-LA | Spanish (Latin America) | es_MX | nllb-600M |
 
 Hunspell Spell-Check Dictionaries
 Source: https://github.com/wooorm/dictionaries (UTF-8 normalized versions)
@@ -66,6 +68,8 @@ The NLLB-600M model supports all languages natively. Language codes for CTransla
 - `eng_Latn` → `fin_Latn` (EN→FI, translation-only — no Hunspell dictionary shipped)
 - `eng_Latn` → `cat_Latn` (EN→CA)
 - `eng_Latn` → `glg_Latn` (EN→GL)
+- `eng_Latn` → `por_Latn` (EN→PT-BR)
+- `eng_Latn` → `spa_Latn` (EN→ES-LA)
 
 ## Codepages (from OpenMW `components/toutf8/`)
 
@@ -75,7 +79,7 @@ OpenMW supports exactly 3 codepages. All yampt languages map to one of these:
 |----------|-------------|-----------|
 | Windows-1250 | `win1250` | PL, HU, CS, SK, SL, HR, RO (Central/Eastern European) |
 | Windows-1251 | `win1251` | RU, UK, BG, SR (Cyrillic) |
-| Windows-1252 | `win1252` | DE, FR, IT, ES, PT, NL, SV, DA, NB, FI, CA, GL (Western European, also EN) |
+| Windows-1252 | `win1252` | DE, FR, IT, ES, ES-LA, PT, PT-BR, NL, SV, DA, NB, FI, CA, GL (Western European, also EN) |
 
 yampt must support all 3 codepages for reading/writing ESM/ESP files. The codepage determines how raw bytes in plugin files are decoded to Unicode and re-encoded on save.
 
@@ -87,3 +91,13 @@ yampt must support all 3 codepages for reading/writing ESM/ESP files. The codepa
 - Fine-tuning data is currently PL-only, but the base NLLB model handles all of them without fine-tuning.
 - All 3 codepages (1250, 1251, 1252) must be supported for ESM/ESP reading and writing.
 - The Translate button only works on entries with status `untranslated`. For all other statuses, it shows an info message and does nothing. Do NOT remove or bypass this restriction.
+
+## Provider Language Codes
+
+Each web provider file in `providers/` lists the codes that provider uses in a `languages` object keyed by the lowercase yampt language code (for example `pt-br`). Each entry has a `source` and a `target` code. English is one yampt language (EN); DeepL maps it to `EN` as source and `EN-US` as target. A language missing from a provider, or an entry without the source or target code, keeps the provider selectable, and translating reports an error that names the language.
+
+- DeepL: Portuguese (Portugal) is `PT-PT`, Portuguese (Brazil) `PT-BR`, Spanish (Spain) `ES`, Spanish (Latin America) `ES-419`. Both Portuguese variants use `PT` and both Spanish variants use `ES` as source code. DeepL does not offer Croatian, Serbian, Catalan or Galician.
+- Google Cloud and Google Free: no regional variants, so all four Portuguese and Spanish languages send `pt` or `es`.
+- Chat providers (ChatGPT, Claude) have no `languages` object and receive the yampt code in the prompt.
+
+Details: `docs/dev/reference/translation-providers.md`.

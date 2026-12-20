@@ -1,4 +1,5 @@
 #include "web_translator_config.hpp"
+#include <utility/string_utils.hpp>
 #include <filesystem>
 #include <fstream>
 #include <QJsonArray>
@@ -64,6 +65,15 @@ static web_translator_config_t parse_config(const QJsonObject & root, const std:
 		config.settings.push_back(std::move(setting));
 	}
 
+	const auto languages_obj = root.value("languages").toObject();
+	for (auto it = languages_obj.begin(); it != languages_obj.end(); ++it)
+	{
+		const auto language_obj = it.value().toObject();
+		provider_language_t language;
+		language.source_code = language_obj.value("source").toString().toStdString();
+		language.target_code = language_obj.value("target").toString().toStdString();
+		config.languages[string_utils::to_lower(it.key().toStdString())] = std::move(language);
+	}
 	return config;
 }
 
@@ -133,4 +143,26 @@ std::vector<web_translator_config_t> web_translator_config::load_all(const std::
 	}
 
 	return configs;
+}
+
+std::optional<std::string> web_translator_config::target_language_code(
+    const web_translator_config_t & config,
+    const std::string & language_code)
+{
+	const auto language_it = config.languages.find(string_utils::to_lower(language_code));
+	if (language_it == config.languages.end() || language_it->second.target_code.empty())
+		return std::nullopt;
+
+	return language_it->second.target_code;
+}
+
+std::optional<std::string> web_translator_config::source_language_code(
+    const web_translator_config_t & config,
+    const std::string & language_code)
+{
+	const auto language_it = config.languages.find(string_utils::to_lower(language_code));
+	if (language_it == config.languages.end() || language_it->second.source_code.empty())
+		return std::nullopt;
+
+	return language_it->second.source_code;
 }

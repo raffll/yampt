@@ -23,6 +23,8 @@ struct provider_case_t
 	std::unordered_map<std::string, std::string> settings;
 	std::string response_body;
 	std::string endpoint_query;
+	std::string target = target_language;
+	std::string source;
 };
 
 struct exchange_t
@@ -59,6 +61,8 @@ exchange_t run_exchange(const provider_case_t & provider_case)
 	fake_http_server_t server(provider_case.response_body);
 	web_translator_t translator(local_config(provider_case, server.port()));
 	translator.set_provider_settings(provider_case.settings);
+	if (!provider_case.source.empty())
+		translator.set_source_language(provider_case.source);
 
 	exchange_t exchange;
 	QEventLoop loop;
@@ -74,7 +78,7 @@ exchange_t run_exchange(const provider_case_t & provider_case)
 	});
 	QTimer::singleShot(exchange_timeout_milliseconds, &loop, &QEventLoop::quit);
 
-	translator.translate(source_text, target_language);
+	translator.translate(source_text, provider_case.target);
 	loop.exec();
 
 	exchange.request = server.request();
@@ -186,6 +190,70 @@ TEST_CASE("web_translator_t::translate, deepl provider reports an unsupported ta
 	REQUIRE(results.size() == 1);
 	CHECK_FALSE(results[0].success);
 	CHECK(results[0].error == "DeepL does not support the target language ca");
+}
+
+TEST_CASE("web_translator_t::translate, deepl provider reports an unsupported source language", "[i]")
+{
+	web_translator_t translator(web_translator_config::load_single(shipped_provider_path("deepl.json").string()));
+	translator.set_provider_settings({ { "api_key", api_key_value } });
+	translator.set_source_language("gl");
+	std::vector<translation_suggestion_t> results;
+	QObject::connect(
+	    &translator,
+	    &web_translator_t::translation_finished,
+	    [&results](translation_suggestion_t result) { results.push_back(result); });
+	translator.translate(source_text, "es");
+	REQUIRE(results.size() == 1);
+	CHECK_FALSE(results[0].success);
+	CHECK(results[0].error == "DeepL does not support the source language gl");
+}
+
+TEST_CASE("web_translator_t::translate, deepl provider sends the regional codes for Latin American Spanish", "[i]")
+{
+	const auto exchange = run_exchange({ "deepl.json",
+	                                     { { "api_key", api_key_value } },
+	                                     R"({"translations":[{"text":"Hola mundo"}]})",
+	                                     "",
+	                                     "es-la",
+	                                     "es-la" });
+	REQUIRE(exchange.finished);
+	const auto fields = form_fields(exchange);
+	CHECK(fields.queryItemValue("target_lang").toStdString() == "ES-419");
+	CHECK(fields.queryItemValue("source_lang").toStdString() == "ES");
+}
+
+TEST_CASE("web_translator_t::translate, deepl provider sends the regional codes for Portuguese", "[i]")
+{
+	const auto brazil = run_exchange({ "deepl.json",
+	                                   { { "api_key", api_key_value } },
+	                                   R"({"translations":[{"text":"Ola"}]})",
+	                                   "",
+	                                   "pt-br",
+	                                   "pt-br" });
+	REQUIRE(brazil.finished);
+	CHECK(form_fields(brazil).queryItemValue("target_lang").toStdString() == "PT-BR");
+	CHECK(form_fields(brazil).queryItemValue("source_lang").toStdString() == "PT");
+	const auto portugal = run_exchange({ "deepl.json",
+	                                     { { "api_key", api_key_value } },
+	                                     R"({"translations":[{"text":"Ola"}]})",
+	                                     "",
+	                                     "pt",
+	                                     "en" });
+	REQUIRE(portugal.finished);
+	CHECK(form_fields(portugal).queryItemValue("target_lang").toStdString() == "PT-PT");
+	CHECK(form_fields(portugal).queryItemValue("source_lang").toStdString() == "EN");
+}
+
+TEST_CASE("web_translator_t::translate, google provider sends the base code for Brazilian Portuguese", "[i]")
+{
+	const auto exchange = run_exchange({ "google.json",
+	                                     { { "api_key", api_key_value } },
+	                                     R"({"data":{"translations":[{"translatedText":"Ola"}]}})",
+	                                     "",
+	                                     "pt-br",
+	                                     "en" });
+	REQUIRE(exchange.finished);
+	CHECK(body_object(exchange)["target"].toString() == "pt");
 }
 
 TEST_CASE("web_translator_config::load_single, deepl endpoint host is chosen from the api key", "[i]")

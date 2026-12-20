@@ -2,6 +2,7 @@
 #include "../io/binary_file_io.hpp"
 #include "../io/json_reader.hpp"
 #include "app_logger.hpp"
+#include <string_view>
 
 std::vector<language_entry_t> language_config::load(const std::string & json_path)
 {
@@ -82,4 +83,24 @@ std::string language_config::resolve_dictionary_prefix(
 		return entry->dictionary_prefix;
 
 	return "";
+}
+
+int language_config::translation_model_index(const std::vector<language_entry_t> & languages, const std::string & code)
+{
+	constexpr std::string_view source_language_code = "EN";
+	if (code == source_language_code)
+		return -1;
+
+	int model_index = 0;
+	for (const auto & entry : languages)
+	{
+		if (entry.code == source_language_code)
+			continue;
+
+		if (entry.code == code)
+			return model_index;
+
+		++model_index;
+	}
+	return -1;
 }

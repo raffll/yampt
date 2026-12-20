@@ -26,6 +26,8 @@
     <UpstreamDict Include="hu_HU"><Folder>hu</Folder></UpstreamDict>
     <UpstreamDict Include="es_ES"><Folder>es</Folder></UpstreamDict>
     <UpstreamDict Include="pt_PT"><Folder>pt-PT</Folder></UpstreamDict>
+    <UpstreamDict Include="pt_BR"><Folder>pt</Folder></UpstreamDict>
+    <UpstreamDict Include="es_MX"><Folder>es-MX</Folder></UpstreamDict>
     <UpstreamDict Include="cs_CZ"><Folder>cs</Folder></UpstreamDict>
     <UpstreamDict Include="sk_SK"><Folder>sk</Folder></UpstreamDict>
     <UpstreamDict Include="sl_SI"><Folder>sl</Folder></UpstreamDict>

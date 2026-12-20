@@ -91,6 +91,7 @@ Create a new JSON file in this folder. The schema:
 | `body` | Request body fields (or query parameters when `body_format` is `"query"`) |
 | `response_path` | Dot-separated path to the translated text in the JSON response |
 | `quota_limit` | Character limit for status display (0 = unlimited/not tracked) |
+| `languages` | Optional. Object keyed by the lowercase yampt language code (for example `pt-br`). Each value has a `source` and a `target` code used by `{{source_lang_code}}` and `{{target_lang_code}}`. Add an entry to support another language; leave a language out and the provider stays selectable but translating reports an error naming the language |
 | `models_endpoint` | Optional GET URL that returns the provider's available models. When set, a Refresh control appears in the Auto Translate panel to fetch the current model list. Supports the same template variables and `headers` as translation requests, so the API key header applies. Omit for static model lists only. |
 | `models_path` | Dot-separated path to the array of model entries in the `models_endpoint` response (e.g. `data` for `{"data": [ ... ]}`). Only used when `models_endpoint` is set. |
 | `models_id_key` | The field within each array element that holds the model ID string. Defaults to `"id"` when omitted. Only used when `models_endpoint` is set. |
@@ -104,9 +105,9 @@ Available in `endpoint`, `headers`, `body`, and the system prompt:
 | `{{api_key}}` | API key from settings |
 | `{{text}}` | Source text to translate |
 | `{{target_lang}}` | Target language code |
-| `{{target_lang_upper}}` | Target language code as DeepL spells it (uppercase; `en` becomes `EN-US`, `pt` becomes `PT-PT`). A language DeepL does not offer fails the request with an error |
+| `{{target_lang_code}}` | Target language code from the provider's `languages` object (DeepL: `ES`, `ES-419`, `PT-PT`, `PT-BR`, `EN-US`). A language the provider does not list fails the request with an error that names the language |
 | `{{source_lang}}` | Source language code |
-| `{{source_lang_upper}}` | Source language code as DeepL spells it (uppercase). A language DeepL does not offer fails the request with an error |
+| `{{source_lang_code}}` | Source language code from the provider's `languages` object. A language without a source code fails the request with an error that names the language |
 | `{{deepl_api_host}}` | DeepL API host for the key: `api-free.deepl.com` for keys ending in `:fx`, `api.deepl.com` for all other keys |
 
 ### Response Path

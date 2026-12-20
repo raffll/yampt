@@ -47,7 +47,7 @@ TEST_CASE("web_translator_config::load_single, parses simple provider", "[u]")
 		},
 		"body": {
 			"text": "{{text}}",
-			"target_lang": "{{target_lang_upper}}"
+			"target_lang": "{{target_lang_code}}"
 		},
 		"response_path": "translations[0].text",
 		"quota_limit": 500000
@@ -63,7 +63,7 @@ TEST_CASE("web_translator_config::load_single, parses simple provider", "[u]")
 	REQUIRE(config.headers.size() == 1);
 	REQUIRE(config.headers.at("Authorization") == "DeepL-Auth-Key {{api_key}}");
 	REQUIRE(config.body_fields.at("text") == "{{text}}");
-	REQUIRE(config.body_fields.at("target_lang") == "{{target_lang_upper}}");
+	REQUIRE(config.body_fields.at("target_lang") == "{{target_lang_code}}");
 	REQUIRE(config.response_path == "translations[0].text");
 	REQUIRE(config.quota_limit == 500000);
 
@@ -314,4 +314,67 @@ REQUIRE(std::find(setting.choices.begin(), setting.choices.end(), retired) == se
 }
 }
 }
+}
+
+TEST_CASE("web_translator_config::parse_string, languages list source and target codes", "[u]")
+{
+	const auto config = web_translator_config::parse_string(
+	    R"({
+		"name": "Sample",
+		"endpoint": "https://example.com",
+		"languages": {
+			"en": { "source": "EN", "target": "EN-US" },
+			"pt-br": { "target": "PT-BR" }
+		}
+	})",
+	    "sample");
+	REQUIRE(config.languages.size() == 2);
+	CHECK(config.languages.at("en").source_code == "EN");
+	CHECK(config.languages.at("en").target_code == "EN-US");
+	CHECK(config.languages.at("pt-br").source_code.empty());
+	CHECK(config.languages.at("pt-br").target_code == "PT-BR");
+}
+
+TEST_CASE("web_translator_config::target_language_code, matches case-insensitively", "[u]")
+{
+	const auto config = web_translator_config::parse_string(
+	    R"({ "name": "Sample", "languages": { "pt-br": { "source": "PT", "target": "PT-BR" } } })",
+	    "sample");
+	CHECK(web_translator_config::target_language_code(config, "PT-BR") == "PT-BR");
+	CHECK(web_translator_config::source_language_code(config, "pt-br") == "PT");
+}
+
+TEST_CASE("web_translator_config::source_language_code, role without a code is unsupported", "[u]")
+{
+	const auto config = web_translator_config::parse_string(
+	    R"({ "name": "Sample", "languages": { "pt-br": { "target": "PT-BR" } } })",
+	    "sample");
+	CHECK_FALSE(web_translator_config::source_language_code(config, "pt-br").has_value());
+	CHECK_FALSE(web_translator_config::target_language_code(config, "ca").has_value());
+	CHECK_FALSE(web_translator_config::target_language_code(config, "").has_value());
+}
+
+TEST_CASE("web_translator_config::target_language_code, shipped providers cover the regional codes", "[i]")
+{
+	const auto deepl = web_translator_config::load_single((shipped_providers_dir() / "deepl.json").string());
+	CHECK(web_translator_config::target_language_code(deepl, "pt") == "PT-PT");
+	CHECK(web_translator_config::target_language_code(deepl, "pt-br") == "PT-BR");
+	CHECK(web_translator_config::target_language_code(deepl, "es") == "ES");
+	CHECK(web_translator_config::target_language_code(deepl, "es-la") == "ES-419");
+	CHECK(web_translator_config::target_language_code(deepl, "en") == "EN-US");
+	CHECK(web_translator_config::source_language_code(deepl, "pt-br") == "PT");
+	CHECK(web_translator_config::source_language_code(deepl, "es-la") == "ES");
+	CHECK(web_translator_config::target_language_code(deepl, "PL") == "PL");
+CHECK(web_translator_config::source_language_code(deepl, "en") == "EN");
+CHECK(web_translator_config::source_language_code(deepl, "PT") == "PT");
+CHECK(web_translator_config::source_language_code(deepl, "de") == "DE");
+for (const auto * unsupported : { "ca", "hr", "sr", "gl", "" })
+{
+CHECK_FALSE(web_translator_config::target_language_code(deepl, unsupported).has_value());
+CHECK_FALSE(web_translator_config::source_language_code(deepl, unsupported).has_value());
+}
+	const auto google = web_translator_config::load_single((shipped_providers_dir() / "google.json").string());
+	CHECK(web_translator_config::target_language_code(google, "pt-br") == "pt");
+	CHECK(web_translator_config::target_language_code(google, "es-la") == "es");
+	CHECK(web_translator_config::target_language_code(google, "gl") == "gl");
 }
