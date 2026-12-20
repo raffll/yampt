@@ -3,6 +3,7 @@
 ## [XXX]
 
 ### yTranslator
+
 - [NEW] Portuguese (Brazil) and Spanish (Latin America) are available as separate languages next to Portuguese (Portugal) and Spanish (Spain), each with its own spell-check dictionary. DeepL translates into them as PT-BR and ES-419. Every web translation provider file in the providers folder now lists the language codes it uses, so a provider that lacks a language still shows in the list and translating to or from that language reports an error naming the language
 - [CHANGE] Portuguese is now listed as Portuguese (Portugal) and Spanish as Spanish (Spain). Their codes PT and ES are unchanged, so saved language settings, tags and dictionary file names keep working
 - [CHANGE] Custom web translation provider files must replace the {{target_lang_upper}} and {{source_lang_upper}} placeholders with {{target_lang_code}} and {{source_lang_code}} and list their language codes in a `languages` object, as described in providers/README.md. The old placeholders are no longer replaced and are sent as written
@@ -18,6 +19,7 @@
 - [REMOVE] Export as Reference Pool is gone from the EET file menu. Use Import Against Source Plugin, which now brings in everything the EET file translates and gives a dictionary you can apply
 
 ### yEditor
+
 - [NEW] Advanced Filters has a Conflict Display group with two checkboxes, Show CELL:NAM0 conflicts and Show LTEX:INTV conflicts. Both are off by default, so a cell that differs only in its object count and a land texture that differs only in its texture index still show as no conflict, as before. Turning one on shows those differences as conflicts with the usual colors in the navigation tree and the record view, and the cell object count row appears in the record view. The merged patch is not affected
 - [NEW] Content you excluded from the merged patch now shows [Excluded] before its name: excluded plugins in the navigation tree and in their record view column header, excluded record types and records in the navigation tree, and excluded sub-records in the record view. Hovering the tag lists the rules that exclude it
 - [NEW] yEditor can write the record view of chosen records to a JSON file from the command line, for automated checks: yEditor --dump-state out.json [--merge] --record TYPE:ID (--folder <path> | plugin1 plugin2 ...). It runs the same steps as the window with your settings, exclusion rules and locks, writes the rows exactly as the record view shows them, and closes without opening a window or saving anything else
@@ -50,6 +52,7 @@
 ## [0.1321] - 2026-11-30
 
 ### yEditor
+
 - [FIX] Leveled list and container items are lined up by item again when comparing plugins. Since 0.1303 the rows were matched by position, so when a plugin added, removed, or reordered items, every row after that point compared different items. The same item now sits on the same row in every plugin, and an item listed more than once gets one row per copy, so the second copy lines up with the second copy in the other plugins
 - [FIX] Dialogue response conditions are now compared by position, the way the game reads them: the first condition of each plugin sits on Condition #0, the second on Condition #1, and so on. Previously they were matched by their text, so the same condition in a different slot got its own row and a response could show more than its six conditions
 - [FIX] The merged patch now takes a dialogue response's conditions together from the winning plugin. Previously conditions were merged one by one, so conditions from a lower-priority plugin could be mixed into the winning plugin's list, changing when the response appears in game
@@ -62,6 +65,7 @@
 ## [0.1303] - 2026-11-15
 
 ### yTranslator
+
 - [NEW] Importing a translation file against a source plugin. Right-click an EET file and choose Import Against Source Plugin to build a complete, applicable dictionary: yTranslator reads the plugin for the correct record structure and fills in the translations from the file, matching them up by their original text. Dialogue responses, dialogue choices, and place names now import alongside item and spell names, instead of only item names coming through. The app offers the matching plugin automatically by reading the file name, and lets you pick one by hand when it cannot find it; cancelling the picker aborts the import
 - [CHANGE] The EET right-click action that produced a plain dictionary is renamed Export as Reference Pool, to make clear it creates a non-applicable reference dictionary rather than one that can be applied to a plugin. For an applicable result, use the new Import Against Source Plugin action instead
 - [FIX] Editing one occurrence of an already-propagated translation now spreads the new text to all its duplicate occurrences again, keeping the whole group in sync. Previously only the single edited entry changed and the other duplicates kept the old text. Entries you manually finalized with another status (Translated, In Progress, Generated, and so on) are still left unchanged
@@ -70,6 +74,7 @@
 - [FIX] Importing a translation file against a source plugin no longer adds unrelated cell names from the master plugins to the dictionary. Only the place names the chosen plugin actually uses in its dialogue are added
 
 ### yEditor
+
 - [NEW] A Show OpenMW Stubs item in the View menu hides or shows the double-extension OpenMW stub placeholder plugins in the navigation tree. It is off by default, so the placeholders stay out of the way while the real files they stand in for remain visible, and the choice is remembered between sessions. The toggle only changes what is shown; it never changes what is loaded
 - [NEW] The Advanced Filters dialog has two new Special options. Locked Only restricts the navigation tree to records locked in the merged patch, and Excluded Only restricts it to records excluded from the merge by your exclusion rules. Both are off by default and may be combined with each other and the dialog's other criteria; when both are on, only records that are both locked and excluded remain
 - [FIX] A value you change on a locked field (or locked record) is now kept in the merged patch. Previously, after you locked a record and then edited one of its values, rebuilding the merged patch reverted that value to what it was when you first locked it; the edit is now preserved through the merge for every lock scope
@@ -85,18 +90,21 @@
 - [FIX] Dialogue responses in a saved plugin now always sit under their own dialogue topic. Previously the merged patch wrote merged responses without the topic they belong to, so they were filed under whatever topic happened to come before them, or under none, and could appear in the wrong conversation or not at all. Each response is now written right after its topic, and the topic is taken from the winning plugin when the patch does not already contain it
 
 ### Both Apps
+
 - [NEW] Everything shown in the Log tab is also written to yEditor.log or yTranslator.log in your temporary folder, started fresh each time the app opens and with the time on every line, so it can be read after the window is closed or attached to a bug report. Starting either app from a command prompt with `--console` also prints each line there as it happens, and `--debug` adds extra diagnostic lines marked [debug]
 - [FIX] The character-level difference highlight now lines up correctly on text with accented or non-Latin characters. Previously, when a value contained letters such as Polish ł or ę, Cyrillic letters, or punctuation like an en-dash, the highlight marking what changed could be shifted by a couple of characters; it now falls exactly on the characters that differ
 
 ## [0.1264] - 2026-10-13
 
 ### yTranslator
+
 - [NEW] The toolbar has a Clear button next to the search field that empties the filter, as an alternative to pressing Escape
 - [NEW] NPC display-name entries now show the character's gender next to the name in the Annotations panel, the same way dialogue entries show the speaker's gender; it appears in dictionaries created after this change
 - [CHANGE] The blue dialogue-topic highlighting in the Original and Translation boxes now appears only while editing a dialogue topic or dialogue response entry; on all other record types it is no longer shown. The green glossary highlighting is unaffected and still appears for every record type
 - [FIX] Propagating a translation now only applies to entries that are Untranslated. Entries with any other status — Translated, In Progress, Generated, and so on — are left unchanged
 
 ### yEditor
+
 - [NEW] When two plugins change the owner of the same placed object in a cell (the person or faction who gets angry if you steal it), the merged patch now keeps that owner change instead of losing it. Only the owner is merged: the object otherwise stays exactly as the winning plugin left it, and no other placed objects are copied. This applies to changing an owner, adding one, or clearing one
 - [NEW] In the navigation tree you can jump to a plugin by typing: with the tree focused, press a letter or number key and the selection moves to the next plugin whose file name begins with that character, wrapping back to the top after the last match. Only plugin rows respond, so the keys never land on a record
 - [CHANGE] The window title now shows the [Active] marker before the active plugin's file name (for example "yEditor - [Active] Merged Patch.esp"), matching the [Active] label already shown in the navigation tree and record view
@@ -114,11 +122,13 @@
 ## [0.1233] - 2026-09-15
 
 ### yTranslator
+
 - [CHANGE] Copy Original (F8), Set In Progress (F9), Set Translated (F10), and Set Untranslated (Del) now apply to every selected row instead of only the active one, and all four appear in the Records context menu with their shortcut keys shown; Set Untranslated clears the translation and sets the status to Untranslated, the same as pressing Del
 - [CHANGE] The Statuses tab counts now reflect the active type filter, showing the tally within that subset (for example the counts for a soloed CELL type) instead of always counting the whole dictionary; the counts are not narrowed by the status selection or the search field
 - [FIX] Converting a plugin now rewrites compiled script data correctly, so translated scripts run in the original Morrowind engine and open in the Construction Set without errors. Message boxes, say subtitles, and choice options keep their exact translated text (including multi-line messages that use the vertical bar), message-box buttons are translated, and a topic reference is no longer confused with an identically named creature or object elsewhere in the same script
 
 ### yEditor
+
 - [NEW] Build a plugin by hand into any target, not only the merged patch. One loaded plugin is the active plugin, marked with an [Active] label in the navigation tree and record view, and it receives every copied record, sub-record, and field. Create New Plugin in the toolbar makes an empty plugin and sets it active; Set as Active Plugin in a plugin's right-click menu switches the target. The merged patch is active by default, so existing workflows are unchanged. Only one plugin is active at a time, and switching offers to save the current one first
 - [NEW] Lock an entire record directly from the navigation tree: right-click a record under the merged patch and choose Lock in Merged Patch to freeze the whole record, or Unlock in Merged Patch to release it
 - [NEW] Fields that must merge together as a pair are marked in the record view with a "> " prefix before both of their names, showing that the two values always come from the same plugin during a merge and are never split. This covers a creature's attack damage minimum and maximum, a weapon's chop, slash, and thrust damage minimums and maximums, and the magnitude minimum and maximum of enchantment, spell, potion, and ingredient effects
@@ -167,11 +177,13 @@
 - [REMOVE] Direct in-place editing of loaded plugins has been removed, along with its Editing settings page. Records are now built up by copying into the active plugin (the merged patch by default), and only the active plugin's column receives changes
 
 ### Both Apps
+
 - [CHANGE] The log panel no longer wraps long lines; instead it scrolls horizontally, so each log entry stays on one line
 
 ## [0.1135] - 2026-09-04
 
 ### yTranslator
+
 - [NEW] Added Spanish and Portuguese, plus Czech, Slovak, Slovenian, Croatian, Romanian, Ukrainian, Bulgarian, Serbian, Dutch, Swedish, Danish, Norwegian Bokmal, Finnish, Catalan, and Galician as target languages; Finnish can be translated but has no spell-check dictionary
 - [NEW] Apply Topic Tags in a dictionary's right-click menu: wraps dialogue topics found in the text of dialogue responses in hyperlink tags so they appear as clickable links in-game. It also tags inflected forms of topics (read from the dictionary's generated .top file) where they do not collide with a direct topic link. All dialogue responses are tagged regardless of their status, excluding voice lines. Changes are recorded in history and can be reverted, and re-running refreshes the tags rather than duplicating them
 - [NEW] Remove Topic Tags in a dictionary's right-click menu: strips all topic hyperlink tags from dialogue responses; the change is recorded in history and can be reverted
@@ -199,6 +211,7 @@
 - [FIX] Grammar and topic highlights in the translation editor now refresh correctly when text is edited back to its original value — removing a double space now clears the grammar mark, and reverting a broken topic tag to a valid form restores its highlight
 
 ### yEditor
+
 - [NEW] Sync Scrolling: a View menu toggle binds scrolling between the two comparison panes in the Edit panel, so both sides move together; the state persists between sessions
 - [NEW] When a field edit is invalid, the reason is shown in the status bar instead of only marking the field red
 - [NEW] Remove Record from Plugin: right-click a record in a loaded plugin to delete it from that plugin; the record is dropped when the plugin is saved. This cannot be undone. The option is greyed out unless editing is enabled
@@ -238,6 +251,7 @@
 ## [0.1060] - 2026-08-31
 
 ### yEditor
+
 - [CHANGE] Merged-patch context menu actions renamed for clarity: "Remove Sub-Record", "Remove Group", and the navigation tree's "Remove" are now "Remove Sub-Record from Merged Patch", "Remove Group from Merged Patch", and "Remove Record from Merged Patch"
 - [FIX] Text with accented or non-English characters (such as the curly quotes in book text) now renders correctly using the codepage chosen in settings, instead of showing replacement symbols
 - [FIX] Changing the text codepage in settings now updates the navigation tree and record view immediately; the Edit panel updates the next time a record cell is selected
@@ -248,6 +262,7 @@
 ## [0.1054] - 2026-08-30
 
 ### yTranslator
+
 - [NEW] Enchantment annotation: FNAM entries for weapons, armor, clothing, and books now show the enchantment ID in the Annotations panel when the item is enchanted
 - [NEW] Revert from record table context menu: right-click selected entries → Revert restores previous text and status from history
 - [NEW] Encoding line in Language settings: shows which codepage the selected native language uses for plugin text
@@ -265,6 +280,7 @@
 - [FIX] Localization YAML block scalars written with the keep indicator (|+) are now read correctly instead of being treated as broken entries
 
 ### yEditor
+
 - [NEW] Enable Editing: a single toolbar toggle makes decoded fields editable in the Edit panel for all plugins (combobox for flags and enums); starts disabled each time the app opens
 - [NEW] View menu: Toggle Sidebar and Toggle Bottom Panel hide or show the navigation and edit/log panels; state persists across sessions
 - [NEW] Lua handler conflict detection in a separate Lua tab: scans OpenMW Lua scripts and highlights conflicting handler registrations between mods
@@ -290,6 +306,7 @@
 - [FIX] Dialogue conditions (INFO records) now read as a single line such as `Journal "IL_TalosTreason" >= 10`, grouped under a numbered Condition entry; the condition type and comparison operator show as words (Journal, Dead, Local, `==`, `>=`), function conditions show the function name, variable conditions show the variable storage type, and the comparison value appears as a sub-record, instead of raw hex bytes
 
 ### Both Apps
+
 - [NEW] Linux support: builds with CMake and system libraries, AUR package available
 - [NEW] Cross-platform resource paths: shared data in `/usr/share/yampt/`, user data in `~/.yampt/`
 - [FIX] Disabled widgets now show greyed-out text on all platforms
@@ -302,6 +319,7 @@
 ## [0.940] - 2026-07-29
 
 ### yTranslator
+
 - [NEW] Find/Replace dialog (Tools menu) with regex, case sensitivity, and batch undo
 - [NEW] "Replaced" status assigned to entries modified by Find/Replace
 - [NEW] EET file import: export ESP-ESM Translator dictionaries to JSON (partial support)
@@ -358,6 +376,7 @@
 - [FIX] Propagation: entries with leading/trailing whitespace differences now match correctly
 
 ### yEditor
+
 - [NEW] Dialogue INFO chain resolved using OpenMW ordering algorithm (PNAM-based insertion)
 - [NEW] Plugin cleaning: removes evil GMSTs and junk cells from all loaded plugins
 - [NEW] Header repair: update master file sizes in plugin headers to match actual files on disk
@@ -372,11 +391,13 @@
 - [CHANGE] Filter dialog: record type list unchecked by default (all unchecked = show all)
 
 ### Both Apps
+
 - [NEW] Localization support: all UI strings wrapped with `tr()` for Qt translation system
 
 ## [0.842] - 2026-07-05
 
 ### yTranslator
+
 - [NEW] Settings dialog (appearance, shortcuts, language, translation engine)
 - [NEW] Workspace folder watches for file changes and refreshes automatically
 - [NEW] Multi-layer highlighting (MWScript, hyperlinks, glossary, forbidden characters)
@@ -384,6 +405,7 @@
 - [CHANGE] Consistent syntax coloring across all editor panels
 
 ### yEditor
+
 - [NEW] Automatic merged patch creation (leveled lists, dialogues, three-way object merge)
 - [NEW] Fog fix, summon fix, and cell name fix applied automatically to merged patches
 - [NEW] Copy records, groups, or individual fields to the merged patch via right-click menu
@@ -399,11 +421,13 @@
 - [CHANGE] Entries from different plugins aligned by content identity (item ID, object index, rank) instead of file order
 
 ### Both Apps
+
 - [NEW] Dark mode
 
 ## [0.735] - 2026-06-21
 
 ### Both Apps
+
 - [NEW] yTranslator: translation workbench with spell check, annotations, history, and translation suggestions
 - [NEW] yEditor: plugin conflict viewer and merged patch creator (xEdit-like)
 - [NEW] JSON dictionary format with per-entry status tracking

@@ -66,6 +66,7 @@ Format: `"owner::member, description"`, for example `"dict_merger_t::add_record,
 - The description after the comma is a short lowercase phrase. There is no length limit; keep names concise.
 - Every test carries a layer tag: `[u]`, `[i]` or `[pbt]` (`[.real]` for a hidden test that uses real game files and runs only on request). Feature tags such as `[eet_import]` or `[gui]` are added next to it. Names are unique.
 - `scripts/source-code-checks/check_test_names.py` checks all of this, including that the owner and the member exist in production code (`--self-check` tests the checker), and the pre-commit check runs it whenever test sources are staged.
+- `scripts/source-code-checks/check_test_sources_listed.py` checks that every `.cpp` under `yampt.tests/source` is compiled by `yampt.tests.vcxproj`, so a test file that is not listed cannot silently stop running. `check_vcxproj_filters.py` checks that every project's `.vcxproj.filters` lists the same files as its `.vcxproj`. `check_changelog_format.py` checks the format of `CHANGELOG.md`. Each has a `--self-check`, and the pre-commit check runs each one when a file it reads is staged.
 
 ## App Integration Tests
 

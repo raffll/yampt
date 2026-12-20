@@ -99,6 +99,21 @@ if ($stagedTests.Count -gt 0) {
         $problems += @($nameReport | Where-Object { $_ -match '<-' } | Select-Object -First 15 | ForEach-Object { "test name: $_" })
     }
 }
+# Source checks: each runs when a file it reads is staged (not covered by YAMPT_ALLOW_DELETIONS).
+function Invoke-SourceCheck([string]$scriptName, [string]$stagedPattern) {
+    $staged = @(Invoke-Git diff --cached --name-only | Where-Object { $_ -match $stagedPattern })
+    if ($staged.Count -eq 0) { return }
+    $savedPreference = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    $report = @(& py (Join-Path $RepoRoot "scripts/source-code-checks/$scriptName") 2>&1 | ForEach-Object { "$_" })
+    $exitCode = $LASTEXITCODE
+    $ErrorActionPreference = $savedPreference
+    if ($exitCode -eq 0) { return }
+    $script:problems += @($report | Where-Object { $_ -match '\S' } | Select-Object -First 15 | ForEach-Object { "${scriptName}: $_" })
+}
+Invoke-SourceCheck "check_changelog_format.py" '^CHANGELOG\.md$'
+Invoke-SourceCheck "check_test_sources_listed.py" '^yampt\.tests/(source/.+\.cpp|yampt\.tests\.vcxproj)$'
+Invoke-SourceCheck "check_vcxproj_filters.py" '^yampt\.[^/]+/.+\.(vcxproj|vcxproj\.filters|cpp|hpp)$'
 # Doc link check: every .kiro/, docs/, scripts/ path named in a tracked .md file exists.
 $linkPattern = '(?<![\w/.\-])(?:\.kiro|docs|scripts)/[A-Za-z0-9_./\-*<>\[\]]*'
 foreach ($md in @(Invoke-Git ls-files "*.md")) {
