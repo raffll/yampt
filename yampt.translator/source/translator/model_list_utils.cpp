@@ -88,6 +88,14 @@ bool is_model_listed(const std::vector<std::string> & choices, const std::string
 	return std::find(choices.begin(), choices.end(), model_name) != choices.end();
 }
 
+std::string saved_or_default_model(const std::string & saved_model, const std::string & default_model)
+{
+	if (saved_model.empty())
+		return default_model;
+
+	return saved_model;
+}
+
 bool is_retired_model(const std::vector<std::string> & choices, const std::string & model_name)
 {
 	return !model_name.empty() && !is_model_listed(choices, model_name);

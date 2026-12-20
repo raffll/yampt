@@ -478,10 +478,7 @@ std::string translation_suggestion_view_t::saved_model_name(
 	const std::string & default_model) const
 {
 	const auto stored = m_settings != nullptr ? m_settings->web_provider_setting(identifier, "model") : std::string();
-	if (stored.empty())
-		return default_model;
-
-	return stored;
+	return model_list_utils::saved_or_default_model(stored, default_model);
 }
 
 void translation_suggestion_view_t::set_glossary_fn(std::function<std::string(const std::string &)> fn)

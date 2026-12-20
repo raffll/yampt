@@ -112,3 +112,9 @@ TEST_CASE("model_list_utils::is_retired_model, saved model missing from choices 
 	REQUIRE_FALSE(model_list_utils::is_retired_model(choices, "two"));
 	REQUIRE_FALSE(model_list_utils::is_retired_model(choices, std::string()));
 }
+
+TEST_CASE("model_list_utils::saved_or_default_model, empty saved model gives the default", "[u]")
+{
+	REQUIRE(model_list_utils::saved_or_default_model(std::string(), "default_model") == "default_model");
+	REQUIRE(model_list_utils::saved_or_default_model("saved_model", "default_model") == "saved_model");
+}
