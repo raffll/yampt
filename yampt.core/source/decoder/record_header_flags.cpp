@@ -1,4 +1,5 @@
 #include "record_header_flags.hpp"
+#include "../utility/version_range.hpp"
 #include <cstring>
 
 namespace record_header_flags {
@@ -31,7 +32,7 @@ uint32_t merge_flags(const std::vector<std::string> & versions)
 	const uint32_t winner = read_flags(versions.back());
 	uint32_t merged = winner;
 
-	for (size_t version_idx = versions.size() - 2; version_idx >= 1; --version_idx)
+	for (const auto version_idx : version_range::intermediate_indices_descending(versions.size()))
 	{
 		const uint32_t inter = read_flags(versions[version_idx]);
 		for (int bit = 0; bit < 32; ++bit)

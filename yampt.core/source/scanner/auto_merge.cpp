@@ -1,5 +1,6 @@
 #include "auto_merge.hpp"
 #include "../utility/record_behavior.hpp"
+#include "../utility/version_range.hpp"
 #include "cell_name_fixer.hpp"
 #include "fog_fixer.hpp"
 #include "leveled_list_merge.hpp"
@@ -228,7 +229,7 @@ size_t auto_merge_t::apply_patch_priority(
 	if (winner != first)
 		return winner_version;
 
-	for (size_t v = contents.size() - 2; v >= 1; --v)
+	for (const auto v : version_range::intermediate_indices_descending(contents.size()))
 	{
 		const auto & filename = m_scan.plugin_filename(group.versions[v].plugin_idx);
 		if (!m_config.patch_plugins.count(filename))

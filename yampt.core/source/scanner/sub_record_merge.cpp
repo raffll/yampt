@@ -5,6 +5,7 @@
 #include "../utility/app_logger.hpp"
 #include "../utility/record_behavior.hpp"
 #include "../utility/string_utils.hpp"
+#include "../utility/version_range.hpp"
 #include "record_text_equality.hpp"
 #include <algorithm>
 #include <cstring>
@@ -1185,7 +1186,7 @@ bool sub_record_merge_t::is_armor_part_removed_by_intermediate(
 	if (winner_group.sub_records != first_group.sub_records)
 		return false;
 
-	for (size_t version_idx = context.versions.size() - 2; version_idx >= 1; --version_idx)
+	for (const auto version_idx : version_range::intermediate_indices_descending(context.versions.size()))
 	{
 		const auto inter_part = partition_armor(context.versions[version_idx], context.rec_type);
 		const auto inter_map = build_armor_part_map(inter_part.groups);
@@ -1219,7 +1220,7 @@ void sub_record_merge_t::merge_winner_armor_groups(const armor_merge_context_t &
 
 		auto merged_subs = winner_group.sub_records;
 
-		for (size_t version_idx = context.versions.size() - 2; version_idx >= 1; --version_idx)
+		for (const auto version_idx : version_range::intermediate_indices_descending(context.versions.size()))
 		{
 			const auto inter_part = partition_armor(context.versions[version_idx], context.rec_type);
 			const auto inter_map = build_armor_part_map(inter_part.groups);
@@ -1242,7 +1243,7 @@ void sub_record_merge_t::merge_winner_armor_groups(const armor_merge_context_t &
 
 void sub_record_merge_t::collect_intermediate_armor_additions(const armor_merge_context_t & context)
 {
-	for (size_t version_idx = context.versions.size() - 2; version_idx >= 1; --version_idx)
+	for (const auto version_idx : version_range::intermediate_indices_descending(context.versions.size()))
 	{
 		const auto inter_part = partition_armor(context.versions[version_idx], context.rec_type);
 
@@ -1328,7 +1329,7 @@ merge_result_t sub_record_merge_t::merge_armor_parts(const merge_input_t & input
 
 	auto merged_header = winner_part.header;
 
-	for (size_t version_idx = versions.size() - 2; version_idx >= 1; --version_idx)
+	for (const auto version_idx : version_range::intermediate_indices_descending(versions.size()))
 	{
 		const auto inter_part = partition_armor(versions[version_idx], input.rec_type);
 		apply_intermediate(merged_header, first_part.header, inter_part.header, winner_part.header, input.rec_type);
@@ -1730,7 +1731,7 @@ merge_result_t sub_record_merge_t::merge_generic(const merge_input_t & input)
 	const auto & winner_subs = effective_versions.back();
 	auto output = winner_subs;
 
-	for (size_t version_idx = versions.size() - 2; version_idx >= 1; --version_idx)
+	for (const auto version_idx : version_range::intermediate_indices_descending(versions.size()))
 		apply_intermediate(output, first_subs, effective_versions[version_idx], winner_subs, input.rec_type);
 
 	const auto variable_size_result = merge_variable_size_phase(input, winner_subs, output);
@@ -1795,7 +1796,7 @@ sub_record_sequence_t sub_record_merge_t::merge_enam_phase(
 	for (const auto & slot : collect_enam_data(winner_subs))
 		merged_enam_data += slot;
 
-	for (size_t version_idx = versions.size() - 2; version_idx >= 1; --version_idx)
+	for (const auto version_idx : version_range::intermediate_indices_descending(versions.size()))
 	{
 		const auto inter_subs = parse_sub_records(versions[version_idx]);
 		const auto inter_enams = collect_enam_data(inter_subs);
@@ -1822,7 +1823,7 @@ sub_record_sequence_t sub_record_merge_t::merge_keyed_list_phase(
 	const auto winner_items = collect_entries_of_type(winner_subs, sub_type);
 
 	size_t first_contributing = 1;
-	for (size_t version_idx = versions.size() - 1; version_idx >= 1; --version_idx)
+	for (const auto version_idx : version_range::non_first_indices_descending(versions.size()))
 	{
 		if (input.patch_version_indices.count(version_idx))
 		{

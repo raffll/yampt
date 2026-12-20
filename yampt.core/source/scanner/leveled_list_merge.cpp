@@ -6,6 +6,7 @@
 #include "../utility/domain_types.hpp"
 #include "../utility/record_behavior.hpp"
 #include "../utility/string_utils.hpp"
+#include "../utility/version_range.hpp"
 #include <algorithm>
 #include <cstring>
 #include <map>
@@ -82,7 +83,7 @@ static std::string merge_header_part(const std::vector<std::string> & versions, 
 	const auto winner_header = extract_header_subs(versions.back(), rec_type);
 	auto output = winner_header;
 
-	for (size_t version_idx = versions.size() - 2; version_idx >= 1; --version_idx)
+	for (const auto version_idx : version_range::intermediate_indices_descending(versions.size()))
 	{
 		const auto inter_header = extract_header_subs(versions[version_idx], rec_type);
 		sub_record_merge_t::apply_intermediate(output, first_header, inter_header, winner_header, rec_type);
