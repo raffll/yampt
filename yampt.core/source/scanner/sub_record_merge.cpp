@@ -1011,6 +1011,9 @@ armor_partition_t sub_record_merge_t::partition_armor(const std::string & conten
 
 		if (starts_body_part)
 		{
+			if (result.groups.empty())
+				result.parts_offset = result.header.size();
+
 			in_body_part = true;
 
 			armor_part_group_t group;
@@ -1033,6 +1036,9 @@ armor_partition_t sub_record_merge_t::partition_armor(const std::string & conten
 		in_body_part = false;
 		result.header.push_back(entry);
 	}
+
+	if (result.groups.empty())
+		result.parts_offset = result.header.size();
 
 	return result;
 }
@@ -1075,19 +1081,22 @@ static void order_armor_group(armor_part_group_t & group, const std::string & re
 
 std::string sub_record_merge_t::reconstruct_armor(
     const std::string & winner_content,
-    const sub_record_sequence_t & header,
-    const std::vector<armor_part_group_t> & groups)
+    const armor_partition_t & merged_partition)
 {
+	const auto & header = merged_partition.header;
 	std::string body;
 
-	for (const auto & entry : header)
-		body += serialize_sub_record(entry);
+	for (size_t header_idx = 0; header_idx < merged_partition.parts_offset; ++header_idx)
+		body += serialize_sub_record(header[header_idx]);
 
-	for (const auto & group : groups)
+	for (const auto & group : merged_partition.groups)
 	{
 		for (const auto & entry : group.sub_records)
 			body += serialize_sub_record(entry);
 	}
+
+	for (size_t header_idx = merged_partition.parts_offset; header_idx < header.size(); ++header_idx)
+		body += serialize_sub_record(header[header_idx]);
 
 	std::string result = winner_content.substr(0, record_header_size);
 	const auto body_size = domain_types::convert_uint_to_string_byte_array(body.size());
@@ -1187,6 +1196,50 @@ void sub_record_merge_t::collect_intermediate_armor_additions(const armor_merge_
 	}
 }
 
+static size_t winner_part_rank(const std::vector<armor_part_group_t> & winner_groups, uint32_t armor_index)
+{
+	const auto it_winner =
+	    std::find_if(winner_groups.begin(), winner_groups.end(), [armor_index](const armor_part_group_t & group) {
+		return group.armor_index == armor_index;
+	});
+
+	return static_cast<size_t>(std::distance(winner_groups.begin(), it_winner));
+}
+
+static void order_armor_groups_like_winner(
+    std::vector<armor_part_group_t> & merged_groups,
+    const std::vector<armor_part_group_t> & winner_groups)
+{
+	std::stable_sort(
+	    merged_groups.begin(),
+	    merged_groups.end(),
+	    [&winner_groups](const armor_part_group_t & lhs, const armor_part_group_t & rhs)
+	{
+		const auto lhs_rank = winner_part_rank(winner_groups, lhs.armor_index);
+		const auto rhs_rank = winner_part_rank(winner_groups, rhs.armor_index);
+		if (lhs_rank != rhs_rank)
+			return lhs_rank < rhs_rank;
+
+		return lhs.armor_index < rhs.armor_index;
+	});
+}
+
+static size_t merged_armor_parts_offset(
+    const sub_record_sequence_t & merged_header,
+    const armor_partition_t & winner_part)
+{
+	if (winner_part.parts_offset == winner_part.header.size())
+		return merged_header.size();
+
+	const auto & first_trailing_type = winner_part.header[winner_part.parts_offset].type;
+	const auto it_trailing = std::find_if(
+	    merged_header.begin(), merged_header.end(), [&first_trailing_type](const sub_record_entry_t & entry) {
+		return entry.type == first_trailing_type;
+	});
+
+	return static_cast<size_t>(std::distance(merged_header.begin(), it_trailing));
+}
+
 merge_result_t sub_record_merge_t::merge_armor_parts(const merge_input_t & input)
 {
 	const auto & versions = input.version_contents;
@@ -1216,15 +1269,14 @@ merge_result_t sub_record_merge_t::merge_armor_parts(const merge_input_t & input
 	merge_winner_armor_groups(armor_context);
 	collect_intermediate_armor_additions(armor_context);
 
-	std::sort(
-	    merged_groups.begin(), merged_groups.end(), [](const armor_part_group_t & lhs, const armor_part_group_t & rhs) {
-		return lhs.armor_index < rhs.armor_index;
-	});
+	order_armor_groups_like_winner(merged_groups, winner_part.groups);
 
 	for (auto & group : merged_groups)
 		order_armor_group(group, input.rec_type);
 
-	auto result = reconstruct_armor(winner_content, merged_header, merged_groups);
+	const auto parts_offset = merged_armor_parts_offset(merged_header, winner_part);
+	auto result =
+	    reconstruct_armor(winner_content, { std::move(merged_header), std::move(merged_groups), parts_offset });
 
 	const uint32_t merged_flags = record_header_flags::merge_flags(versions);
 	record_header_flags::write_flags(result, merged_flags);

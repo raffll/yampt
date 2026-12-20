@@ -64,6 +64,7 @@ struct armor_partition_t
 {
 	sub_record_sequence_t header;
 	std::vector<armor_part_group_t> groups;
+	size_t parts_offset = 0;
 };
 
 using armor_part_map_t = std::map<uint32_t, armor_part_group_t>;
@@ -190,8 +191,7 @@ private:
 	static armor_part_map_t build_armor_part_map(const std::vector<armor_part_group_t> & groups);
 	static std::string reconstruct_armor(
 	    const std::string & winner_content,
-	    const sub_record_sequence_t & header,
-	    const std::vector<armor_part_group_t> & groups);
+	    const armor_partition_t & merged_partition);
 
 	struct armor_merge_context_t
 	{

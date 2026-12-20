@@ -215,6 +215,43 @@ TEST_CASE("sub_record_merge_t::merge, armor parts in a different order are writt
 	}
 }
 
+static std::string make_item_with_value(const std::string & rec_type, const std::vector<part_t> & parts, char value)
+{
+	const std::string data_type = rec_type == "ARMO" ? "AODT" : "CTDT";
+	const std::string zero_data(rec_type == "ARMO" ? 24 : 12, '\0');
+	auto value_data = zero_data;
+	value_data.front() = value;
+	const auto zero_sub = make_sub(data_type, zero_data);
+	auto content = make_item(rec_type, parts);
+	content.replace(content.find(zero_sub), zero_sub.size(), make_sub(data_type, value_data));
+	return content;
+}
+
+TEST_CASE(
+    "sub_record_merge_t::merge, armor parts in the winner's order are not rewritten when only data changed",
+    "[u]")
+{
+	for (const std::string rec_type : { "ARMO", "CLOT" })
+	{
+		INFO(rec_type);
+		const part_t groin { 4, "a_groin", "" };
+		const part_t left_upper_leg { 22, "a_ul", "" };
+		const part_t right_upper_leg { 21, "a_ul", "" };
+		const std::vector<part_t> parts { groin, left_upper_leg, right_upper_leg };
+		merge_input_t input;
+		input.rec_type = rec_type;
+		input.record_id = "test_item";
+		input.version_contents = { make_item_with_value(rec_type, parts, 70),
+			                       make_item_with_value(rec_type, parts, 70),
+			                       make_item_with_value(rec_type, parts, 20) };
+
+		const auto result = sub_record_merge_t::merge(input);
+
+		CHECK_FALSE(result.changed);
+		CHECK(result.content == input.version_contents.back());
+	}
+}
+
 TEST_CASE("conflict_slots::build, ARMO and CLOT parts with 1-byte INDX align by body part slot", "[u]")
 {
 	for (const std::string rec_type : { "ARMO", "CLOT" })
