@@ -27,6 +27,7 @@ void translation_edit_view_t::set_spell_context_menu(spell_context_menu_t * spel
 {
 	m_spell_context_menu = spell_menu;
 }
+
 void translation_edit_view_t::contextMenuEvent(QContextMenuEvent * event)
 {
 	if (m_spell_context_menu && m_spell_context_menu->show_menu(this, event->pos()))
@@ -36,6 +37,7 @@ void translation_edit_view_t::contextMenuEvent(QContextMenuEvent * event)
 	}
 	QPlainTextEdit::contextMenuEvent(event);
 }
+
 bool translation_edit_view_t::handle_navigation_keys(QKeyEvent * event)
 {
 	if (event->modifiers() == Qt::ShiftModifier && (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter))
