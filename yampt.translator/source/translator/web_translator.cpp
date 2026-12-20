@@ -4,6 +4,7 @@
 #include "model_list_utils.hpp"
 #include "translation_example_ops.hpp"
 #include "web_response_utils.hpp"
+#include <utility/string_utils.hpp>
 #include <QCoreApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -280,7 +281,7 @@ std::string web_translator_t::expand_template(
 	replace_all(std::string(source_code_placeholder), m_source_language_code);
 
 	for (const auto & [setting_key, setting_value] : m_settings)
-		replace_all("{{" + setting_key + "}}", setting_value);
+		replace_all("{{" + setting_key + "}}", std::string(string_utils::trim(setting_value)));
 
 	return result;
 }

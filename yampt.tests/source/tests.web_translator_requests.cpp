@@ -225,6 +225,24 @@ TEST_CASE("web_translator_t::translate, deepl request expands the host placehold
 	CHECK(exchange.request.target == "/v2/translate?host=api-free.deepl.com");
 }
 
+TEST_CASE("web_translator_t::translate, deepl request trims the api key in the header and picks the free host", "[i]")
+{
+	const auto exchange = run_exchange({ "deepl.json",
+                                     { { "api_key", " free-key-123:fx\t" } },
+                                     R"({"translations":[{"text":"Hola mundo"}]})",
+                                     "host={{deepl_api_host}}" });
+	REQUIRE(exchange.finished);
+	CHECK(exchange.request.target == "/v2/translate?host=api-free.deepl.com");
+	CHECK(header_value(exchange, "authorization") == "DeepL-Auth-Key free-key-123:fx");
+}
+TEST_CASE("web_translator_t::translate, chatgpt request trims the api key", "[i]")
+{
+	const auto exchange = run_exchange({ "chatgpt.json",
+                                     { { "api_key", "  test-key-123 " }, { "model", "gpt-test" } },
+                                     R"({"choices":[{"message":{"role":"assistant","content":"Hola mundo"}}]})" });
+	REQUIRE(exchange.finished);
+	CHECK(header_value(exchange, "authorization") == "Bearer test-key-123");
+}
 TEST_CASE("web_translator_t::translate, google provider sends json request and parses reply", "[i]")
 {
 	const auto exchange = run_exchange(
