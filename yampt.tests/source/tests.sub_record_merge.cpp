@@ -3409,3 +3409,28 @@ TEST_CASE("sub_record_merge_t::merge, removal then later intermediate changes va
 	REQUIRE(result.changed);
 	CHECK(result.content == make_misc_with_icon("icon_b.dds"));
 }
+static std::string make_npc_with_declared_empty_npdt()
+{
+	const std::string declared_empty_npdt = std::string("NPDT") + std::string(4, '\0') + std::string(1, '\x09');
+	return make_record("NPC_", make_sub("NAME", make_string("npc_id")) + declared_empty_npdt);
+}
+TEST_CASE("sub_record_merge_t::parse_sub_records, declared size zero is read as one byte", "[u]")
+{
+	const auto subs = sub_record_merge_t::parse_sub_records(make_npc_with_declared_empty_npdt());
+	REQUIRE(subs.size() == 2);
+	CHECK(subs[1].type == "NPDT");
+	CHECK(subs[1].data == std::string(1, '\x09'));
+}
+TEST_CASE("sub_record_merge_t::merge, NPC NPDT declared size zero in intermediate counts as a value", "[u]")
+{
+	const auto name_sub = make_sub("NAME", make_string("npc_id"));
+const auto stats = make_record("NPC_", name_sub + make_sub("NPDT", std::string(52, '\x07')));
+	const auto shrunk = make_npc_with_declared_empty_npdt();
+	merge_input_t input;
+	input.rec_type = "NPC_";
+	input.record_id = "npc_id";
+	input.version_contents = { stats, shrunk, stats };
+	const auto result = sub_record_merge_t::merge(input);
+	REQUIRE(result.changed);
+	CHECK(result.content == make_record("NPC_", name_sub + make_sub("NPDT", std::string(1, '\x09'))));
+}
