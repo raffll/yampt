@@ -70,7 +70,6 @@ private:
 	void update_model_controls();
 	web_translator_t * active_web_provider() const;
 	std::string saved_model_name(const std::string & identifier, const std::string & default_model) const;
-	void populate_model_combo(const std::vector<std::string> & models, const std::string & selected);
 
 	QComboBox * m_provider_combo = nullptr;
 	QComboBox * m_model_combo = nullptr;

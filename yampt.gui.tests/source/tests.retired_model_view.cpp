@@ -1,5 +1,6 @@
 #include <catch2/catch_all.hpp>
 #include <view/retired_model_view.hpp>
+#include <QComboBox>
 #include <string>
 #include <vector>
 
@@ -41,4 +42,40 @@ TEST_CASE("retired_model_view_t::set_offered_models, refreshed list dropping the
 	view.set_offered_models({"alpha"});
 	view.show_for_model("beta");
 	REQUIRE_FALSE(view.isHidden());
+}
+
+TEST_CASE("retired_model_view_t::show_models, refreshed list dropping the saved model keeps it listed first and selected", "[i][gui]")
+{
+retired_model_view_t view;
+QComboBox combo;
+view.show_models(combo, {{"alpha", "beta"}, "beta"});
+REQUIRE(combo.currentText() == "beta");
+view.show_models(combo, {{"alpha", "gamma"}, "beta"});
+REQUIRE(combo.itemText(0) == "beta");
+REQUIRE(combo.count() == 3);
+REQUIRE(combo.currentText() == "beta");
+REQUIRE_FALSE(view.isHidden());
+REQUIRE(view.text().contains("beta"));
+}
+
+TEST_CASE("retired_model_view_t::show_models, refreshed list containing the saved model selects it and hides the label", "[i][gui]")
+{
+retired_model_view_t view;
+QComboBox combo;
+view.show_models(combo, {{"alpha"}, "beta"});
+REQUIRE_FALSE(view.isHidden());
+view.show_models(combo, {{"alpha", "beta"}, "beta"});
+REQUIRE(combo.count() == 2);
+REQUIRE(combo.currentText() == "beta");
+REQUIRE(view.isHidden());
+}
+
+TEST_CASE("retired_model_view_t::show_models, rebuilding the combo emits no selection change", "[i][gui]")
+{
+retired_model_view_t view;
+QComboBox combo;
+int changes = 0;
+QObject::connect(&combo, &QComboBox::currentTextChanged, [&changes](const QString &) { ++changes; });
+view.show_models(combo, {{"alpha"}, "beta"});
+REQUIRE(changes == 0);
 }

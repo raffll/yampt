@@ -201,11 +201,8 @@ void translation_suggestion_view_t::rebuild_web_providers()
 
 			const auto * model_setting = find_model_setting(provider->config());
 			const auto default_model = model_setting != nullptr ? model_setting->default_value : std::string();
-			const auto current_text = m_model_combo->currentText().toStdString();
-			const auto selected = model_list_utils::choose_selected_model(current_text, models, default_model);
-			populate_model_combo(models, selected);
-			m_retired_model_view->set_offered_models(models);
-			m_retired_model_view->show_for_model(saved_model_name(provider->config().identifier, default_model));
+			const auto saved_model = saved_model_name(provider->config().identifier, default_model);
+			m_retired_model_view->show_models(*m_model_combo, {models, saved_model});
 			append_log("[info] fetched " + std::to_string(models.size()) + " models\n");
 		});
 
@@ -422,20 +419,6 @@ web_translator_t * translation_suggestion_view_t::active_web_provider() const
 	return m_web_providers[web_index];
 }
 
-void translation_suggestion_view_t::populate_model_combo(
-    const std::vector<std::string> & models,
-    const std::string & selected)
-{
-	const QSignalBlocker blocker(m_model_combo);
-	m_model_combo->clear();
-
-	for (const auto & model : models)
-		m_model_combo->addItem(QString::fromStdString(model));
-
-	const int selected_index = m_model_combo->findText(QString::fromStdString(selected));
-	m_model_combo->setCurrentIndex(selected_index >= 0 ? selected_index : 0);
-}
-
 void translation_suggestion_view_t::update_model_controls()
 {
 	auto * web_provider = active_web_provider();
@@ -463,9 +446,7 @@ void translation_suggestion_view_t::update_model_controls()
 		append_log(
 		    "[warning] saved model '" + selected + "' is not in the model list of provider '" + config.identifier + "', select another model\n");
 	m_model_combo->show();
-	populate_model_combo(model_list_utils::choices_with_saved_model(model_setting->choices, selected), selected);
-	m_retired_model_view->set_offered_models(model_setting->choices);
-	m_retired_model_view->show_for_model(selected);
+	m_retired_model_view->show_models(*m_model_combo, {model_setting->choices, selected});
 
 	if (config.models_endpoint.empty())
 		m_refresh_models->hide();
