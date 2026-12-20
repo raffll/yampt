@@ -44,6 +44,12 @@ API keys come only from environment variables, never from `yTranslator.ini`, and
 Run: set the variables, then `x64\Debug\yampt.tests.exe "[web_translator_live]"`.
 
 `deepl.json` chooses the host from the key: a key ending in `:fx` (DeepL API Free) goes to `api-free.deepl.com`, any other key goes to `api.deepl.com`.
+## Merge Test Matrix (`sub_record_merge_t::merge, truth table matrix, *`)
+Unit tests in `yampt.tests/source/tests.merge_matrix.cpp` with helpers in `yampt.tests/source/merge_matrix/`. For every record type, the generator lists the units from the decode tables (each sub-record, with one unit per schema size), builds a record version per slot with `sub_record_merge_t::merge` inputs, and runs every pattern of 2, 3 and 4 versions with absence (5, 15 and 52 patterns). Each result is checked against the general rule of `merge-truth-table.md`: scan from the winner down, the first version that differs from Base is the result (I1 to I3), `changed` is true exactly when the merged record differs from the winner (I4), and sub-record order follows the winner (I10). Two-version groups must return the winner unchanged.
+- A failing case prints one line: `[matrix] WEAP WPDT size=32 row=4.6 pattern=B,v,w,B invariant=I3 expected=w got=v`. `row` is the truth-table row (`extra` when the table has none), `-` in the pattern is an absent sub-record.
+- At most 200 lines are printed; set `YAMPT_MATRIX_ALL=1` to print all of them. The ENAM entries of ALCH, ENCH and SPEL are ignored by the I10 order check because the ENAM phase rewrites them as a group at the record end, and a test pins that ENAM is the last sub-record of those types. The summary line reads `[matrix] total=... failed=... known=... stale=... unexpected=...`.
+- A failure is accepted only when `merge_matrix_known_failures.cpp` lists it (record type, sub-type, payload size, row, pattern, invariant, and the `TODO.md` item that tracks the bug; one entry per failing case, no wildcards). Every entry needs the user's approval. A listed failure that passes is stale and fails the test: remove the entry.
+- Phase 1 covers DOOR, MISC, WEAP, ALCH and NPC_. Keyed lists (NPCO, NPCS) are bystanders. Run one type with `x64\Debug\yampt.tests.exe "sub_record_merge_t::merge, truth table matrix, WEAP"`.
 ## Test Discovery
 
 The Catch2 adapter's `FilenameFilter` in `yampt.runsettings` matches both `yampt.tests` and `yampt.gui.tests`. The `.runsettings` file uses `--reporter xml` for discovery, which handles test names of any length.

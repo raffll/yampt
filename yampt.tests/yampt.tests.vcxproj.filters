@@ -71,6 +71,15 @@
     <ClCompile Include="source\tests.field_binary_resolver.cpp" />
     <ClCompile Include="source\tests.merge_fixers.cpp" />
     <ClCompile Include="source\tests.leveled_list_merge.cpp" />
+    <ClCompile Include="source\merge_matrix\merge_matrix_invariants.cpp" />
+    <ClCompile Include="source\merge_matrix\merge_matrix_known_failures.cpp" />
+    <ClCompile Include="source\merge_matrix\merge_matrix_patterns.cpp" />
+    <ClCompile Include="source\merge_matrix\merge_matrix_record_builder.cpp" />
+    <ClCompile Include="source\merge_matrix\merge_matrix_report.cpp" />
+    <ClCompile Include="source\merge_matrix\merge_matrix_runner.cpp" />
+    <ClCompile Include="source\merge_matrix\merge_matrix_truth_rows.cpp" />
+    <ClCompile Include="source\merge_matrix\merge_matrix_unit_list.cpp" />
+    <ClCompile Include="source\tests.merge_matrix.cpp" />
     <ClCompile Include="source\tests.record_header_flags.cpp" />
     <ClCompile Include="source\tests.version_range.cpp" />
     <ClCompile Include="source\tests.merge_reason.cpp" />
