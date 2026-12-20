@@ -107,7 +107,6 @@ TEST_CASE("settings_store_t::set_web_api_key, round-trip per provider", "[i]")
 
 	{
 		settings_store_t store(filename);
-		store.set_translation_language_index(1);
 		store.set_web_api_key("deepl", "abc-123-key");
 		store.set_web_api_key("google", "goog-456");
 		store.sync();
@@ -115,7 +114,6 @@ TEST_CASE("settings_store_t::set_web_api_key, round-trip per provider", "[i]")
 
 	{
 		const settings_store_t reader(filename);
-		REQUIRE(reader.translation_language_index() == 1);
 		REQUIRE(reader.web_api_key("deepl") == "abc-123-key");
 		REQUIRE(reader.web_api_key("google") == "goog-456");
 	}
@@ -247,7 +245,6 @@ TEST_CASE("settings_store_t::encoding_index, missing file returns defaults", "[i
 	REQUIRE(store.encoding_index() == 0);
 	REQUIRE(store.native_language().empty());
 	REQUIRE(store.foreign_language().empty());
-	REQUIRE(store.translation_language_index() == 0);
 	REQUIRE(store.web_api_key("deepl").empty());
 	REQUIRE(store.split_ratio() == Catch::Approx(0.5f));
 	REQUIRE(store.sidebar_visible() == true);

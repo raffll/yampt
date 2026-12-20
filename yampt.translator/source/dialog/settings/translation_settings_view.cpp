@@ -117,7 +117,7 @@ void translation_settings_view_t::build_local_models_section(QVBoxLayout * paren
 	}
 	else
 	{
-		const auto languages = language_config::load(resource_paths::languages_file());
+		const auto & languages = resource_paths::shipped_languages();
 		std::string language_list;
 		for (const auto & lang : languages)
 		{

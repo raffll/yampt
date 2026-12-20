@@ -9,27 +9,54 @@ renaming each upstream index.aff / index.dic to the locale prefix used by yampt.
 Each dictionary retains its original license from the upstream project.
 
 ==============================================================================
+bg_BG — Bulgarian
+==============================================================================
+Source: wooorm/dictionaries, folder `bg`
+URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/bg
+License: (GPL-2.0 OR LGPL-2.1 OR MPL-1.1)
+
+==============================================================================
+ca_ES — Catalan
+==============================================================================
+Source: wooorm/dictionaries, folder `ca`
+URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/ca
+License: (GPL-2.0 OR LGPL-2.1)
+
+==============================================================================
+hr_HR — Croatian
+==============================================================================
+Source: wooorm/dictionaries, folder `hr`
+URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/hr
+License: (LGPL-2.1 OR SISSL)
+
+==============================================================================
+cs_CZ — Czech
+==============================================================================
+Source: wooorm/dictionaries, folder `cs`
+URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/cs
+License: GPL-2.0
+
+==============================================================================
+da_DK — Danish
+==============================================================================
+Source: wooorm/dictionaries, folder `da`
+URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/da
+License: (GPL-2.0 OR LGPL-2.1 OR MPL-1.1)
+
+==============================================================================
+nl_NL — Dutch
+==============================================================================
+Source: wooorm/dictionaries, folder `nl`
+URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/nl
+License: (BSD-3-Clause OR CC-BY-3.0)
+
+==============================================================================
 en_US — English (United States)
 ==============================================================================
 Source: SCOWL (Spell Checker Oriented Word Lists)
 URL: http://wordlist.sourceforge.net
 Copyright: 2000-2018 Kevin Atkinson
 License: BSD-like (permissive)
-
-==============================================================================
-pl_PL — Polish
-==============================================================================
-Source: SJP (Slownik Jezyka Polskiego) — https://sjp.pl
-URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/pl
-License: GPL-3.0 / LGPL-3.0 / MPL-2.0 (tri-license, pick one)
-
-==============================================================================
-de_DE — German
-==============================================================================
-Source: igerman98 by Bjorn Jacke
-URL: https://www.j3e.de/ispell/igerman98/
-Copyright: 1999-2016 Bjorn Jacke
-License: GPL-2.0 or GPL-3.0
 
 ==============================================================================
 fr_FR — French
@@ -39,19 +66,18 @@ URL: https://www.dicollecte.org
 License: MPL-2.0
 
 ==============================================================================
-ru_RU — Russian
+gl_ES — Galician
 ==============================================================================
-Source: Russian Hunspell Dictionary by Alexander I. Lebedev
-Copyright: 1997-2008 Alexander I. Lebedev
-License: LGPL-3.0
-
-==============================================================================
-it_IT — Italian
-==============================================================================
-Source: Italian Writing Aids by Andrea Pescetti
-URL: https://sourceforge.net/projects/aoo-extensions/
-Copyright: 2001-2016 Andrea Pescetti and others
+Source: wooorm/dictionaries, folder `gl`
+URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/gl
 License: GPL-3.0
+==============================================================================
+de_DE — German
+==============================================================================
+Source: igerman98 by Bjorn Jacke
+URL: https://www.j3e.de/ispell/igerman98/
+Copyright: 1999-2016 Bjorn Jacke
+License: GPL-2.0 or GPL-3.0
 
 ==============================================================================
 hu_HU — Hungarian
@@ -62,24 +88,26 @@ Copyright: 2002-2024 Laszlo Nemeth & Ferenc Godo
 License: GPL / LGPL / MPL (tri-license, pick one)
 
 ==============================================================================
-es_ES — Spanish
+it_IT — Italian
 ==============================================================================
-Source: wooorm/dictionaries, folder `es`
-URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/es
-License: (GPL-3.0 OR LGPL-3.0 OR MPL-1.1)
+Source: Italian Writing Aids by Andrea Pescetti
+URL: https://sourceforge.net/projects/aoo-extensions/
+Copyright: 2001-2016 Andrea Pescetti and others
+License: GPL-3.0
 
 ==============================================================================
-es_MX — Spanish (Latin America)
+nb_NO — Norwegian Bokmal
 ==============================================================================
-Source: wooorm/dictionaries, folder `es-MX`
-URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/es-MX
-License: (GPL-3.0 OR LGPL-3.0 OR MPL-1.1)
+Source: wooorm/dictionaries, folder `nb`
+URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/nb
+License: GPL-2.0
+
 ==============================================================================
-pt_PT — Portuguese (Portugal)
+pl_PL — Polish
 ==============================================================================
-Source: wooorm/dictionaries, folder `pt-PT`
-URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/pt-PT
-License: (GPL-2.0 OR LGPL-2.1 OR MPL-1.1)
+Source: SJP (Slownik Jezyka Polskiego) — https://sjp.pl
+URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/pl
+License: GPL-3.0 / LGPL-3.0 / MPL-2.0 (tri-license, pick one)
 
 ==============================================================================
 pt_BR — Portuguese (Brazil)
@@ -88,11 +116,32 @@ Source: wooorm/dictionaries, folder `pt`
 URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/pt
 License: (LGPL-3.0 OR MPL-2.0)
 ==============================================================================
-cs_CZ — Czech
+pt_PT — Portuguese (Portugal)
 ==============================================================================
-Source: wooorm/dictionaries, folder `cs`
-URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/cs
-License: GPL-2.0
+Source: wooorm/dictionaries, folder `pt-PT`
+URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/pt-PT
+License: (GPL-2.0 OR LGPL-2.1 OR MPL-1.1)
+
+==============================================================================
+ro_RO — Romanian
+==============================================================================
+Source: wooorm/dictionaries, folder `ro`
+URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/ro
+License: (GPL-2.0 OR LGPL-2.1 OR MPL-1.1)
+
+==============================================================================
+ru_RU — Russian
+==============================================================================
+Source: Russian Hunspell Dictionary by Alexander I. Lebedev
+Copyright: 1997-2008 Alexander I. Lebedev
+License: LGPL-3.0
+
+==============================================================================
+sr_RS — Serbian (Cyrillic)
+==============================================================================
+Source: wooorm/dictionaries, folder `sr`
+URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/sr
+License: (GPL-2.0 OR LGPL-2.1 OR MPL-1.1 OR CC-BY-SA-3.0)
 
 ==============================================================================
 sk_SK — Slovak
@@ -109,46 +158,17 @@ URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/sl
 License: (GPL-3.0 OR LGPL-2.1)
 
 ==============================================================================
-hr_HR — Croatian
+es_MX — Spanish (Latin America)
 ==============================================================================
-Source: wooorm/dictionaries, folder `hr`
-URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/hr
-License: (LGPL-2.1 OR SISSL)
-
+Source: wooorm/dictionaries, folder `es-MX`
+URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/es-MX
+License: (GPL-3.0 OR LGPL-3.0 OR MPL-1.1)
 ==============================================================================
-ro_RO — Romanian
+es_ES — Spanish
 ==============================================================================
-Source: wooorm/dictionaries, folder `ro`
-URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/ro
-License: (GPL-2.0 OR LGPL-2.1 OR MPL-1.1)
-
-==============================================================================
-uk_UA — Ukrainian
-==============================================================================
-Source: wooorm/dictionaries, folder `uk`
-URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/uk
-License: GPL-3.0
-
-==============================================================================
-bg_BG — Bulgarian
-==============================================================================
-Source: wooorm/dictionaries, folder `bg`
-URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/bg
-License: (GPL-2.0 OR LGPL-2.1 OR MPL-1.1)
-
-==============================================================================
-sr_RS — Serbian (Cyrillic)
-==============================================================================
-Source: wooorm/dictionaries, folder `sr`
-URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/sr
-License: (GPL-2.0 OR LGPL-2.1 OR MPL-1.1 OR CC-BY-SA-3.0)
-
-==============================================================================
-nl_NL — Dutch
-==============================================================================
-Source: wooorm/dictionaries, folder `nl`
-URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/nl
-License: (BSD-3-Clause OR CC-BY-3.0)
+Source: wooorm/dictionaries, folder `es`
+URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/es
+License: (GPL-3.0 OR LGPL-3.0 OR MPL-1.1)
 
 ==============================================================================
 sv_SE — Swedish
@@ -158,29 +178,9 @@ URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/sv
 License: LGPL-3.0
 
 ==============================================================================
-da_DK — Danish
+uk_UA — Ukrainian
 ==============================================================================
-Source: wooorm/dictionaries, folder `da`
-URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/da
-License: (GPL-2.0 OR LGPL-2.1 OR MPL-1.1)
-
-==============================================================================
-nb_NO — Norwegian Bokmal
-==============================================================================
-Source: wooorm/dictionaries, folder `nb`
-URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/nb
-License: GPL-2.0
-
-==============================================================================
-ca_ES — Catalan
-==============================================================================
-Source: wooorm/dictionaries, folder `ca`
-URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/ca
-License: (GPL-2.0 OR LGPL-2.1)
-
-==============================================================================
-gl_ES — Galician
-==============================================================================
-Source: wooorm/dictionaries, folder `gl`
-URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/gl
+Source: wooorm/dictionaries, folder `uk`
+URL: https://github.com/wooorm/dictionaries/tree/main/dictionaries/uk
 License: GPL-3.0
+

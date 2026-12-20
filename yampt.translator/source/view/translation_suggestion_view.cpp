@@ -234,7 +234,6 @@ void translation_suggestion_view_t::set_settings_store(settings_store_t & settin
 
 void translation_suggestion_view_t::apply_provider_settings(const settings_store_t & settings)
 {
-	const int language_index = settings.translation_language_index();
 	const auto source_language = settings.foreign_language();
 	const auto shared_prompt = settings.translation_prompt();
 
@@ -266,6 +265,7 @@ void translation_suggestion_view_t::apply_provider_settings(const settings_store
 	if (m_languages.empty())
 		rebuild_language_list();
 
+	const int language_index = language_config::translation_model_index(resource_paths::shipped_languages(), m_target_language);
 	if (language_index >= 0 && language_index < static_cast<int>(m_languages.size()))
 		load_model_for_language(language_index);
 	else if (!m_languages.empty())
@@ -335,7 +335,7 @@ void translation_suggestion_view_t::rebuild_language_list()
 
 		if (!nllb_models.empty())
 		{
-			const auto languages = language_config::load(resource_paths::languages_file());
+			const auto & languages = resource_paths::shipped_languages();
 
 			const auto & model_path = nllb_models[0];
 			for (const auto & lang : languages)

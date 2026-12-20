@@ -1,5 +1,6 @@
 #pragma once
 
+#include <utility/language_config.hpp>
 #include <string>
 
 namespace resource_paths {
@@ -8,6 +9,7 @@ namespace resource_paths {
 // Linux: ~/.yampt/ -> /usr/share/yampt/ -> exe dir
 // Windows: exe dir
 std::string languages_file();
+const std::vector<language_entry_t> & shipped_languages();
 std::string providers_dir();
 std::string dictionaries_dir();
 std::string translations_dir();

@@ -266,16 +266,20 @@ void user_interface_t::create_esm()
 	app_logger_t::add_log("[info] done!\r\n");
 }
 
-static codepage_t resolve_codepage(const std::string & language)
+static const std::vector<language_entry_t> & shipped_languages()
 {
 	static const auto languages = language_config::load("languages.json");
-	return language_config::resolve_codepage(languages, language);
+	return languages;
+}
+
+static codepage_t resolve_codepage(const std::string & language)
+{
+	return language_config::resolve_codepage(shipped_languages(), language);
 }
 
 static std::string resolve_locale(const std::string & language)
 {
-	static const auto languages = language_config::load("languages.json");
-	return language_config::resolve_dictionary_prefix(languages, language);
+	return language_config::resolve_dictionary_prefix(shipped_languages(), language);
 }
 
 void user_interface_t::make_loc()

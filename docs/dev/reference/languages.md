@@ -6,31 +6,31 @@ Current languages:
 
 | Code | Language | Spellcheck dict | Translation model |
 |------|----------|-----------------|-------------------|
-| PL | Polish | pl_PL (SJP) | nllb-600M |
-| DE | German | de_DE | nllb-600M |
-| FR | French | fr_FR | nllb-600M |
-| RU | Russian | ru_RU | nllb-600M |
-| IT | Italian | it_IT | nllb-600M |
-| HU | Hungarian | hu_HU | nllb-600M |
-| ES | Spanish (Spain) | es_ES | nllb-600M |
-| PT | Portuguese (Portugal) | pt_PT | nllb-600M |
+| BG | Bulgarian | bg_BG | nllb-600M |
+| CA | Catalan | ca_ES | nllb-600M |
+| HR | Croatian | hr_HR | nllb-600M |
 | CS | Czech | cs_CZ | nllb-600M |
+| DA | Danish | da_DK | nllb-600M |
+| NL | Dutch | nl_NL | nllb-600M |
+| FI | Finnish | (none — translation-only) | nllb-600M |
+| FR | French | fr_FR | nllb-600M |
+| GL | Galician | gl_ES | nllb-600M |
+| DE | German | de_DE | nllb-600M |
+| HU | Hungarian | hu_HU | nllb-600M |
+| IT | Italian | it_IT | nllb-600M |
+| NB | Norwegian Bokmal | nb_NO | nllb-600M |
+| PL | Polish | pl_PL (SJP) | nllb-600M |
+| PT-BR | Portuguese (Brazil) | pt_BR | nllb-600M |
+| PT | Portuguese (Portugal) | pt_PT | nllb-600M |
+| RO | Romanian | ro_RO | nllb-600M |
+| RU | Russian | ru_RU | nllb-600M |
+| SR | Serbian | sr_RS | nllb-600M |
 | SK | Slovak | sk_SK | nllb-600M |
 | SL | Slovenian | sl_SI | nllb-600M |
-| HR | Croatian | hr_HR | nllb-600M |
-| RO | Romanian | ro_RO | nllb-600M |
-| UK | Ukrainian | uk_UA | nllb-600M |
-| BG | Bulgarian | bg_BG | nllb-600M |
-| SR | Serbian | sr_RS | nllb-600M |
-| NL | Dutch | nl_NL | nllb-600M |
-| SV | Swedish | sv_SE | nllb-600M |
-| DA | Danish | da_DK | nllb-600M |
-| NB | Norwegian Bokmal | nb_NO | nllb-600M |
-| FI | Finnish | (none — translation-only) | nllb-600M |
-| CA | Catalan | ca_ES | nllb-600M |
-| GL | Galician | gl_ES | nllb-600M |
-| PT-BR | Portuguese (Brazil) | pt_BR | nllb-600M |
 | ES-LA | Spanish (Latin America) | es_MX | nllb-600M |
+| ES | Spanish (Spain) | es_ES | nllb-600M |
+| SV | Swedish | sv_SE | nllb-600M |
+| UK | Ukrainian | uk_UA | nllb-600M |
 
 Hunspell Spell-Check Dictionaries
 Source: https://github.com/wooorm/dictionaries (UTF-8 normalized versions)
@@ -45,31 +45,31 @@ Each dictionary retains its original license from the upstream project.
 ## Translation Engine
 
 The NLLB-600M model supports all languages natively. Language codes for CTranslate2:
-- `eng_Latn` → `pol_Latn` (EN→PL)
-- `eng_Latn` → `deu_Latn` (EN→DE)
-- `eng_Latn` → `fra_Latn` (EN→FR)
-- `eng_Latn` → `rus_Cyrl` (EN→RU)
-- `eng_Latn` → `ita_Latn` (EN→IT)
-- `eng_Latn` → `hun_Latn` (EN→HU)
-- `eng_Latn` → `spa_Latn` (EN→ES)
-- `eng_Latn` → `por_Latn` (EN→PT)
+- `eng_Latn` → `bul_Cyrl` (EN→BG)
+- `eng_Latn` → `cat_Latn` (EN→CA)
+- `eng_Latn` → `hrv_Latn` (EN→HR)
 - `eng_Latn` → `ces_Latn` (EN→CS)
+- `eng_Latn` → `dan_Latn` (EN→DA)
+- `eng_Latn` → `nld_Latn` (EN→NL)
+- `eng_Latn` → `fin_Latn` (EN→FI, translation-only — no Hunspell dictionary shipped)
+- `eng_Latn` → `fra_Latn` (EN→FR)
+- `eng_Latn` → `glg_Latn` (EN→GL)
+- `eng_Latn` → `deu_Latn` (EN→DE)
+- `eng_Latn` → `hun_Latn` (EN→HU)
+- `eng_Latn` → `ita_Latn` (EN→IT)
+- `eng_Latn` → `nob_Latn` (EN→NB)
+- `eng_Latn` → `pol_Latn` (EN→PL)
+- `eng_Latn` → `por_Latn` (EN→PT-BR)
+- `eng_Latn` → `por_Latn` (EN→PT)
+- `eng_Latn` → `ron_Latn` (EN→RO)
+- `eng_Latn` → `rus_Cyrl` (EN→RU)
+- `eng_Latn` → `srp_Cyrl` (EN→SR)
 - `eng_Latn` → `slk_Latn` (EN→SK)
 - `eng_Latn` → `slv_Latn` (EN→SL)
-- `eng_Latn` → `hrv_Latn` (EN→HR)
-- `eng_Latn` → `ron_Latn` (EN→RO)
-- `eng_Latn` → `ukr_Cyrl` (EN→UK)
-- `eng_Latn` → `bul_Cyrl` (EN→BG)
-- `eng_Latn` → `srp_Cyrl` (EN→SR)
-- `eng_Latn` → `nld_Latn` (EN→NL)
-- `eng_Latn` → `swe_Latn` (EN→SV)
-- `eng_Latn` → `dan_Latn` (EN→DA)
-- `eng_Latn` → `nob_Latn` (EN→NB)
-- `eng_Latn` → `fin_Latn` (EN→FI, translation-only — no Hunspell dictionary shipped)
-- `eng_Latn` → `cat_Latn` (EN→CA)
-- `eng_Latn` → `glg_Latn` (EN→GL)
-- `eng_Latn` → `por_Latn` (EN→PT-BR)
 - `eng_Latn` → `spa_Latn` (EN→ES-LA)
+- `eng_Latn` → `spa_Latn` (EN→ES)
+- `eng_Latn` → `swe_Latn` (EN→SV)
+- `eng_Latn` → `ukr_Cyrl` (EN→UK)
 
 ## Codepages (from OpenMW `components/toutf8/`)
 
@@ -77,9 +77,9 @@ OpenMW supports exactly 3 codepages. All yampt languages map to one of these:
 
 | Codepage | OpenMW name | Languages |
 |----------|-------------|-----------|
-| Windows-1250 | `win1250` | PL, HU, CS, SK, SL, HR, RO (Central/Eastern European) |
-| Windows-1251 | `win1251` | RU, UK, BG, SR (Cyrillic) |
-| Windows-1252 | `win1252` | DE, FR, IT, ES, ES-LA, PT, PT-BR, NL, SV, DA, NB, FI, CA, GL (Western European, also EN) |
+| Windows-1250 | `win1250` | HR, CS, HU, PL, RO, SK, SL (Central/Eastern European) |
+| Windows-1251 | `win1251` | BG, RU, SR, UK (Cyrillic) |
+| Windows-1252 | `win1252` | CA, DA, NL, EN, FI, FR, GL, DE, IT, NB, PT-BR, PT, ES-LA, ES, SV (Western European) |
 
 yampt must support all 3 codepages for reading/writing ESM/ESP files. The codepage determines how raw bytes in plugin files are decoded to Unicode and re-encoded on save.
 
@@ -96,7 +96,7 @@ yampt must support all 3 codepages for reading/writing ESM/ESP files. The codepa
 
 Each web provider file in `providers/` lists the codes that provider uses in a `languages` object keyed by the lowercase yampt language code (for example `pt-br`). Each entry has a `source` and a `target` code. English is one yampt language (EN); DeepL maps it to `EN` as source and `EN-US` as target. A language missing from a provider, or an entry without the source or target code, keeps the provider selectable, and translating reports an error that names the language.
 
-- DeepL: Portuguese (Portugal) is `PT-PT`, Portuguese (Brazil) `PT-BR`, Spanish (Spain) `ES`, Spanish (Latin America) `ES-419`. Both Portuguese variants use `PT` and both Spanish variants use `ES` as source code. DeepL does not offer Croatian, Serbian, Catalan or Galician.
+- DeepL: Portuguese (Brazil) is `PT-BR`, Portuguese (Portugal) `PT-PT`, Spanish (Latin America) `ES-419`, Spanish (Spain) `ES`. Both Portuguese variants use `PT` and both Spanish variants use `ES` as source code. DeepL does not offer Catalan, Croatian, Galician or Serbian.
 - Google Cloud and Google Free: no regional variants, so all four Portuguese and Spanish languages send `pt` or `es`.
 - Chat providers (ChatGPT, Claude) have no `languages` object and receive the yampt code in the prompt.
 

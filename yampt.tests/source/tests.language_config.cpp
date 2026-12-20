@@ -1,5 +1,6 @@
 #include <catch2/catch_all.hpp>
 #include <utility/language_config.hpp>
+#include <algorithm>
 #include <filesystem>
 
 namespace {
@@ -100,4 +101,45 @@ TEST_CASE("language_config::load, shipped languages split Portuguese and Spanish
 	CHECK(brazil->dictionary_prefix == "pt_BR");
 	CHECK(spain->dictionary_prefix == "es_ES");
 	CHECK(latin_america->dictionary_prefix == "es_MX");
+}
+
+TEST_CASE("language_config::translation_model_index, counts languages without english", "[u]")
+{
+const auto languages = make_languages();
+REQUIRE(language_config::translation_model_index(languages, "ES") == 0);
+REQUIRE(language_config::translation_model_index(languages, "PT") == 1);
+REQUIRE(language_config::translation_model_index(languages, "FI") == 5);
+}
+
+TEST_CASE("language_config::translation_model_index, english and unknown code have no index", "[u]")
+{
+const auto languages = make_languages();
+REQUIRE(language_config::translation_model_index(languages, "EN") == -1);
+REQUIRE(language_config::translation_model_index(languages, "ZZ") == -1);
+}
+
+TEST_CASE("language_config::translation_model_index, reordering the list keeps the selected language", "[u]")
+{
+const auto languages = make_languages();
+auto reordered = languages;
+std::reverse(reordered.begin(), reordered.end());
+const auto * original_pick = language_config::find_by_code(languages, "PT");
+const auto reordered_index = language_config::translation_model_index(reordered, "PT");
+REQUIRE(reordered_index != language_config::translation_model_index(languages, "PT"));
+std::vector<language_entry_t> without_english;
+for (const auto & language : reordered)
+{
+if (language.code != "EN")
+without_english.push_back(language);
+}
+REQUIRE(without_english[static_cast<size_t>(reordered_index)].nllb_code == original_pick->nllb_code);
+}
+
+TEST_CASE("language_config::load, shipped languages are stored alphabetically by display name", "[i]")
+{
+const auto repository_root = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path();
+const auto languages = language_config::load((repository_root / "languages.json").string());
+REQUIRE(languages.size() > 1);
+for (size_t position = 1; position < languages.size(); ++position)
+CHECK(languages[position - 1].display_name < languages[position].display_name);
 }

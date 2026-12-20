@@ -17,31 +17,31 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <UpstreamDict Include="en_US"><Folder>en</Folder></UpstreamDict>
-    <UpstreamDict Include="pl_PL"><Folder>pl</Folder></UpstreamDict>
-    <UpstreamDict Include="de_DE"><Folder>de</Folder></UpstreamDict>
-    <UpstreamDict Include="fr_FR"><Folder>fr</Folder></UpstreamDict>
-    <UpstreamDict Include="ru_RU"><Folder>ru</Folder></UpstreamDict>
-    <UpstreamDict Include="it_IT"><Folder>it</Folder></UpstreamDict>
-    <UpstreamDict Include="hu_HU"><Folder>hu</Folder></UpstreamDict>
-    <UpstreamDict Include="es_ES"><Folder>es</Folder></UpstreamDict>
-    <UpstreamDict Include="pt_PT"><Folder>pt-PT</Folder></UpstreamDict>
-    <UpstreamDict Include="pt_BR"><Folder>pt</Folder></UpstreamDict>
-    <UpstreamDict Include="es_MX"><Folder>es-MX</Folder></UpstreamDict>
+    <UpstreamDict Include="bg_BG"><Folder>bg</Folder></UpstreamDict>
+    <UpstreamDict Include="ca_ES"><Folder>ca</Folder></UpstreamDict>
+    <UpstreamDict Include="hr_HR"><Folder>hr</Folder></UpstreamDict>
     <UpstreamDict Include="cs_CZ"><Folder>cs</Folder></UpstreamDict>
+    <UpstreamDict Include="da_DK"><Folder>da</Folder></UpstreamDict>
+    <UpstreamDict Include="nl_NL"><Folder>nl</Folder></UpstreamDict>
+    <UpstreamDict Include="en_US"><Folder>en</Folder></UpstreamDict>
+    <UpstreamDict Include="fr_FR"><Folder>fr</Folder></UpstreamDict>
+    <UpstreamDict Include="gl_ES"><Folder>gl</Folder></UpstreamDict>
+    <UpstreamDict Include="de_DE"><Folder>de</Folder></UpstreamDict>
+    <UpstreamDict Include="hu_HU"><Folder>hu</Folder></UpstreamDict>
+    <UpstreamDict Include="it_IT"><Folder>it</Folder></UpstreamDict>
+    <UpstreamDict Include="nb_NO"><Folder>nb</Folder></UpstreamDict>
+    <UpstreamDict Include="pl_PL"><Folder>pl</Folder></UpstreamDict>
+    <UpstreamDict Include="pt_BR"><Folder>pt</Folder></UpstreamDict>
+    <UpstreamDict Include="pt_PT"><Folder>pt-PT</Folder></UpstreamDict>
+    <UpstreamDict Include="ro_RO"><Folder>ro</Folder></UpstreamDict>
+    <UpstreamDict Include="ru_RU"><Folder>ru</Folder></UpstreamDict>
+    <UpstreamDict Include="sr_RS"><Folder>sr</Folder></UpstreamDict>
     <UpstreamDict Include="sk_SK"><Folder>sk</Folder></UpstreamDict>
     <UpstreamDict Include="sl_SI"><Folder>sl</Folder></UpstreamDict>
-    <UpstreamDict Include="hr_HR"><Folder>hr</Folder></UpstreamDict>
-    <UpstreamDict Include="ro_RO"><Folder>ro</Folder></UpstreamDict>
-    <UpstreamDict Include="uk_UA"><Folder>uk</Folder></UpstreamDict>
-    <UpstreamDict Include="bg_BG"><Folder>bg</Folder></UpstreamDict>
-    <UpstreamDict Include="sr_RS"><Folder>sr</Folder></UpstreamDict>
-    <UpstreamDict Include="nl_NL"><Folder>nl</Folder></UpstreamDict>
+    <UpstreamDict Include="es_MX"><Folder>es-MX</Folder></UpstreamDict>
+    <UpstreamDict Include="es_ES"><Folder>es</Folder></UpstreamDict>
     <UpstreamDict Include="sv_SE"><Folder>sv</Folder></UpstreamDict>
-    <UpstreamDict Include="da_DK"><Folder>da</Folder></UpstreamDict>
-    <UpstreamDict Include="nb_NO"><Folder>nb</Folder></UpstreamDict>
-    <UpstreamDict Include="ca_ES"><Folder>ca</Folder></UpstreamDict>
-    <UpstreamDict Include="gl_ES"><Folder>gl</Folder></UpstreamDict>
+    <UpstreamDict Include="uk_UA"><Folder>uk</Folder></UpstreamDict>
   </ItemGroup>
 
   <Target Name="CopyDictionaries"

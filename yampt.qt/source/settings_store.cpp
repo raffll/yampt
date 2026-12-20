@@ -166,16 +166,6 @@ void settings_store_t::set_web_provider_setting(
 		set_web_api_key(provider_id, value);
 }
 
-int settings_store_t::translation_language_index() const
-{
-	return m_settings.value("Translation/LanguageIndex", 0).toInt();
-}
-
-void settings_store_t::set_translation_language_index(int index)
-{
-	m_settings.setValue("Translation/LanguageIndex", index);
-}
-
 std::string settings_store_t::translation_prompt() const
 {
 	return m_settings.value("Translation/SystemPrompt", "").toString().toStdString();

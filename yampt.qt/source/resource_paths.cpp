@@ -72,6 +72,12 @@ std::string resource_paths::languages_file()
 	return resolve_shared_file("languages.json");
 }
 
+const std::vector<language_entry_t> & resource_paths::shipped_languages()
+{
+	static const auto languages = language_config::load(languages_file());
+	return languages;
+}
+
 std::string resource_paths::providers_dir()
 {
 	return resolve_shared_directory("providers");

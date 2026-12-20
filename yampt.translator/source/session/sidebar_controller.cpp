@@ -314,8 +314,7 @@ void sidebar_controller_t::on_delete_folder_requested(const std::string & folder
 
 std::string sidebar_controller_t::resolve_hunspell_locale(const std::string & language_code) const
 {
-	const auto languages = language_config::load(resource_paths::languages_file());
-	return language_config::resolve_dictionary_prefix(languages, language_code);
+	return language_config::resolve_dictionary_prefix(resource_paths::shipped_languages(), language_code);
 }
 
 void sidebar_controller_t::on_import_eet_requested(const std::string & path)

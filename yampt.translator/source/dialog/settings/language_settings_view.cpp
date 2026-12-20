@@ -2,7 +2,6 @@
 #include "editor/spell_checker.hpp"
 #include <io/codepage.hpp>
 #include <utility/language_config.hpp>
-#include <algorithm>
 #include <filesystem>
 #include <resource_paths.hpp>
 #include <settings_store.hpp>
@@ -14,16 +13,6 @@
 #include <QLineEdit>
 #include <QVBoxLayout>
 
-namespace {
-
-const std::vector<language_entry_t> & get_languages()
-{
-	static const auto languages = language_config::load(resource_paths::languages_file());
-	return languages;
-}
-
-} // namespace
-
 language_settings_view_t::language_settings_view_t(const std::string & dictionaries_dir, QWidget * parent)
     : QWidget(parent)
     , m_dictionaries_dir(dictionaries_dir)
@@ -34,14 +23,7 @@ language_settings_view_t::language_settings_view_t(const std::string & dictionar
 	m_foreign_language_combo = new QComboBox(this);
 	m_native_language_combo = new QComboBox(this);
 
-	auto sorted_languages = get_languages();
-	std::sort(
-	    sorted_languages.begin(),
-	    sorted_languages.end(),
-	    [](const language_entry_t & first, const language_entry_t & second)
-	{ return first.display_name < second.display_name; });
-
-	for (const auto & lang : sorted_languages)
+	for (const auto & lang : resource_paths::shipped_languages())
 	{
 		const auto display = QString::fromStdString(lang.display_name);
 		const auto code = QString::fromStdString(lang.code);
@@ -136,27 +118,12 @@ void language_settings_view_t::apply(settings_store_t & settings) const
 	settings.set_foreign_language(foreign_code.toStdString());
 	settings.set_native_language(native_code.toStdString());
 
-	const auto * native_lang = language_config::find_by_code(get_languages(), native_code.toStdString());
+	const auto * native_lang = language_config::find_by_code(resource_paths::shipped_languages(), native_code.toStdString());
 	if (native_lang)
 	{
 		settings.set_encoding_index(codepage_to_index(native_lang->codepage));
 		settings.set_translation_target(native_lang->nllb_code);
 
-		int language_index = 0;
-		const auto foreign = foreign_code.toStdString();
-		for (const auto & lang : get_languages())
-		{
-			if (lang.code == foreign)
-				continue;
-
-			if (lang.code == native_code.toStdString())
-			{
-				settings.set_translation_language_index(language_index);
-				break;
-			}
-
-			++language_index;
-		}
 	}
 
 	const auto native_spell_aff = m_native_spell_combo->currentData().toString().toStdString();
@@ -198,7 +165,7 @@ void language_settings_view_t::apply(settings_store_t & settings) const
 void language_settings_view_t::on_foreign_language_changed(int index)
 {
 	const auto code = m_foreign_language_combo->itemData(index).toString();
-	const auto * lang = language_config::find_by_code(get_languages(), code.toStdString());
+	const auto * lang = language_config::find_by_code(resource_paths::shipped_languages(), code.toStdString());
 	if (!lang)
 		return;
 
@@ -209,7 +176,7 @@ void language_settings_view_t::on_foreign_language_changed(int index)
 void language_settings_view_t::on_native_language_changed(int index)
 {
 	const auto code = m_native_language_combo->itemData(index).toString();
-	const auto * lang = language_config::find_by_code(get_languages(), code.toStdString());
+	const auto * lang = language_config::find_by_code(resource_paths::shipped_languages(), code.toStdString());
 	if (!lang)
 		return;
 

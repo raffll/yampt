@@ -166,7 +166,7 @@ main_window_t::main_window_t(QWidget * parent)
 			m_settings.set_native_tag(native);
 			m_settings.set_foreign_tag(foreign);
 
-			const auto languages = language_config::load(resource_paths::languages_file());
+			const auto & languages = resource_paths::shipped_languages();
 
 			const auto * native_lang = language_config::find_by_code(languages, native);
 			const int encoding_index = native_lang ? codepage_to_index(native_lang->codepage) : 2;
