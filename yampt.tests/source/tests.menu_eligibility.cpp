@@ -82,11 +82,25 @@ TEST_CASE("menu_eligibility::tooltip_for, every refusal has a text and none has 
 using menu_eligibility::view_copy_menu_t;
 using menu_eligibility::view_menu_inputs_t;
 
-TEST_CASE("menu_eligibility::plan_view_menu, active merged patch column offers lock and a whole record copy", "[u]")
+TEST_CASE("menu_eligibility::plan_view_menu, active merged patch column offers lock and leaves out copy", "[u]")
 {
 	const auto plan = menu_eligibility::plan_view_menu(
 	    { .clicked_plugin_is_active = true, .clicked_plugin_is_merged_patch = true, .record_in_active_plugin = true });
 	CHECK(plan.lock_menu);
+	CHECK(plan.copy_menu == view_copy_menu_t::none);
+}
+
+TEST_CASE("menu_eligibility::plan_view_menu, row without a copy target leaves out row copy", "[u]")
+{
+	const auto plan =
+	    menu_eligibility::plan_view_menu({ .record_in_active_plugin = true, .row_has_copy_target = false });
+	CHECK(plan.copy_menu == view_copy_menu_t::none);
+}
+
+TEST_CASE("menu_eligibility::plan_view_menu, row without a copy target keeps whole record copy", "[u]")
+{
+	const auto plan =
+	    menu_eligibility::plan_view_menu({ .record_in_active_plugin = false, .row_has_copy_target = false });
 	CHECK(plan.copy_menu == view_copy_menu_t::whole_record);
 }
 

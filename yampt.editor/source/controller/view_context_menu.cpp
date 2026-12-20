@@ -304,7 +304,8 @@ void view_context_menu_t::show_view_menu(const QPoint & global_pos, const QModel
 		const auto plan = menu_eligibility::plan_view_menu(
 		    { .clicked_plugin_is_active = is_on_active,
 		      .clicked_plugin_is_merged_patch = is_on_merged_patch,
-		      .record_in_active_plugin = record_in_active });
+		      .record_in_active_plugin = record_in_active,
+		      .row_has_copy_target = caps_for(kind).can_copy });
 		if (plan.lock_menu)
 			build_lock_menu(menu, context);
 		if (plan.copy_menu == menu_eligibility::view_copy_menu_t::whole_record)
@@ -535,11 +536,7 @@ void view_context_menu_t::build_source_copy_menu(QMenu & menu, const view_menu_c
 	}
 
 	case row_kind_t::other:
-	{
-		auto * action = menu.addAction(QCoreApplication::translate("yEditor", "Copy Sub-Record to Active Plugin"));
-		grey_out_ineligible_copy(action, context);
 		break;
-	}
 	}
 }
 

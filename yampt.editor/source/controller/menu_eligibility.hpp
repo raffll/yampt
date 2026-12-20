@@ -41,6 +41,7 @@ struct view_menu_inputs_t
 	bool clicked_plugin_is_active = false;
 	bool clicked_plugin_is_merged_patch = false;
 	bool record_in_active_plugin = false;
+	bool row_has_copy_target = true;
 };
 
 struct view_menu_plan_t
@@ -62,6 +63,5 @@ copy_inputs_t whole_record_copy_inputs(const whole_record_inputs_t & inputs);
 disabled_reason_t copy_disabled_reason(const copy_inputs_t & inputs);
 disabled_reason_t lock_disabled_reason(const lock_inputs_t & inputs);
 QString tooltip_for(disabled_reason_t reason);
-QString copy_block_tooltip(disabled_reason_t reason, const std::string & refusal);
 QString copy_block_tooltip(disabled_reason_t reason, const std::string & refusal);
 } // namespace menu_eligibility

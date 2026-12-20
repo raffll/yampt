@@ -8,12 +8,17 @@ view_menu_plan_t plan_view_menu(const view_menu_inputs_t & inputs)
 	view_menu_plan_t plan;
 	plan.lock_menu = inputs.clicked_plugin_is_active || inputs.clicked_plugin_is_merged_patch;
 	if (inputs.clicked_plugin_is_active && inputs.clicked_plugin_is_merged_patch)
+		return plan;
+
+	if (!inputs.record_in_active_plugin)
 	{
 		plan.copy_menu = view_copy_menu_t::whole_record;
 		return plan;
 	}
 
-	plan.copy_menu = inputs.record_in_active_plugin ? view_copy_menu_t::row_level : view_copy_menu_t::whole_record;
+	if (inputs.row_has_copy_target)
+		plan.copy_menu = view_copy_menu_t::row_level;
+
 	return plan;
 }
 
