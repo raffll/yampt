@@ -1,5 +1,4 @@
 #pragma once
-#include <string>
 #include <QString>
 
 namespace menu_eligibility {
@@ -10,7 +9,8 @@ enum class disabled_reason_t
 	already_in_active_plugin,
 	record_type_forbids,
 	row_shape_forbids,
-	not_merged_patch
+	not_merged_patch,
+merged_patch_not_active
 };
 
 struct copy_inputs_t
@@ -24,6 +24,7 @@ struct copy_inputs_t
 struct lock_inputs_t
 {
 	bool on_merged_patch = false;
+bool merged_patch_is_active = false;
 	bool record_type_allows = false;
 	bool row_shape_allows = false;
 };

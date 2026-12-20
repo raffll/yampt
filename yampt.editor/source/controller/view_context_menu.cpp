@@ -134,6 +134,7 @@ void view_context_menu_t::add_nav_lock_action(QMenu & menu, const nav_tree_model
 	lock.scope = lock_scope_t::whole_record;
 	const auto reason = menu_eligibility::lock_disabled_reason(
 	    { .on_merged_patch = m_session.scan().plugin_filename(info.plugin_idx) == merged_patch::filename,
+      .merged_patch_is_active = m_session.scan().is_active_plugin(info.plugin_idx),
 	      .record_type_allows = record_allows_lock(info.rec_type),
 	      .row_shape_allows = true });
 	const bool can_lock = reason == menu_eligibility::disabled_reason_t::none;
@@ -294,7 +295,7 @@ void view_context_menu_t::show_view_menu(const QPoint & global_pos, const QModel
 	}();
 
 	view_menu_context_t context {
-		index, row, rec_type, record_id, plugin_idx, col, bin_idx, parent_row_idx, kind, false
+		index, row, rec_type, record_id, plugin_idx, col, bin_idx, parent_row_idx, kind, false, false
 	};
 	QMenu menu;
 
@@ -304,6 +305,7 @@ void view_context_menu_t::show_view_menu(const QPoint & global_pos, const QModel
 		const bool is_on_merged_patch = m_session.scan().plugin_filename(plugin_idx) == merged_patch::filename;
 		const bool record_in_active = m_session.scan().find_active_content(rec_type, record_id) != nullptr;
 		context.on_merged_patch = is_on_merged_patch;
+context.on_active_plugin = is_on_active;
 		const auto plan = menu_eligibility::plan_view_menu(
 		    { .clicked_plugin_is_active = is_on_active,
 		      .clicked_plugin_is_merged_patch = is_on_merged_patch,
@@ -701,6 +703,7 @@ void view_context_menu_t::build_lock_menu(QMenu & menu, const view_menu_context_
 	const bool invalid_group = lock.scope == lock_scope_t::group && lock.group_start < 0;
 	const auto reason = menu_eligibility::lock_disabled_reason(
 	    { .on_merged_patch = context.on_merged_patch,
+      .merged_patch_is_active = context.on_active_plugin,
 	      .record_type_allows = record_allows_lock(context.rec_type),
 	      .row_shape_allows = caps_for(context.kind).can_lock && !invalid_sub_type && !invalid_group });
 	const bool can_lock = reason == menu_eligibility::disabled_reason_t::none;

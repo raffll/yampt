@@ -5,7 +5,7 @@ namespace menu_eligibility {
 view_menu_plan_t plan_view_menu(const view_menu_inputs_t & inputs)
 {
 	view_menu_plan_t plan;
-	plan.lock_menu = inputs.clicked_plugin_is_active;
+	plan.lock_menu = inputs.clicked_plugin_is_active || inputs.clicked_plugin_is_merged_patch;
 	if (inputs.clicked_plugin_is_active && inputs.clicked_plugin_is_merged_patch)
 		return plan;
 
@@ -42,6 +42,8 @@ disabled_reason_t lock_disabled_reason(const lock_inputs_t & inputs)
 {
 	if (!inputs.on_merged_patch)
 		return disabled_reason_t::not_merged_patch;
+if (!inputs.merged_patch_is_active)
+return disabled_reason_t::merged_patch_not_active;
 
 	if (!inputs.record_type_allows)
 		return disabled_reason_t::record_type_forbids;
@@ -66,7 +68,9 @@ QString tooltip_for(disabled_reason_t reason)
 		return QCoreApplication::translate("yEditor", "Not available for this row");
 	case disabled_reason_t::not_merged_patch:
 		return QCoreApplication::translate("yEditor", "Only available in the Merged Patch");
-	case disabled_reason_t::none:
+	case disabled_reason_t::merged_patch_not_active:
+return QCoreApplication::translate("yEditor", "The Merged Patch is not the active plugin");
+case disabled_reason_t::none:
 		return {};
 	}
 	return {};
