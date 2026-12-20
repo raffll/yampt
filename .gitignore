@@ -38,3 +38,6 @@ docs/user/dictionaries/*.dic
 
 # Python bytecode from scripts/
 __pycache__/
+
+# local API keys for the live provider test
+/.env
