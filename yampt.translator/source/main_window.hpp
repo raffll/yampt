@@ -90,7 +90,7 @@ private slots:
 	void on_row_selected(int row);
 	void on_translation_changed();
 	void on_whitespace_toggled(bool checked);
-	void on_encoding_changed(int index);
+	void apply_native_codepage();
 	void on_filters_changed();
 	void on_status_filters_changed();
 	void on_open_settings();

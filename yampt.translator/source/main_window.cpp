@@ -168,10 +168,7 @@ main_window_t::main_window_t(QWidget * parent)
 
 			const auto & languages = resource_paths::shipped_languages();
 
-			const auto * native_lang = language_config::find_by_code(languages, native);
-			const int encoding_index = native_lang ? codepage_to_index(native_lang->codepage) : 2;
-			m_settings.set_encoding_index(encoding_index);
-			on_encoding_changed(encoding_index);
+			apply_native_codepage();
 
 			const auto dict_dir = resource_paths::dictionaries_dir();
 			auto set_spell_paths = [&](const std::string & lang_code, bool is_native)
@@ -597,19 +594,16 @@ void main_window_t::on_whitespace_toggled(bool checked)
 	m_editor_view->translation_editor()->document()->setDefaultTextOption(opt);
 }
 
-void main_window_t::on_encoding_changed(int index)
+void main_window_t::apply_native_codepage()
 {
-	if (index < 0 || index >= static_cast<int>(std::size(supported_codepages)))
-		return;
-
-	const auto new_codepage = index_to_codepage(index);
+	const auto new_codepage =
+	    language_config::resolve_codepage(resource_paths::shipped_languages(), m_settings.native_language());
 	if (new_codepage == m_current_codepage)
 		return;
 
 	m_current_codepage = new_codepage;
 	m_session.set_codepage(new_codepage);
 	m_byte_limit_validator.set_codepage(new_codepage);
-	m_settings.set_encoding_index(index);
 	save_config();
 
 	statusBar()->showMessage(
@@ -632,7 +626,7 @@ void main_window_t::on_settings_applied(const std::string & category)
 {
 	if (category == "all" || category == "language")
 	{
-		on_encoding_changed(m_settings.encoding_index());
+		apply_native_codepage();
 		on_spell_lang_changed();
 		m_translation_tab->apply_provider_settings(m_settings);
 	}
@@ -944,9 +938,8 @@ void main_window_t::load_config()
 	if (m_settings.window_maximized())
 		showMaximized();
 
-	const int encoding_index = m_settings.encoding_index();
-	if (encoding_index >= 0 && encoding_index < static_cast<int>(std::size(supported_codepages)))
-		m_current_codepage = index_to_codepage(encoding_index);
+	m_current_codepage =
+	    language_config::resolve_codepage(resource_paths::shipped_languages(), m_settings.native_language());
 
 	m_session.set_codepage(m_current_codepage);
 	m_session.set_native_language(m_settings.native_language());

@@ -86,6 +86,7 @@ private:
 	std::string m_models_dir;
 	std::string m_providers_dir;
 	std::string m_target_language;
+	std::string m_source_language;
 	std::function<std::string(const std::string &)> m_glossary_fn;
 	std::vector<translation_example_t> m_examples;
 
@@ -104,7 +105,6 @@ private:
 	struct lang_entry_t
 	{
 		std::string code;
-		std::string display;
 		std::string model_path;
 	};
 

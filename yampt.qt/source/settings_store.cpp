@@ -24,16 +24,6 @@ QString settings_store_t::file_path() const
 	return m_settings.fileName();
 }
 
-int settings_store_t::encoding_index() const
-{
-	return m_settings.value("Language/EncodingIndex", 0).toInt();
-}
-
-void settings_store_t::set_encoding_index(int index)
-{
-	m_settings.setValue("Language/EncodingIndex", index);
-}
-
 std::string settings_store_t::native_language() const
 {
 	return m_settings.value("Language/NativeLanguage", "").toString().toStdString();

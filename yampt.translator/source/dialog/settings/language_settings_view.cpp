@@ -121,7 +121,6 @@ void language_settings_view_t::apply(settings_store_t & settings) const
 	const auto * native_lang = language_config::find_by_code(resource_paths::shipped_languages(), native_code.toStdString());
 	if (native_lang)
 	{
-		settings.set_encoding_index(codepage_to_index(native_lang->codepage));
 		settings.set_translation_target(native_lang->nllb_code);
 
 	}

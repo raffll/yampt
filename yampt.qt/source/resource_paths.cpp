@@ -74,8 +74,7 @@ std::string resource_paths::languages_file()
 
 const std::vector<language_entry_t> & resource_paths::shipped_languages()
 {
-	static const auto languages = language_config::load(languages_file());
-	return languages;
+	return language_config::shipped_languages(languages_file());
 }
 
 std::string resource_paths::providers_dir()

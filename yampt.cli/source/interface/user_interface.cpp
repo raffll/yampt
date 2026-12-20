@@ -268,8 +268,7 @@ void user_interface_t::create_esm()
 
 static const std::vector<language_entry_t> & shipped_languages()
 {
-	static const auto languages = language_config::load("languages.json");
-	return languages;
+	return language_config::shipped_languages("languages.json");
 }
 
 static codepage_t resolve_codepage(const std::string & language)

@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 #include <QFile>
+#include <QSettings>
 #include <QString>
 
 namespace {
@@ -16,25 +17,22 @@ QString settings_filename()
 
 } // anonymous namespace
 
-TEST_CASE("settings_store_t::set_encoding_index, round-trip", "[i]")
+TEST_CASE("settings_store_t::sync, writes no encoding index", "[i]")
 {
 	const auto filename = settings_filename();
 	QFile::remove(filename);
-
 	{
 		settings_store_t store(filename);
-		store.set_encoding_index(1);
+		store.set_native_language("PL");
 		store.sync();
 	}
-
 	{
-		const settings_store_t reader(filename);
-		REQUIRE(reader.encoding_index() == 1);
+		const QSettings reader(filename, QSettings::IniFormat);
+		REQUIRE(reader.value("Language/NativeLanguage").toString() == "PL");
+		REQUIRE_FALSE(reader.contains("Language/EncodingIndex"));
 	}
-
 	QFile::remove(filename);
 }
-
 TEST_CASE("settings_store_t::set_native_language, round-trip with foreign language", "[i]")
 {
 	const auto filename = settings_filename();
@@ -235,14 +233,13 @@ TEST_CASE("settings_store_t::set_spell_aff_path, round-trip of spell check paths
 	QFile::remove(filename);
 }
 
-TEST_CASE("settings_store_t::encoding_index, missing file returns defaults", "[i]")
+TEST_CASE("settings_store_t::native_language, missing file returns defaults", "[i]")
 {
 	const auto filename = settings_filename();
 	QFile::remove(filename);
 
 	const settings_store_t store(filename);
 
-	REQUIRE(store.encoding_index() == 0);
 	REQUIRE(store.native_language().empty());
 	REQUIRE(store.foreign_language().empty());
 	REQUIRE(store.web_api_key("deepl").empty());

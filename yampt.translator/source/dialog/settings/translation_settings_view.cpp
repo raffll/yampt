@@ -121,8 +121,6 @@ void translation_settings_view_t::build_local_models_section(QVBoxLayout * paren
 		std::string language_list;
 		for (const auto & lang : languages)
 		{
-			if (lang.code == "EN")
-				continue;
 
 			if (!language_list.empty())
 				language_list += ", ";

@@ -17,6 +17,7 @@ namespace language_config {
 
 std::vector<language_entry_t> load(const std::string & json_path);
 
+const std::vector<language_entry_t> & shipped_languages(const std::string & json_path);
 const language_entry_t * find_by_code(const std::vector<language_entry_t> & languages, const std::string & code);
 
 codepage_t resolve_codepage(const std::vector<language_entry_t> & languages, const std::string & code);

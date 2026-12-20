@@ -56,6 +56,11 @@ std::vector<language_entry_t> language_config::load(const std::string & json_pat
 	return result;
 }
 
+const std::vector<language_entry_t> & language_config::shipped_languages(const std::string & json_path)
+{
+	static const auto languages = load(json_path);
+	return languages;
+}
 const language_entry_t * language_config::find_by_code(
     const std::vector<language_entry_t> & languages,
     const std::string & code)
@@ -92,8 +97,6 @@ int language_config::translation_model_index(const std::vector<language_entry_t>
 	int index = 0;
 	for (const auto & entry : languages)
 	{
-		if (entry.code == english_code)
-			continue;
 
 		if (entry.code == code)
 			return index;

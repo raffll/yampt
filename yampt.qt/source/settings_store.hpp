@@ -17,8 +17,6 @@ public:
 	static QString editor_filename();
 	QString file_path() const;
 
-	int encoding_index() const;
-	void set_encoding_index(int index);
 
 	std::string native_language() const;
 	void set_native_language(const std::string & value);

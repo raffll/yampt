@@ -59,8 +59,6 @@ TEST_CASE("settings_store_t::save, round-trip", "[pbt]")
 		{
 			settings_store_t store(filename);
 
-			const auto encoding_index = *rc::gen::inRange(-100, 100);
-			store.set_encoding_index(encoding_index);
 
 			const auto column_index = *rc::gen::inRange(0, 10);
 			const auto column_width = *rc::gen::inRange(10, 2000);
@@ -102,7 +100,6 @@ TEST_CASE("settings_store_t::save, round-trip", "[pbt]")
 
 			settings_store_t reader(filename);
 
-			RC_ASSERT(reader.encoding_index() == encoding_index);
 			RC_ASSERT(reader.column_width(column_index) == column_width);
 			RC_ASSERT(reader.native_language() == native_language);
 			RC_ASSERT(reader.spell_aff_path() == spell_aff_path);

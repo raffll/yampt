@@ -60,7 +60,7 @@ def write_fixture(work_dir):
     with open(os.path.join(workspace, "qa_dict.json"), "w", encoding="utf-8") as handle:
         json.dump(dictionary, handle, indent=2)
     root = workspace.replace("\\", "/")
-    ini_text = ("[Language]\nNativeLanguage=PL\nForeignLanguage=EN\nNativeTag=PL\nForeignTag=EN\nEncodingIndex=0\n\n"
+    ini_text = ("[Language]\nNativeLanguage=PL\nForeignLanguage=EN\nNativeTag=PL\nForeignTag=EN\n\n"
                 f"[Editor]\nSidebarVisible=true\nBottomVisible=true\n\n[WorkspaceRoots]\nCount=1\nPath0={root}\n")
     with open(os.path.join(work_dir, "app", "yTranslator.ini"), "w", encoding="utf-8") as handle:
         handle.write(ini_text)

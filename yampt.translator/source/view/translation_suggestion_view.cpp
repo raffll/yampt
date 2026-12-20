@@ -240,6 +240,7 @@ void translation_suggestion_view_t::apply_provider_settings(const settings_store
 	const auto shared_prompt = settings.translation_prompt();
 
 	m_target_language = settings.native_language();
+	m_source_language = source_language;
 
 	set_examples(settings.translation_examples());
 
@@ -271,8 +272,6 @@ void translation_suggestion_view_t::apply_provider_settings(const settings_store
 	    language_config::translation_model_index(resource_paths::shipped_languages(), m_target_language);
 	if (language_index >= 0 && language_index < static_cast<int>(m_languages.size()))
 		load_model_for_language(language_index);
-	else if (!m_languages.empty())
-		load_model_for_language(0);
 
 	update_model_controls();
 	update_provider_status();
@@ -343,11 +342,8 @@ void translation_suggestion_view_t::rebuild_language_list()
 			const auto & model_path = nllb_models[0];
 			for (const auto & lang : languages)
 			{
-				if (lang.code == "EN")
-					continue;
 
-				auto display = "EN -> " + lang.code;
-				m_languages.push_back({ lang.nllb_code, display, model_path });
+				m_languages.push_back({ lang.nllb_code, model_path });
 			}
 		}
 	}
@@ -363,10 +359,16 @@ void translation_suggestion_view_t::load_model_for_language(int index)
 		return;
 
 	namespace fs = std::filesystem;
+	const auto * source_language = language_config::find_by_code(resource_paths::shipped_languages(), m_source_language);
+	if (!source_language)
+	{
+		app_logger_t::add_log("[error] unknown source language: " + m_source_language + "\r\n");
+		return;
+	}
 	auto lang_file = fs::path(lang.model_path) / "languages.txt";
 	{
 		std::ofstream file_stream(lang_file);
-		file_stream << "eng_Latn\n" << lang.code << "\n";
+		file_stream << source_language->nllb_code << "\n" << lang.code << "\n";
 	}
 
 	m_ct2_provider->load_model(lang.model_path);
