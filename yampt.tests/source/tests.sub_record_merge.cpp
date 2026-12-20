@@ -3349,3 +3349,63 @@ TEST_CASE("sub_record_merge_t::merge, INFO winner conditions kept when other fie
 	REQUIRE(result.changed);
 	CHECK(result.content == make_info_with_conditions("Changed", { { "04JX4BM_Rumors", 30 } }));
 }
+static std::string make_misc_with_icon(const std::string & icon_text)
+{
+	const auto base = make_sub("NAME", make_string("misc_id")) + make_sub("MODL", make_string("model.nif"));
+	if (icon_text.empty())
+		return make_record("MISC", base);
+
+	return make_record("MISC", base + make_sub("ITEX", make_string(icon_text)));
+}
+
+static merge_result_t merge_misc_versions(const std::vector<std::string> & versions)
+{
+	merge_input_t input;
+	input.rec_type = "MISC";
+	input.record_id = "misc_id";
+	input.version_contents = versions;
+	return sub_record_merge_t::merge(input);
+}
+
+TEST_CASE("sub_record_merge_t::merge, intermediate removes generic sub-record winner unchanged", "[u]")
+{
+	const auto result = merge_misc_versions(
+	    { make_misc_with_icon("icon_a.dds"), make_misc_with_icon(""), make_misc_with_icon("icon_a.dds") });
+	REQUIRE(result.changed);
+	CHECK(result.content == make_misc_with_icon(""));
+}
+
+TEST_CASE("sub_record_merge_t::merge, first intermediate removes generic sub-record others unchanged", "[u]")
+{
+	const auto icon = make_misc_with_icon("icon_a.dds");
+	const auto result = merge_misc_versions({ icon, make_misc_with_icon(""), icon, icon });
+	REQUIRE(result.changed);
+	CHECK(result.content == make_misc_with_icon(""));
+}
+
+TEST_CASE("sub_record_merge_t::merge, second intermediate removes generic sub-record winner unchanged", "[u]")
+{
+	const auto icon = make_misc_with_icon("icon_a.dds");
+	const auto result = merge_misc_versions({ icon, icon, make_misc_with_icon(""), icon });
+	REQUIRE(result.changed);
+	CHECK(result.content == make_misc_with_icon(""));
+}
+
+TEST_CASE("sub_record_merge_t::merge, intermediate removes generic sub-record winner changes value", "[u]")
+{
+	const auto result = merge_misc_versions(
+	    { make_misc_with_icon("icon_a.dds"), make_misc_with_icon(""), make_misc_with_icon("icon_b.dds") });
+	CHECK_FALSE(result.changed);
+	CHECK(result.content == make_misc_with_icon("icon_b.dds"));
+}
+
+TEST_CASE("sub_record_merge_t::merge, removal then later intermediate changes value keeps the change", "[u]")
+{
+	const auto result = merge_misc_versions(
+	    { make_misc_with_icon("icon_a.dds"),
+	      make_misc_with_icon(""),
+	      make_misc_with_icon("icon_b.dds"),
+	      make_misc_with_icon("icon_a.dds") });
+	REQUIRE(result.changed);
+	CHECK(result.content == make_misc_with_icon("icon_b.dds"));
+}

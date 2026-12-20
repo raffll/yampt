@@ -642,6 +642,81 @@ static sub_record_sequence_t fill_carried_sub_records(
 	return result;
 }
 
+static bool is_generically_merged_sub_record(const std::string & rec_type, const sub_record_entry_t & entry)
+{
+	const auto * behavior = find_record_behavior(rec_type);
+	const auto * rule = find_sub_record_rule(behavior, entry.type, entry.data.size());
+	if (rule && has_flag(rule->flags, sub_rule_flag_t::skip_merge))
+		return false;
+
+	if (sub_record_merge_t::is_enam_record_type(rec_type) && entry.type == "ENAM")
+		return false;
+
+	if (is_variable_size_sub_type(rec_type, entry.type))
+		return false;
+
+	if (is_keyed_list_spec_sub_type(rec_type, entry.type))
+		return false;
+
+	return !is_keyed_list_sub_type(rec_type, entry.type);
+}
+
+struct dropped_sub_records_input_t
+{
+	const sub_record_sequence_t & first;
+	const sub_record_sequence_t & intermediate;
+	const sub_record_sequence_t & winner;
+	const std::string & rec_type;
+};
+
+static bool is_dropped_by_intermediate(
+    const dropped_sub_records_input_t & input,
+    const sub_record_sequence_t & output,
+    size_t first_index)
+{
+	const auto & first_entry = input.first[first_index];
+	if (!is_generically_merged_sub_record(input.rec_type, first_entry))
+		return false;
+
+	const auto occurrence = sub_record_merge_t::find_occurrence_index(input.first, first_index);
+	if (sub_record_merge_t::find_by_type_and_occurrence(input.intermediate, first_entry.type, occurrence) >= 0)
+		return false;
+
+	const auto winner_idx = sub_record_merge_t::find_by_type_and_occurrence(input.winner, first_entry.type, occurrence);
+	if (winner_idx < 0)
+		return false;
+
+	const auto output_idx = sub_record_merge_t::find_by_type_and_occurrence(output, first_entry.type, occurrence);
+	if (output_idx < 0)
+		return false;
+
+	const auto & winner_entry = input.winner[static_cast<size_t>(winner_idx)];
+	const auto & output_entry = output[static_cast<size_t>(output_idx)];
+	return record_text_equality::entries_equal_by_text(input.rec_type, { winner_entry, first_entry }) &&
+	       record_text_equality::entries_equal_by_text(input.rec_type, { output_entry, first_entry });
+}
+
+static void remove_sub_records_dropped_by_intermediate(
+    sub_record_sequence_t & output,
+    const dropped_sub_records_input_t & input)
+{
+	std::vector<size_t> output_indices;
+	for (size_t first_index = 0; first_index < input.first.size(); ++first_index)
+	{
+		if (!is_dropped_by_intermediate(input, output, first_index))
+			continue;
+
+		const auto occurrence = sub_record_merge_t::find_occurrence_index(input.first, first_index);
+		const auto output_idx =
+		    sub_record_merge_t::find_by_type_and_occurrence(output, input.first[first_index].type, occurrence);
+		output_indices.push_back(static_cast<size_t>(output_idx));
+	}
+
+	std::sort(output_indices.begin(), output_indices.end(), std::greater<size_t>());
+	for (const auto output_idx : output_indices)
+		output.erase(output.begin() + static_cast<std::ptrdiff_t>(output_idx));
+}
+
 void sub_record_merge_t::apply_intermediate(
     sub_record_sequence_t & output,
     const sub_record_sequence_t & first,
@@ -649,25 +724,13 @@ void sub_record_merge_t::apply_intermediate(
     const sub_record_sequence_t & winner,
     const std::string & rec_type)
 {
+	remove_sub_records_dropped_by_intermediate(output, { first, intermediate, winner, rec_type });
+
 	for (size_t i = 0; i < intermediate.size(); ++i)
 	{
 		const auto * behavior = find_record_behavior(rec_type);
-		const auto * rule = find_sub_record_rule(behavior, intermediate[i].type, intermediate[i].data.size());
-		if (rule && has_flag(rule->flags, sub_rule_flag_t::skip_merge))
+		if (!is_generically_merged_sub_record(rec_type, intermediate[i]))
 			continue;
-
-		if (is_enam_record_type(rec_type) && intermediate[i].type == "ENAM")
-			continue;
-
-		if (is_variable_size_sub_type(rec_type, intermediate[i].type))
-			continue;
-
-		if (is_keyed_list_spec_sub_type(rec_type, intermediate[i].type))
-			continue;
-
-		if (is_keyed_list_sub_type(rec_type, intermediate[i].type))
-			continue;
-
 		const auto occurrence = find_occurrence_index(intermediate, i);
 		const auto first_idx = find_by_type_and_occurrence(first, intermediate[i].type, occurrence);
 
