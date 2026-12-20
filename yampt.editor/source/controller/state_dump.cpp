@@ -10,6 +10,7 @@ constexpr const char * dump_flag = "--dump-state";
 constexpr const char * settings_flag = "--settings";
 constexpr const char * folder_flag = "--folder";
 constexpr const char * merge_flag = "--merge";
+constexpr const char * session_flag = "--restore-session";
 constexpr const char * record_flag = "--record";
 
 bool is_app_flag(const std::string & argument)
@@ -92,6 +93,11 @@ QJsonArray rows_to_json(const view_tree_model_t & model, const QModelIndex & par
 	return rows;
 }
 
+int plugin_source_count(const options_t & options)
+{
+	return static_cast<int>(!options.folder.empty()) + static_cast<int>(options.session)
+	       + static_cast<int>(!options.plugins.empty());
+}
 } // namespace
 
 parse_result_t parse(const std::vector<std::string> & arguments)
@@ -134,6 +140,10 @@ parse_result_t parse(const std::vector<std::string> & arguments)
 		{
 			options.merge = true;
 		}
+		else if (argument == session_flag)
+		{
+			options.session = true;
+		}
 		else if (argument == record_flag)
 		{
 			if (!take_value(record_flag))
@@ -167,8 +177,8 @@ parse_result_t parse(const std::vector<std::string> & arguments)
 
 	if (options.records.empty())
 		result.error = "--dump-state needs at least one --record TYPE:ID";
-	else if (options.folder.empty() == options.plugins.empty())
-		result.error = "--dump-state needs either --folder <path> or a list of plugins, not both";
+	else if (plugin_source_count(options) != 1)
+		result.error = "--dump-state needs exactly one of --folder <path>, --restore-session or a list of plugins";
 	else
 		result.options = std::move(options);
 

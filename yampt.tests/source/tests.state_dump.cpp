@@ -107,6 +107,21 @@ TEST_CASE("state_dump::parse, --folder replaces the plugin list", "[u]")
 	CHECK(result.options->plugins.empty());
 }
 
+TEST_CASE("state_dump::parse, --restore-session replaces the plugin list and the folder", "[u]")
+{
+	const auto result = state_dump::parse({ "yEditor.exe", "--dump-state", "o.json", "--restore-session", "--record", "A:b" });
+	REQUIRE(result.options.has_value());
+	CHECK(result.options->session);
+	CHECK(result.options->folder.empty());
+	CHECK(result.options->plugins.empty());
+	CHECK_FALSE(
+	    state_dump::parse({ "yEditor.exe", "--dump-state", "o.json", "--restore-session", "--folder", "d", "--record", "A:b" })
+	        .error.empty());
+	CHECK_FALSE(
+	    state_dump::parse({ "yEditor.exe", "--dump-state", "o.json", "--restore-session", "--record", "A:b", "a.esp" })
+	        .error.empty());
+}
+
 TEST_CASE("state_dump::parse, reports missing, conflicting or malformed values", "[u]")
 {
 	CHECK_FALSE(state_dump::parse({ "yEditor.exe", "--dump-state" }).error.empty());

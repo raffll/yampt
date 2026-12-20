@@ -12,6 +12,28 @@ namespace state_dump {
 
 namespace {
 
+bool load_plugins(const options_t & options, plugin_workspace_view_t & workspace)
+{
+	if (!options.session)
+		return options.folder.empty() ? workspace.automation_load_plugins(options.plugins)
+		                              : workspace.automation_load_folder(options.folder);
+
+	workspace.restore_session_state();
+	if (workspace.automation_session().scan().plugin_count() == 0)
+		return false;
+
+	workspace.save_session_state();
+	return true;
+}
+
+const char * load_mode_name(const options_t & options)
+{
+	if (options.session)
+		return "session";
+
+	return options.folder.empty() ? "plugins" : "folder";
+}
+
 QJsonObject context_to_json(
     const options_t & options,
     settings_store_t & settings,
@@ -27,7 +49,7 @@ QJsonObject context_to_json(
 	settings_json["file_exists"] = QFile::exists(settings.file_path());
 
 	QJsonObject load;
-	load["mode"] = options.folder.empty() ? "plugins" : "folder";
+	load["mode"] = load_mode_name(options);
 	load["folder"] = QString::fromStdString(options.folder);
 	load["loaded"] = loaded;
 	QJsonArray plugins;
@@ -111,8 +133,7 @@ int run(const options_t & options)
 	workspace.set_automation_mode(true);
 	workspace.apply_saved_view_settings();
 
-	const bool loaded = options.folder.empty() ? workspace.automation_load_plugins(options.plugins)
-	                                           : workspace.automation_load_folder(options.folder);
+	const bool loaded = load_plugins(options, workspace);
 	const bool merged = loaded && options.merge && workspace.automation_create_merged_patch();
 
 	QJsonObject root;

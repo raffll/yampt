@@ -10,10 +10,12 @@ class view_tree_model_t;
 
 // Headless dump of the record view for automated checks:
 //   yEditor --dump-state out.json [--settings yEditor.ini] [--merge] --record TYPE:ID [--record TYPE:ID ...]
-//           (--folder <path> | <plugin> [<plugin> ...])
+//           (--folder <path> | --restore-session | <plugin> [<plugin> ...])
 // Runs the real yEditor workspace without showing it: the settings file the app reads (or --settings), Open Folder
 // (or the given plugins in order), Create Merged Patch when --merge is given, and the record view of every
-// requested record, read through the same model the window shows. Nothing is written to disk except out.json.
+// requested record, read through the same model the window shows. --restore-session restores the plugins saved in the
+// settings file the way the window does at start and saves the session back to that file. Without it nothing is
+// written to disk except out.json.
 namespace state_dump {
 
 struct options_t
@@ -22,6 +24,7 @@ struct options_t
 	std::string settings_path;
 	std::string folder;
 	bool merge = false;
+	bool session = false;
 	std::vector<std::pair<std::string, std::string>> records;
 	std::vector<std::string> plugins;
 };

@@ -605,6 +605,23 @@ def cli_exit_codes_and_no_output_files(ctx):
     equal(sc.listing(), ctx.exp(before), "files next to the plugins")
 
 
+@case
+def session_uses_the_settings_file(ctx):
+    sc = ctx.scenario("session_file")
+    sc.add_plugin("yit_m.esm", header() + npc("guard", "Guard", 0))
+    sc.add_plugin("yit_a.esp", header(["yit_m.esm"]) + npc("guard", "Renamed By A", 0x1))
+    sc.ini.write_text(
+        "[Editor]\nDisplayCodepage=1252\n\n[session]\nload_source=1\nload_base_path=%s\n" % sc.plugins.as_posix(),
+        encoding="utf-8",
+    )
+    run = sc.run(["--restore-session", "--record", "NPC_:guard"])
+    equal(run.code, 0, "exit code")
+    equal(run.data["context"]["load"]["mode"], "session", "load mode")
+    equal(len(run.data["context"]["load"]["plugins"]), ctx.exp(2), "plugins restored from the settings file")
+    saved = sc.ini.read_text(encoding="utf-8")
+    require("main_splitter=" in saved, "the session was not saved back to the settings file")
+
+
 # CASES-GO-HERE
 
 
