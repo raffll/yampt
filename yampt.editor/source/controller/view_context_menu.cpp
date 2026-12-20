@@ -29,14 +29,6 @@ static void grey_out_copy(QAction * action, const QString & tooltip)
 	action->setToolTip(tooltip);
 }
 
-static QString copy_block_tooltip(menu_eligibility::disabled_reason_t reason, const std::string & refusal)
-{
-	if (reason != menu_eligibility::disabled_reason_t::none)
-		return menu_eligibility::tooltip_for(reason);
-
-	return copy_refusal::action_state(refusal).tooltip;
-}
-
 view_context_menu_t::row_kind_caps_t view_context_menu_t::caps_for(row_kind_t kind)
 {
 	switch (kind)
@@ -103,8 +95,12 @@ void view_context_menu_t::show_nav_menu(const QPoint & global_pos, const nav_tre
 		});
 		const auto reason = menu_eligibility::copy_disabled_reason(
 		    menu_eligibility::whole_record_copy_inputs(
-		        m_session.scan().has_active(), record_in_active, record_allows_copy(info.rec_type)));
-		grey_out_copy(copy_action, copy_block_tooltip(reason, m_merge.copy_refusal(info.rec_type, info.record_id)));
+		        { .has_active_plugin = m_session.scan().has_active(),
+		          .record_in_active_plugin = record_in_active,
+		          .record_type_allows = record_allows_copy(info.rec_type) }));
+		grey_out_copy(
+		    copy_action,
+		    menu_eligibility::copy_block_tooltip(reason, m_merge.copy_refusal(info.rec_type, info.record_id)));
 
 		menu.addSeparator();
 
@@ -134,7 +130,7 @@ void view_context_menu_t::add_nav_lock_action(QMenu & menu, const nav_tree_model
 	lock.scope = lock_scope_t::whole_record;
 	const auto reason = menu_eligibility::lock_disabled_reason(
 	    { .on_merged_patch = m_session.scan().plugin_filename(info.plugin_idx) == merged_patch::filename,
-      .merged_patch_is_active = m_session.scan().is_active_plugin(info.plugin_idx),
+	      .merged_patch_is_active = m_session.scan().is_active_plugin(info.plugin_idx),
 	      .record_type_allows = record_allows_lock(info.rec_type),
 	      .row_shape_allows = true });
 	const bool can_lock = reason == menu_eligibility::disabled_reason_t::none;
@@ -294,9 +290,8 @@ void view_context_menu_t::show_view_menu(const QPoint & global_pos, const QModel
 		return row_kind_t::other;
 	}();
 
-	view_menu_context_t context {
-		index, row, rec_type, record_id, plugin_idx, col, bin_idx, parent_row_idx, kind, false, false
-	};
+	view_menu_context_t context { index,          row,  rec_type, record_id, plugin_idx, col, bin_idx,
+		                          parent_row_idx, kind, false,    false };
 	QMenu menu;
 
 	if (has_valid_column)
@@ -305,7 +300,7 @@ void view_context_menu_t::show_view_menu(const QPoint & global_pos, const QModel
 		const bool is_on_merged_patch = m_session.scan().plugin_filename(plugin_idx) == merged_patch::filename;
 		const bool record_in_active = m_session.scan().find_active_content(rec_type, record_id) != nullptr;
 		context.on_merged_patch = is_on_merged_patch;
-context.on_active_plugin = is_on_active;
+		context.on_active_plugin = is_on_active;
 		const auto plan = menu_eligibility::plan_view_menu(
 		    { .clicked_plugin_is_active = is_on_active,
 		      .clicked_plugin_is_merged_patch = is_on_merged_patch,
@@ -455,15 +450,21 @@ void view_context_menu_t::grey_out_ineligible_copy(QAction * action, const view_
 	      .record_in_active_plugin = false,
 	      .record_type_allows = record_allows_copy(context.rec_type),
 	      .row_shape_allows = caps_for(context.kind).can_copy });
-	grey_out_copy(action, copy_block_tooltip(reason, m_merge.copy_refusal(context.rec_type, context.record_id)));
+	grey_out_copy(
+	    action,
+	    menu_eligibility::copy_block_tooltip(reason, m_merge.copy_refusal(context.rec_type, context.record_id)));
 }
 
 void view_context_menu_t::grey_out_whole_record_copy(QAction * action, const view_menu_context_t & context)
 {
 	const auto reason = menu_eligibility::copy_disabled_reason(
 	    menu_eligibility::whole_record_copy_inputs(
-	        m_session.scan().has_active(), false, record_allows_copy(context.rec_type)));
-	grey_out_copy(action, copy_block_tooltip(reason, m_merge.copy_refusal(context.rec_type, context.record_id)));
+	        { .has_active_plugin = m_session.scan().has_active(),
+	          .record_in_active_plugin = context.on_active_plugin,
+	          .record_type_allows = record_allows_copy(context.rec_type) }));
+	grey_out_copy(
+	    action,
+	    menu_eligibility::copy_block_tooltip(reason, m_merge.copy_refusal(context.rec_type, context.record_id)));
 }
 
 void view_context_menu_t::build_source_copy_menu(QMenu & menu, const view_menu_context_t & context)
@@ -703,7 +704,7 @@ void view_context_menu_t::build_lock_menu(QMenu & menu, const view_menu_context_
 	const bool invalid_group = lock.scope == lock_scope_t::group && lock.group_start < 0;
 	const auto reason = menu_eligibility::lock_disabled_reason(
 	    { .on_merged_patch = context.on_merged_patch,
-      .merged_patch_is_active = context.on_active_plugin,
+	      .merged_patch_is_active = context.on_active_plugin,
 	      .record_type_allows = record_allows_lock(context.rec_type),
 	      .row_shape_allows = caps_for(context.kind).can_lock && !invalid_sub_type && !invalid_group });
 	const bool can_lock = reason == menu_eligibility::disabled_reason_t::none;

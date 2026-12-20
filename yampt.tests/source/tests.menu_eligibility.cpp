@@ -38,7 +38,9 @@ TEST_CASE("menu_eligibility::copy_disabled_reason, row shape forbids copy", "[u]
 
 TEST_CASE("menu_eligibility::lock_disabled_reason, merged patch and both tables allow is enabled", "[u]")
 {
-	const lock_inputs_t inputs { .on_merged_patch = true, .merged_patch_is_active = true, .record_type_allows = true, .row_shape_allows = true };
+	const lock_inputs_t inputs {
+		.on_merged_patch = true, .merged_patch_is_active = true, .record_type_allows = true, .row_shape_allows = true
+	};
 	CHECK(menu_eligibility::lock_disabled_reason(inputs) == disabled_reason_t::none);
 }
 
@@ -50,9 +52,10 @@ TEST_CASE("menu_eligibility::lock_disabled_reason, not the merged patch", "[u]")
 
 TEST_CASE("menu_eligibility::lock_disabled_reason, merged patch that is not the active plugin", "[u]")
 {
-const lock_inputs_t inputs { .on_merged_patch = true, .record_type_allows = true, .row_shape_allows = true };
-CHECK(menu_eligibility::lock_disabled_reason(inputs) == disabled_reason_t::merged_patch_not_active);
+	const lock_inputs_t inputs { .on_merged_patch = true, .record_type_allows = true, .row_shape_allows = true };
+	CHECK(menu_eligibility::lock_disabled_reason(inputs) == disabled_reason_t::merged_patch_not_active);
 }
+
 TEST_CASE("menu_eligibility::lock_disabled_reason, record type forbids lock", "[u]")
 {
 	const lock_inputs_t inputs { .on_merged_patch = true, .merged_patch_is_active = true, .row_shape_allows = true };
@@ -79,21 +82,22 @@ TEST_CASE("menu_eligibility::tooltip_for, every refusal has a text and none has 
 using menu_eligibility::view_copy_menu_t;
 using menu_eligibility::view_menu_inputs_t;
 
-TEST_CASE("menu_eligibility::plan_view_menu, merged patch column offers lock only", "[u]")
+TEST_CASE("menu_eligibility::plan_view_menu, active merged patch column offers lock and a whole record copy", "[u]")
 {
 	const auto plan = menu_eligibility::plan_view_menu(
 	    { .clicked_plugin_is_active = true, .clicked_plugin_is_merged_patch = true, .record_in_active_plugin = true });
 	CHECK(plan.lock_menu);
-	CHECK(plan.copy_menu == view_copy_menu_t::none);
+	CHECK(plan.copy_menu == view_copy_menu_t::whole_record);
 }
 
 TEST_CASE("menu_eligibility::plan_view_menu, inactive merged patch column keeps greyed lock and row copy", "[u]")
 {
-const auto plan = menu_eligibility::plan_view_menu(
-    { .clicked_plugin_is_active = false, .clicked_plugin_is_merged_patch = true, .record_in_active_plugin = true });
-CHECK(plan.lock_menu);
-CHECK(plan.copy_menu == view_copy_menu_t::row_level);
+	const auto plan = menu_eligibility::plan_view_menu(
+	    { .clicked_plugin_is_active = false, .clicked_plugin_is_merged_patch = true, .record_in_active_plugin = true });
+	CHECK(plan.lock_menu);
+	CHECK(plan.copy_menu == view_copy_menu_t::row_level);
 }
+
 TEST_CASE("menu_eligibility::plan_view_menu, active hand-made plugin keeps greyed lock and row copy", "[u]")
 {
 	const auto plan = menu_eligibility::plan_view_menu(
@@ -118,7 +122,8 @@ TEST_CASE("menu_eligibility::plan_view_menu, source column with the record offer
 
 TEST_CASE("menu_eligibility::whole_record_copy_inputs, row shape never blocks whole record copy", "[u]")
 {
-	const auto inputs = menu_eligibility::whole_record_copy_inputs(true, false, true);
+	const auto inputs =
+	    menu_eligibility::whole_record_copy_inputs({ .has_active_plugin = true, .record_type_allows = true });
 	CHECK(inputs.row_shape_allows);
 	CHECK(menu_eligibility::copy_disabled_reason(inputs) == disabled_reason_t::none);
 }
@@ -126,12 +131,29 @@ TEST_CASE("menu_eligibility::whole_record_copy_inputs, row shape never blocks wh
 TEST_CASE("menu_eligibility::whole_record_copy_inputs, passes the other conditions through", "[u]")
 {
 	CHECK(
-	    menu_eligibility::copy_disabled_reason(menu_eligibility::whole_record_copy_inputs(false, false, true)) ==
+	    menu_eligibility::copy_disabled_reason(
+	        menu_eligibility::whole_record_copy_inputs({ .record_type_allows = true })) ==
 	    disabled_reason_t::no_active_plugin);
 	CHECK(
-	    menu_eligibility::copy_disabled_reason(menu_eligibility::whole_record_copy_inputs(true, true, true)) ==
+	    menu_eligibility::copy_disabled_reason(
+	        menu_eligibility::whole_record_copy_inputs(
+	            { .has_active_plugin = true, .record_in_active_plugin = true, .record_type_allows = true })) ==
 	    disabled_reason_t::already_in_active_plugin);
 	CHECK(
-	    menu_eligibility::copy_disabled_reason(menu_eligibility::whole_record_copy_inputs(true, false, false)) ==
+	    menu_eligibility::copy_disabled_reason(
+	        menu_eligibility::whole_record_copy_inputs({ .has_active_plugin = true })) ==
 	    disabled_reason_t::record_type_forbids);
+}
+
+TEST_CASE("menu_eligibility::copy_block_tooltip, eligibility reason wins over the cell refusal", "[u]")
+{
+	const auto tooltip =
+	    menu_eligibility::copy_block_tooltip(disabled_reason_t::no_active_plugin, "reference 3 of Late.esp");
+	CHECK(tooltip == menu_eligibility::tooltip_for(disabled_reason_t::no_active_plugin));
+}
+
+TEST_CASE("menu_eligibility::copy_block_tooltip, cell refusal is used when eligible", "[u]")
+{
+	const auto tooltip = menu_eligibility::copy_block_tooltip(disabled_reason_t::none, "reference 3 of Late.esp");
+	CHECK(tooltip.contains(QString("reference 3 of Late.esp")));
 }

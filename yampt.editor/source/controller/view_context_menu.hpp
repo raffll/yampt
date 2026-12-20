@@ -65,7 +65,7 @@ private:
 		int parent_row_idx;
 		row_kind_t kind;
 		bool on_merged_patch;
-bool on_active_plugin;
+		bool on_active_plugin;
 	};
 
 	void build_source_file_menu(QMenu & menu, const nav_tree_model_t::node_info_t & info);
