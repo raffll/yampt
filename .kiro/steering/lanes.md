@@ -17,10 +17,15 @@ Applies when working in a lane: a workflow that runs in its own worktree under `
 
 ## Landing
 
+Only one lane lands at a time, so a fast-forward never fails and the suites run once per landing.
+
+- Take the lock before the rebase: `New-Item -ItemType File -Path C:\OMEN\Morrowind\yampt\.agents\tasks\landing.lock -Value "<lane> <ISO time>"`. It fails when the file exists: another lane is landing. Wait (poll `Test-Path` with one `Start-Sleep -Seconds 60` per call) and retry. Never delete or overwrite another lane's lock; if it is older than 3 hours, ask with `send_message` severity `warning`.
+- Release the lock after the push, and also when you stop the landing for a conflict, a failure or a question: `Remove-Item -LiteralPath C:\OMEN\Morrowind\yampt\.agents\tasks\landing.lock` (only when it holds your lane name).
+
 1. `git -C <worktree> rebase work-editor`.
 2. Conflicts in `CHANGELOG.md`, `TODO.md` or docs (`docs/**/*.md`, README, manuals) where both sides add separate entries or sections: keep both, no text lost (CHANGELOG entries in tag order within the right section), and mention it in the landing note. Any other conflict: stop and report with `send_message` severity `warning`.
 3. After the rebase, rebuild Debug and rerun the suites. Before the lane's final landing, also build Release and run the suites in Release.
-4. `git -C C:\OMEN\Morrowind\yampt merge --ff-only lane/<lane>`, then `git -C C:\OMEN\Morrowind\yampt push origin work-editor`. If the fast-forward fails because another lane landed first, rebase again and repeat.
+4. `git -C C:\OMEN\Morrowind\yampt merge --ff-only lane/<lane>`, then `git -C C:\OMEN\Morrowind\yampt push origin work-editor`, then release the lock. If the fast-forward still fails, someone moved work-editor without the lock: release the lock and report with `send_message` severity `warning`.
 
 ## End of Lane
 
