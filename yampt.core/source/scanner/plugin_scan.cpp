@@ -143,71 +143,6 @@ std::string plugin_scan_t::frmr_owner_file(int plugin_idx, uint32_t raw_frmr) co
 	return frmr_resolution::owner_file({ lookup, plugin_idx }, raw_frmr);
 }
 
-static bool is_ref_group_end(const std::string & sub_type)
-{
-	return sub_type == "FRMR" || sub_type == "NAM0" || sub_type == "MVRF";
-}
-
-static bool is_ref_number_sub(const std::string & sub_type)
-{
-	return sub_type == "FRMR" || sub_type == "MVRF";
-}
-
-static void write_record_body_size(std::string & content)
-{
-	const auto body_size = domain_types::convert_uint_to_string_byte_array(content.size() - 16);
-	content.replace(4, 4, body_size);
-}
-
-static int find_master_position(const std::vector<std::string> & masters, const std::string & filename)
-{
-	for (size_t i = 0; i < masters.size(); ++i)
-	{
-		if (string_utils::case_insensitive_equal(masters[i], filename))
-			return static_cast<int>(i);
-	}
-
-	return -1;
-}
-
-namespace {
-struct ref_span_t
-{
-	size_t start_offset;
-	size_t frmr_offset;
-	size_t end_offset;
-	uint32_t raw_frmr;
-};
-} // namespace
-
-static std::vector<ref_span_t> collect_ref_spans(const std::string & content)
-{
-	std::vector<ref_span_t> spans;
-	size_t marker_offset = std::string::npos;
-	sub_record_iter_t iter(content);
-	sub_record_view_t view;
-	while (iter.next(view))
-	{
-		if (!spans.empty() && spans.back().end_offset == 0 && is_ref_group_end(view.type))
-			spans.back().end_offset = view.offset;
-
-		if (view.type == "MVRF")
-			marker_offset = view.offset;
-		else if (view.type != "CNDT" && view.type != "FRMR")
-			marker_offset = std::string::npos;
-
-		if (view.type != "FRMR")
-			continue;
-
-		const auto start_offset = marker_offset == std::string::npos ? view.offset : marker_offset;
-		spans.push_back({ start_offset, view.offset, 0, read_frmr_raw_index(view.data, view.size) });
-		marker_offset = std::string::npos;
-	}
-	if (!spans.empty() && spans.back().end_offset == 0)
-		spans.back().end_offset = content.size();
-	return spans;
-}
-
 std::string plugin_scan_t::localize_cell_refs_to_active(
     int source_plugin,
     const std::string & content,
@@ -216,47 +151,9 @@ std::string plugin_scan_t::localize_cell_refs_to_active(
 	if (m_active_plugin_idx < 0 || source_plugin == m_active_plugin_idx)
 		return content;
 
-	auto & active_masters = m_plugins[m_active_plugin_idx]->master_files;
-
-	const auto spans = collect_ref_spans(content);
-
-	std::string result = content;
-	for (auto it_span = spans.rbegin(); it_span != spans.rend(); ++it_span)
-	{
-		// A record with a broken reference is blocked before it gets here (record_broken_reason). The master byte of
-		// such a reference names no owner, so it is left as it is.
-		if (!broken_ref_reason(source_plugin, it_span->raw_frmr).empty())
-			continue;
-
-		const auto owner = frmr_owner_file(source_plugin, it_span->raw_frmr);
-		if (is_owner_excluded && is_owner_excluded(owner))
-		{
-			app_logger_t::add_log(
-			    "[debug] cell reference " + std::to_string(it_span->raw_frmr & 0x00FFFFFF) + " of \"" + owner +
-			        "\" left out of the active plugin\n",
-			    true);
-			result.erase(it_span->start_offset, it_span->end_offset - it_span->start_offset);
-			continue;
-		}
-
-		int position = find_master_position(active_masters, owner);
-		if (position < 0)
-		{
-			active_masters.push_back(owner);
-			position = static_cast<int>(active_masters.size()) - 1;
-		}
-
-		const uint32_t localized = (static_cast<uint32_t>(position + 1) << 24) | (it_span->raw_frmr & 0x00FFFFFF);
-		std::memcpy(&result[it_span->frmr_offset + 8], &localized, sizeof(uint32_t));
-
-		if (it_span->start_offset != it_span->frmr_offset)
-			std::memcpy(&result[it_span->start_offset + 8], &localized, sizeof(uint32_t));
-	}
-
-	if (result.size() != content.size())
-		write_record_body_size(result);
-
-	return result;
+	const auto lookup = master_lookup();
+	return cell_ref_localization::localize_refs(
+	    { { lookup, source_plugin }, content, m_plugins[m_active_plugin_idx]->master_files, is_owner_excluded });
 }
 
 patch_result_t plugin_scan_t::patch_sub_record_from_plugin(int source_plugin, const sub_record_copy_t & copy)
@@ -281,34 +178,11 @@ patch_result_t plugin_scan_t::patch_field_from_plugin(int source_plugin, const f
 
 std::vector<std::string> plugin_scan_t::active_ref_owner_files() const
 {
-	std::vector<std::string> owners;
 	if (m_active_plugin_idx < 0)
-		return owners;
+		return {};
 
-	for (size_t i = 0; i < m_active_store.count(); ++i)
-	{
-		if (m_active_store.record_type(i) != "CELL")
-			continue;
-
-		const auto & content = m_active_store.record_content(i);
-		sub_record_iter_t iter(content);
-		sub_record_view_t view;
-		while (iter.next(view))
-		{
-			if (!is_ref_number_sub(view.type))
-				continue;
-
-			const uint32_t raw_frmr = read_frmr_raw_index(view.data, view.size);
-			if ((raw_frmr >> 24) == 0)
-				continue;
-
-			const auto owner = frmr_owner_file(m_active_plugin_idx, raw_frmr);
-			if (!owner.empty() && find_master_position(owners, owner) < 0)
-				owners.push_back(owner);
-		}
-	}
-
-	return owners;
+	const auto lookup = master_lookup();
+	return cell_ref_localization::active_ref_owner_files(m_active_store, { lookup, m_active_plugin_idx });
 }
 
 void plugin_scan_t::rebase_active_masters(const std::vector<std::string> & new_masters)
@@ -316,62 +190,8 @@ void plugin_scan_t::rebase_active_masters(const std::vector<std::string> & new_m
 	if (m_active_plugin_idx < 0)
 		return;
 
-	auto & active_masters = m_plugins[m_active_plugin_idx]->master_files;
-
-	std::vector<std::pair<std::string, std::string>> rebased;
-	for (size_t i = 0; i < m_active_store.count(); ++i)
-	{
-		if (m_active_store.record_type(i) != "CELL")
-			continue;
-
-		std::string content = m_active_store.record_content(i);
-		bool changed = false;
-		sub_record_iter_t iter(m_active_store.record_content(i));
-		sub_record_view_t view;
-		while (iter.next(view))
-		{
-			if (!is_ref_number_sub(view.type))
-				continue;
-
-			const uint32_t raw_frmr = read_frmr_raw_index(view.data, view.size);
-			const uint32_t local_master = raw_frmr >> 24;
-			if (local_master == 0)
-				continue;
-
-			if (local_master - 1 >= active_masters.size())
-			{
-				app_logger_t::add_log(
-				    "[error] rebase masters: CELL \"" + m_active_store.record_id(i) + "\" reference " +
-				    std::to_string(raw_frmr & 0x00FFFFFF) + " names master " + std::to_string(local_master) +
-				    " but the active plugin has " + std::to_string(active_masters.size()) + " masters\r\n");
-				continue;
-			}
-
-			const int position = find_master_position(new_masters, active_masters[local_master - 1]);
-			if (position < 0)
-			{
-				app_logger_t::add_log(
-				    "[error] rebase masters: CELL \"" + m_active_store.record_id(i) + "\" reference owner \"" +
-				    active_masters[local_master - 1] + "\" is not in the new master list\r\n");
-				continue;
-			}
-
-			const uint32_t rebased_frmr = (static_cast<uint32_t>(position + 1) << 24) | (raw_frmr & 0x00FFFFFF);
-			if (rebased_frmr == raw_frmr)
-				continue;
-
-			std::memcpy(&content[view.offset + 8], &rebased_frmr, sizeof(uint32_t));
-			changed = true;
-		}
-
-		if (changed)
-			rebased.emplace_back(m_active_store.record_id(i), std::move(content));
-	}
-
-	for (const auto & [record_id, content] : rebased)
-		m_active_store.update_or_add("CELL", record_id, content);
-
-	active_masters = new_masters;
+	cell_ref_localization::rebase_active_masters(
+	    { m_active_store, m_plugins[m_active_plugin_idx]->master_files, new_masters });
 }
 
 void plugin_scan_t::insert_or_update_version(version_descriptor_t desc)

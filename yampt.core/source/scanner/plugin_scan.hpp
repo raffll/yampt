@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../decoder/conflict_slots.hpp"
+#include "cell_ref_localization.hpp"
 #include "conflict_enums.hpp"
 #include "frmr_resolution.hpp"
 #include "merge_patch_ops.hpp"
@@ -80,7 +81,7 @@ public:
 	// broken placed reference. Otherwise one first_broken_ref_reason per such plugin, joined with "; ". The CELL is
 	// then neither merged nor copied: the load order is wrong or a master is missing. Other record types: empty.
 	std::string record_broken_reason(const std::string & rec_type, const std::string & record_id);
-	using owner_filter_fn_t = std::function<bool(const std::string & owner_file)>;
+	using owner_filter_fn_t = cell_ref_localization::owner_filter_fn_t;
 	std::string frmr_owner_file(int plugin_idx, uint32_t raw_frmr) const;
 	std::string localize_cell_refs_to_active(
 	    int source_plugin,

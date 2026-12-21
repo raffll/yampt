@@ -73,6 +73,7 @@
     <ClCompile Include="source\scanner\tree_source.cpp" />
     <ClCompile Include="source\scanner\merge_patch_store.cpp" />
     <ClCompile Include="source\scanner\merge_lock_set.cpp" />
+    <ClCompile Include="source\scanner\cell_ref_localization.cpp" />
     <ClCompile Include="source\scanner\frmr_resolution.cpp" />
     <ClCompile Include="source\scanner\omwscripts_parser.cpp" />
     <ClCompile Include="source\scanner\handler_parser.cpp" />
@@ -146,6 +147,7 @@
     <ClInclude Include="source\scanner\plugin_scan.hpp" />
     <ClInclude Include="source\scanner\merge_patch_store.hpp" />
     <ClInclude Include="source\scanner\merge_lock_set.hpp" />
+    <ClInclude Include="source\scanner\cell_ref_localization.hpp" />
     <ClInclude Include="source\scanner\frmr_resolution.hpp" />
     <ClInclude Include="source\decoder\sub_record_iter.hpp" />
     <ClInclude Include="source\decoder\field_validator.hpp" />

@@ -17,7 +17,7 @@ yampt/
 │   │   ├── merger/        # dict_merger_t
 │   │   ├── converter/     # esm_converter_t, script_parser_t, scdt_patcher_t
 │   │   ├── translator/    # translation_engine_t
-│   │   ├── scanner/       # plugin_scan_t, plugin_index_t, record_conflict, merge_patch_store, merge_patch_ops, auto_merge, sub_record_merge, batch_cleaner, fixers
+│   │   ├── scanner/       # plugin_scan_t, plugin_index_t, record_conflict, merge_patch_store, merge_lock_set, frmr_resolution, cell_ref_localization, merge_patch_ops, auto_merge, sub_record_merge, batch_cleaner, fixers
 │   │   ├── decoder/       # conflict_slots, sub_record_iter, sub_record_schema, view_tree_format, content_alignment, view_group_def, field_encoder, field_validator, record_header_flags, scvr_condition
 │   │   ├── io/            # File format readers/writers (ESM, JSON, codepage, file_list, yaml_l10n, binary_file_io)
 │   │   └── utility/       # Pure helpers (domain_types, app_logger, string_utils, record_types, status_types, dict_kind, record_behavior, case_fold, char_diff, keyword_trie, language_config)
