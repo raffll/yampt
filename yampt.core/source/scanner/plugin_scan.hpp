@@ -2,6 +2,7 @@
 
 #include "../decoder/conflict_slots.hpp"
 #include "conflict_enums.hpp"
+#include "frmr_resolution.hpp"
 #include "merge_patch_ops.hpp"
 #include "merge_patch_store.hpp"
 #include "plugin_index.hpp"
@@ -36,21 +37,8 @@ struct conflict_entry_t
 class plugin_scan_t
 {
 public:
-	// How the master byte of a placed reference resolves, following OpenMW (components/esm3/loadcell.cpp
-	// adjustRefNum and esmreader.cpp resolveParentFileIndices).
-	enum class frmr_master_state_t
-	{
-		own,                      // master byte 0: a new reference of the plugin itself
-		master,                   // names a master loaded before the plugin: a change to that master's reference
-		master_not_loaded_before, // names a master that is not loaded before the plugin: OpenMW treats it as own
-		invalid_master            // master byte larger than the plugin's master count: OpenMW treats it as own
-	};
-
-	struct frmr_master_problems_t
-	{
-		size_t master_not_loaded_before = 0;
-		size_t invalid_master = 0;
-	};
+	using frmr_master_state_t = frmr_resolution::frmr_master_state_t;
+	using frmr_master_problems_t = frmr_resolution::frmr_master_problems_t;
 
 	bool load_plugin(const std::string & path);
 	void set_active_plugin(const std::string & filename);
@@ -182,7 +170,7 @@ private:
 	    const conflict_entry_t & entry,
 	    const std::vector<std::string> & contents) const;
 	void insert_or_update_version(version_descriptor_t desc);
-	int find_master_loaded_before(int plugin_idx, const std::string & master_filename) const;
+	frmr_resolution::master_lookup_t master_lookup() const;
 
 	struct loaded_plugin_t
 	{
