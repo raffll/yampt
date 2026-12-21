@@ -1,5 +1,6 @@
 #include "merge_controller.hpp"
 #include "copy_refusal.hpp"
+#include "editor_settings.hpp"
 #include "../patcher/patch_builder.hpp"
 #include "../session/merged_patch_name.hpp"
 #include "../session/plugin_session.hpp"
@@ -14,7 +15,6 @@
 #include <utility/string_utils.hpp>
 #include <filesystem>
 #include <set>
-#include <settings_store.hpp>
 #include <string_view>
 #include <QCoreApplication>
 #include <QDir>
@@ -29,7 +29,7 @@ merge_controller_t::merge_controller_t(
     plugin_session_t & session,
     record_view_t & record_view,
     nav_tree_view_t & nav_view,
-    settings_store_t & settings,
+    const editor_settings_t & settings,
     log_fn_t log_fn)
     : m_session(session)
     , m_record_view(record_view)
@@ -847,10 +847,10 @@ int merge_controller_t::create_merge_records()
 {
 	merge_config_t config;
 	config.patch_plugins = m_session.patch_plugins();
-	config.exclusions.set_rules(merge_exclusions_t::parse(m_settings.merge_excludes()));
-	config.fog_fix_enabled = m_settings.merge_fog_fix_enabled();
-	config.summon_fix_enabled = m_settings.merge_summon_fix_enabled();
-	config.cell_name_fix_enabled = m_settings.merge_cell_name_fix_enabled();
+	config.exclusions.set_rules(merge_exclusions_t::parse(m_settings.merge_excludes));
+	config.fog_fix_enabled = m_settings.merge_fog_fix_enabled;
+	config.summon_fix_enabled = m_settings.merge_summon_fix_enabled;
+	config.cell_name_fix_enabled = m_settings.merge_cell_name_fix_enabled;
 	app_logger_t::add_log(
 	    "[debug] auto-merge: " + std::to_string(config.exclusions.rules().size()) + " exclusion rules, " +
 	        std::to_string(config.patch_plugins.size()) + " guard patches, " +
@@ -897,12 +897,12 @@ std::string merge_controller_t::resolve_active_output_path() const
 std::string merge_controller_t::output_dir_relative_for_source() const
 {
 	if (m_session.load_source() == plugin_session_t::load_source_t::mo2_profile)
-		return m_settings.output_dir_mo2();
+		return m_settings.output_dir_mo2;
 
 	if (m_session.load_source() == plugin_session_t::load_source_t::openmw_cfg)
-		return m_settings.output_dir_openmw();
+		return m_settings.output_dir_openmw;
 
-	return m_settings.output_dir_folder();
+	return m_settings.output_dir_folder;
 }
 
 std::string merge_controller_t::resolve_output_directory() const
@@ -1130,7 +1130,7 @@ std::vector<patch_builder_t::master_entry_t> merge_controller_t::build_master_li
 	}
 
 	merge_exclusions_t exclusions;
-	exclusions.set_rules(merge_exclusions_t::parse(m_settings.merge_excludes()));
+	exclusions.set_rules(merge_exclusions_t::parse(m_settings.merge_excludes));
 
 	std::vector<int> ref_owner_indices;
 	for (const auto & owner : scan.active_ref_owner_files())

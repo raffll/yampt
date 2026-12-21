@@ -35,6 +35,7 @@
 plugin_workspace_view_t::plugin_workspace_view_t(settings_store_t & settings, QWidget * parent)
     : QWidget(parent)
     , m_settings(settings)
+    , m_editor_settings(editor_settings::read(settings))
 {
 	auto * main_layout = new QVBoxLayout(this);
 	main_layout->setContentsMargins(4, 4, 4, 4);
@@ -71,14 +72,14 @@ plugin_workspace_view_t::plugin_workspace_view_t(settings_store_t & settings, QW
 	m_record_view = new record_view_t(this);
 	m_record_view->model()->set_patch_plugins(&m_session->patch_plugins());
 	m_record_view->model()->set_editable_columns(&m_editable_columns);
-	m_record_view->model()->set_display_codepage(static_cast<codepage_t>(m_settings.display_codepage()));
-	m_nav_view->set_display_codepage(static_cast<codepage_t>(m_settings.display_codepage()));
+	m_record_view->model()->set_display_codepage(static_cast<codepage_t>(m_editor_settings.display_codepage));
+	m_nav_view->set_display_codepage(static_cast<codepage_t>(m_editor_settings.display_codepage));
 	apply_conflict_display_scope();
 	m_content_splitter->insertWidget(1, m_record_view);
 	m_content_splitter->setSizes({ 300, 600 });
 
 	m_merge_controller = new merge_controller_t(
-	    *m_session, *m_record_view, *m_nav_view, m_settings, [this](const std::string & msg) { log_message(msg); });
+	    *m_session, *m_record_view, *m_nav_view, m_editor_settings, [this](const std::string & msg) { log_message(msg); });
 
 	m_merge_controller->set_refresh_callback([this]() { refresh_all_views(); });
 
@@ -91,7 +92,7 @@ plugin_workspace_view_t::plugin_workspace_view_t(settings_store_t & settings, QW
 	{ set_progress_phase(QString::fromStdString(label)); });
 
 	m_context_menu = new view_context_menu_t(
-	    *m_session, *m_record_view, *m_nav_view, *m_merge_controller, m_settings, [this]() { on_settings_changed(); });
+	    *m_session, *m_record_view, *m_nav_view, *m_merge_controller, m_settings, m_editor_settings, [this]() { on_settings_changed(); });
 
 	setup_connections();
 }
@@ -329,10 +330,10 @@ void plugin_workspace_view_t::on_clean_all()
 	batch_cleaner_t cleaner(m_session->scan(), [this](const std::string & message) { log_message(message); });
 
 	clean_options_t options;
-	options.evil_gmst = m_settings.clean_evil_gmst_enabled();
-	options.junk_cell = m_settings.clean_junk_cell_enabled();
-	options.update_master_sizes = m_settings.clean_update_master_sizes();
-	options.update_version = m_settings.clean_update_version();
+	options.evil_gmst = m_editor_settings.clean_evil_gmst_enabled;
+	options.junk_cell = m_editor_settings.clean_junk_cell_enabled;
+	options.update_master_sizes = m_editor_settings.clean_update_master_sizes;
+	options.update_version = m_editor_settings.clean_update_version;
 	cleaner.set_options(options);
 
 	const auto results = cleaner.clean_all(output_path);
@@ -351,14 +352,14 @@ void plugin_workspace_view_t::rebuild_after_load()
 
 void plugin_workspace_view_t::apply_merge_excludes()
 {
-	const auto merge_excludes = m_settings.merge_excludes();
-	m_nav_view->set_merge_excludes(merge_excludes);
-	m_record_view->model()->set_merge_excludes(merge_excludes);
+	m_nav_view->set_merge_excludes(m_editor_settings.merge_excludes);
+	m_record_view->model()->set_merge_excludes(m_editor_settings.merge_excludes);
 }
 
 void plugin_workspace_view_t::on_settings_changed()
 {
-	const auto codepage = static_cast<codepage_t>(m_settings.display_codepage());
+	m_editor_settings = editor_settings::read(m_settings);
+	const auto codepage = static_cast<codepage_t>(m_editor_settings.display_codepage);
 	m_record_view->model()->set_display_codepage(codepage);
 	m_nav_view->set_display_codepage(codepage);
 	apply_merge_excludes();
@@ -1155,13 +1156,12 @@ void plugin_workspace_view_t::apply_effective_filter()
 {
 	apply_conflict_display_scope();
 	const auto state = build_effective_filter();
-	const auto merge_excludes = m_settings.merge_excludes();
 
 	apply_merge_excludes();
 	app_logger_t::add_log(
 	    "[debug] filter applied: locked only " + std::to_string(state.filter_locked_only) + ", excluded only " +
 	        std::to_string(state.filter_excluded_only) + ", exclusion rules " +
-	        std::to_string(merge_exclusions_t::parse(merge_excludes).size()) + "\n",
+	        std::to_string(merge_exclusions_t::parse(m_editor_settings.merge_excludes).size()) + "\n",
 	    true);
 
 	if (state == nav_tree_model_t::filter_state_t {})

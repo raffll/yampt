@@ -310,6 +310,7 @@
     <ClCompile Include="source\tests.dialogue_arranger.cpp" />
     <ClCompile Include="source\tests.folder_plugin_order.cpp" />
     <ClCompile Include="source\tests.settings_store_merge_keys.cpp" />
+    <ClCompile Include="source\tests.editor_settings_values.cpp" />
     <ClCompile Include="source\tests.log_mirror.cpp" />
     <ClCompile Include="source\tests.lua_scanner.cpp" />
     <ClCompile Include="source\tests.cell_ref_merge.cpp" />
@@ -414,6 +415,7 @@
     <ClCompile Include="..\yampt.editor\source\controller\menu_eligibility.cpp" />
     <ClCompile Include="..\yampt.editor\source\controller\copy_refusal.cpp" />
     <ClCompile Include="..\yampt.editor\source\controller\exclusion_rule_writer.cpp" />
+    <ClCompile Include="..\yampt.editor\source\controller\editor_settings.cpp" />
     <ClCompile Include="..\yampt.editor\source\controller\state_dump.cpp" />
 
     <ClCompile Include="..\yampt.editor\source\model\nav_tree_model.cpp" />

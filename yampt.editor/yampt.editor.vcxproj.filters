@@ -45,6 +45,7 @@
     <ClCompile Include="source\controller\menu_eligibility.cpp" />
     <ClCompile Include="source\controller\copy_refusal.cpp" />
     <ClCompile Include="source\controller\exclusion_rule_writer.cpp" />
+    <ClCompile Include="source\controller\editor_settings.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="source\model\nav_tree_filter.hpp" />
@@ -66,6 +67,7 @@
     <ClInclude Include="source\controller\menu_eligibility.hpp" />
     <ClInclude Include="source\controller\copy_refusal.hpp" />
     <ClInclude Include="source\controller\exclusion_rule_writer.hpp" />
+    <ClInclude Include="source\controller\editor_settings.hpp" />
     <ClInclude Include="source\editor_window.hpp" />
     <ClInclude Include="source\view\plugin_workspace_view.hpp" />
     <ClInclude Include="source\model\nav_tree_model.hpp" />

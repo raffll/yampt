@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../controller/editor_settings.hpp"
 #include "../controller/merge_controller.hpp"
 #include "../controller/view_context_menu.hpp"
 #include "../model/conflict_sub_record_filter.hpp"
@@ -58,6 +59,10 @@ public:
 	}
 
 	conflict_sub_record_filter::display_scope_t automation_conflict_scope() const;
+	const editor_settings_t & automation_editor_settings() const
+	{
+		return m_editor_settings;
+	}
 
 	void set_conflicts_only(bool value);
 	void set_show_deleted_strikeout(bool value);
@@ -166,6 +171,7 @@ private:
 	void hide_progress();
 
 	settings_store_t & m_settings;
+	editor_settings_t m_editor_settings;
 	plugin_session_t * m_session = nullptr;
 	merge_controller_t * m_merge_controller = nullptr;
 	view_context_menu_t * m_context_menu = nullptr;

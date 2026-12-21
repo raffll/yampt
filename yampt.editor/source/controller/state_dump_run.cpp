@@ -62,10 +62,11 @@ QJsonObject context_to_json(
 	QJsonObject merge;
 	merge["requested"] = options.merge;
 	merge["created"] = merged;
-	merge["exclusion_rules"] = QString::fromStdString(settings.merge_excludes());
-	merge["fog_fix"] = settings.merge_fog_fix_enabled();
-	merge["summon_fix"] = settings.merge_summon_fix_enabled();
-	merge["cell_name_fix"] = settings.merge_cell_name_fix_enabled();
+	const auto & editor_values = workspace.automation_editor_settings();
+	merge["exclusion_rules"] = QString::fromStdString(editor_values.merge_excludes);
+	merge["fog_fix"] = editor_values.merge_fog_fix_enabled;
+	merge["summon_fix"] = editor_values.merge_summon_fix_enabled;
+	merge["cell_name_fix"] = editor_values.merge_cell_name_fix_enabled;
 
 	QJsonObject locks;
 	const auto locks_path = workspace.automation_merge_controller().merged_patch_locks_path();
@@ -74,7 +75,7 @@ QJsonObject context_to_json(
 	locks["count"] = static_cast<int>(scan.active_locks().size());
 
 	QJsonObject view;
-	view["codepage"] = settings.display_codepage();
+	view["codepage"] = editor_values.display_codepage;
 	view["hide_duplicates"] = workspace.is_hide_duplicates();
 	view["show_deleted_strikeout"] = workspace.is_show_deleted_strikeout();
 	view["show_optional_placeholders"] = workspace.is_show_optional_placeholders();

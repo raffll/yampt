@@ -14,6 +14,7 @@ class plugin_session_t;
 class record_view_t;
 class nav_tree_view_t;
 class settings_store_t;
+struct editor_settings_t;
 class QAction;
 class QMenu;
 
@@ -28,6 +29,7 @@ public:
 	    nav_tree_view_t & nav_view,
 	    merge_controller_t & merge_controller,
 	    settings_store_t & settings,
+	    const editor_settings_t & editor_values,
 	    settings_changed_fn on_settings_changed);
 
 	void show_view_menu(const QPoint & global_pos, const QModelIndex & index);
@@ -92,5 +94,6 @@ private:
 	nav_tree_view_t & m_nav_view;
 	merge_controller_t & m_merge;
 	settings_store_t & m_settings;
+	const editor_settings_t & m_editor_settings;
 	settings_changed_fn m_on_settings_changed;
 };

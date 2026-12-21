@@ -4,6 +4,7 @@
 #include "../view/nav_tree_view.hpp"
 #include "../view/record_view.hpp"
 #include "copy_refusal.hpp"
+#include "editor_settings.hpp"
 #include "exclusion_rule_writer.hpp"
 #include "menu_eligibility.hpp"
 #include "merge_controller.hpp"
@@ -57,12 +58,14 @@ view_context_menu_t::view_context_menu_t(
     nav_tree_view_t & nav_view,
     merge_controller_t & merge_controller,
     settings_store_t & settings,
+    const editor_settings_t & editor_values,
     settings_changed_fn on_settings_changed)
     : m_session(session)
     , m_record_view(record_view)
     , m_nav_view(nav_view)
     , m_merge(merge_controller)
     , m_settings(settings)
+    , m_editor_settings(editor_values)
     , m_on_settings_changed(std::move(on_settings_changed))
 {}
 
@@ -148,7 +151,7 @@ void view_context_menu_t::build_source_file_menu(QMenu & menu, const nav_tree_mo
 	const bool is_patch = m_session.patch_plugins().count(filename) > 0;
 	const bool is_active = m_session.scan().is_active_plugin(info.plugin_idx);
 
-	auto rules = merge_exclusions_t::parse(m_settings.merge_excludes());
+	auto rules = merge_exclusions_t::parse(m_editor_settings.merge_excludes);
 	const exclude_rule_t file_rule { exclude_kind_t::file, filename };
 	const bool excluded = std::any_of(
 	    rules.begin(), rules.end(), [&file_rule](const exclude_rule_t & rule) { return rule == file_rule; });
@@ -191,7 +194,7 @@ void view_context_menu_t::build_source_file_menu(QMenu & menu, const nav_tree_mo
 void view_context_menu_t::add_exclude_record_action(QMenu & menu, const nav_tree_model_t::node_info_t & info)
 {
 	const auto token = merge_exclusions::anchored_id_token(info.record_id);
-	auto rules = merge_exclusions_t::parse(m_settings.merge_excludes());
+	auto rules = merge_exclusions_t::parse(m_editor_settings.merge_excludes);
 
 	const bool excluded = std::any_of(rules.begin(), rules.end(), [&token](const exclude_rule_t & rule) {
 		return rule.kind == exclude_kind_t::record_id && rule.target == token;
@@ -211,7 +214,7 @@ void view_context_menu_t::add_exclude_record_action(QMenu & menu, const nav_tree
 
 void view_context_menu_t::add_exclude_type_action(QMenu & menu, const nav_tree_model_t::node_info_t & info)
 {
-	auto rules = merge_exclusions_t::parse(m_settings.merge_excludes());
+	auto rules = merge_exclusions_t::parse(m_editor_settings.merge_excludes);
 	const exclude_rule_t type_rule { exclude_kind_t::record_type, info.rec_type };
 
 	const bool excluded = std::any_of(
@@ -330,7 +333,7 @@ void view_context_menu_t::show_view_menu(const QPoint & global_pos, const QModel
 void view_context_menu_t::build_sub_record_ignore_menu(QMenu & menu, const view_menu_context_t & context)
 {
 	const auto target = context.rec_type + ":" + context.row.type;
-	auto rules = merge_exclusions_t::parse(m_settings.merge_excludes());
+	auto rules = merge_exclusions_t::parse(m_editor_settings.merge_excludes);
 
 	const bool excluded_by_sub = std::any_of(rules.begin(), rules.end(), [&target](const exclude_rule_t & rule) {
 		return rule.kind == exclude_kind_t::sub_record && rule.target == target;

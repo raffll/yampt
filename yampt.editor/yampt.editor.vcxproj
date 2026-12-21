@@ -184,6 +184,7 @@
     <ClCompile Include="source\controller\menu_eligibility.cpp" />
     <ClCompile Include="source\controller\copy_refusal.cpp" />
     <ClCompile Include="source\controller\exclusion_rule_writer.cpp" />
+    <ClCompile Include="source\controller\editor_settings.cpp" />
     <ClCompile Include="source\controller\state_dump.cpp" />
     <ClCompile Include="source\controller\state_dump_run.cpp" />
     <ClCompile Include="source\controller\field_edit_controller.cpp" />
@@ -234,6 +235,7 @@
     <ClInclude Include="source\controller\menu_eligibility.hpp" />
     <ClInclude Include="source\controller\copy_refusal.hpp" />
     <ClInclude Include="source\controller\exclusion_rule_writer.hpp" />
+    <ClInclude Include="source\controller\editor_settings.hpp" />
     <ClInclude Include="source\controller\state_dump.hpp" />
     <ClInclude Include="source\session\merged_patch_name.hpp" />
     <ClInclude Include="source\view\type_ahead.hpp" />

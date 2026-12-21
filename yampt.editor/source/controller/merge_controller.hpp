@@ -14,7 +14,7 @@
 class plugin_session_t;
 class record_view_t;
 class nav_tree_view_t;
-class settings_store_t;
+struct editor_settings_t;
 class QModelIndex;
 
 class merge_controller_t
@@ -30,7 +30,7 @@ public:
 	    plugin_session_t & session,
 	    record_view_t & record_view,
 	    nav_tree_view_t & nav_view,
-	    settings_store_t & settings,
+	    const editor_settings_t & settings,
 	    log_fn_t log_fn);
 
 	void set_refresh_callback(refresh_fn_t refresh_fn);
@@ -146,7 +146,7 @@ private:
 	plugin_session_t & m_session;
 	record_view_t & m_record_view;
 	nav_tree_view_t & m_nav_view;
-	settings_store_t & m_settings;
+	const editor_settings_t & m_settings;
 	bool m_automation_mode = false;
 	log_fn_t m_log;
 	refresh_fn_t m_refresh;
