@@ -24,6 +24,7 @@ Use the lowest layer that can see the behavior. This file is the single home for
 - Before a commit: Debug build, unit, component and app integration.
 - Before a push: the same in Release.
 - Pipeline or UI changes, and before a release: pipeline integration, end to end, manual QA.
+- End-to-end tests open real app windows on the user's desktop. Never run them (`scripts\yeditor-e2e-tests\*`, `run_e2e_tests.py`) without the user's explicit OK: ask first, or present a plan (scripts, build, duration) and wait for acceptance. Agents write end-to-end tests and run only `run_e2e_tests.py --self-check`; no done check may require a window-driving run unless the user approved it.
 
 ## Running Tests
 
