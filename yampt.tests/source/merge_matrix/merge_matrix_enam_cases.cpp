@@ -16,6 +16,7 @@ constexpr int bystander_symbol = 9;
 constexpr int last_bystander_symbol = 8;
 constexpr size_t first_slot = 0;
 constexpr size_t second_slot = 1;
+constexpr size_t bystander_effect_count = 2;
 const std::string enam_sub_type = "ENAM";
 merge_unit_t slot_unit(const std::string & record_type)
 {
@@ -109,17 +110,43 @@ std::vector<std::string> effect_list_variant(const std::string & record_type, in
 	effects.push_back(slot_payload(record_type, last_bystander_symbol));
 	return effects;
 }
+std::vector<std::string> effect_payloads(const std::string & content)
+{
+	std::vector<std::string> payloads;
+	for (const auto & sub_record : sub_record_merge_t::parse_sub_records(content))
+	{
+		if (sub_record.type == enam_sub_type)
+			payloads.push_back(sub_record.data);
+	}
+	return payloads;
+}
+std::string join_payloads(const std::vector<std::string> & payloads)
+{
+	std::string joined;
+	for (const auto & payload : payloads)
+		joined += payload;
+	return joined;
+}
 value_extractor_t effect_list_extractor()
 {
 	return [](const std::string & content) -> std::optional<std::string>
 	{
-		std::string joined;
-		for (const auto & sub_record : sub_record_merge_t::parse_sub_records(content))
-		{
-			if (sub_record.type == enam_sub_type)
-				joined += sub_record.data;
-		}
-		return joined;
+		const auto payloads = effect_payloads(content);
+		if (payloads.size() <= bystander_effect_count)
+			return std::nullopt;
+
+		return join_payloads(payloads);
+	};
+}
+value_extractor_t bystander_effects_extractor()
+{
+	return [](const std::string & content) -> std::optional<std::string>
+	{
+		const auto payloads = effect_payloads(content);
+		if (payloads.size() < bystander_effect_count)
+			return std::nullopt;
+
+		return payloads.front() + payloads.back();
 	};
 }
 const field_pair_rule_t * enam_pair_rule(const std::string & record_type)
@@ -207,6 +234,8 @@ case_list_t effect_list_cases(const std::string & record_type)
 			};
 			request.checks.push_back(merge_matrix_list_support::make_check(
 			    { slot_unit(record_type), "list", pattern, effect_list_extractor(), "" }));
+			request.checks.push_back(merge_matrix_list_support::make_check(
+			    { slot_unit(record_type), "bystanders", pattern_t(version_count, 0), bystander_effects_extractor(), "" }));
 			cases.push_back(merge_matrix_list_support::make_case(request));
 		}
 	}
