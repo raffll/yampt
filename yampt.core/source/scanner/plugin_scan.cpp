@@ -9,9 +9,11 @@
 #include "sub_record_merge.hpp"
 #include <algorithm>
 #include <cstring>
+#include <exception>
 #include <filesystem>
 #include <memory>
 #include <set>
+#include <stdexcept>
 #include <thread>
 
 bool plugin_scan_t::load_plugin(const std::string & path)
@@ -539,40 +541,43 @@ static std::string describe_entry_versions(const conflict_entry_t & entry)
 	return description;
 }
 
-bool plugin_scan_t::guard_entry_computation(
-    const conflict_entry_t & entry,
-    const std::function<void()> & work,
-    std::vector<std::string> & error_log)
+void plugin_scan_t::run_entry_computation(const conflict_entry_t & entry, const std::function<void()> & work)
 {
 	try
 	{
 		work();
-		return true;
 	}
 	catch (const std::exception & error)
 	{
-		error_log.push_back(
-		    "[error] skipped conflict computation for " + describe_entry_versions(entry) + ": " + error.what() +
-		    "\r\n");
-
-		return false;
+		throw std::runtime_error(
+		    "conflict computation failed for " + describe_entry_versions(entry) + ": " + error.what());
+	}
+}
+static void run_worker_capturing_failure(std::exception_ptr & failure, const std::function<void()> & worker_body)
+{
+	try
+	{
+		worker_body();
 	}
 	catch (...)
 	{
-		error_log.push_back(
-		    "[error] unknown exception computing conflict for " + describe_entry_versions(entry) + "\r\n");
-
-		return false;
+		failure = std::current_exception();
 	}
 }
-
-void plugin_scan_t::process_entry_range(size_t begin_index, size_t end_index, std::vector<std::string> & error_log)
+static void rethrow_first_failure(const std::vector<std::exception_ptr> & failures)
+{
+	for (const auto & failure : failures)
+	{
+		if (failure)
+			std::rethrow_exception(failure);
+	}
+}
+void plugin_scan_t::process_entry_range(size_t begin_index, size_t end_index)
 {
 	for (size_t entry_index = begin_index; entry_index < end_index; ++entry_index)
 	{
 		auto & entry = m_entries[entry_index];
-
-		guard_entry_computation(
+		run_entry_computation(
 		    entry,
 		    [this, &entry]
 		{
@@ -581,14 +586,11 @@ void plugin_scan_t::process_entry_range(size_t begin_index, size_t end_index, st
 			    entry.versions.end(),
 			    [](const record_version_t & lhs, const record_version_t & rhs)
 			{ return lhs.plugin_idx < rhs.plugin_idx; });
-
 			if (entry.versions.size() >= 2)
 				compute_conflict(entry);
-		},
-		    error_log);
+		});
 	}
 }
-
 void plugin_scan_t::compute_all_conflicts(const conflict_progress_fn_t & progress_fn)
 {
 	const size_t total_entries = m_entries.size();
@@ -606,16 +608,20 @@ void plugin_scan_t::compute_all_conflicts(const conflict_progress_fn_t & progres
 		const size_t chunk = (batch_count + worker_count - 1) / worker_count;
 
 		const size_t worker_count_for_batch = (batch_count + chunk - 1) / chunk;
-		std::vector<std::vector<std::string>> worker_errors(worker_count_for_batch);
+		std::vector<std::exception_ptr> worker_failures(worker_count_for_batch);
 
 		std::vector<std::thread> workers;
 		size_t worker_slot = 0;
 		for (size_t chunk_start = batch_start; chunk_start < batch_end; chunk_start += chunk)
 		{
 			const size_t chunk_end = std::min(chunk_start + chunk, batch_end);
-			auto & slot = worker_errors[worker_slot];
-			workers.emplace_back([this, chunk_start, chunk_end, &slot]
-			{ process_entry_range(chunk_start, chunk_end, slot); });
+			auto & failure = worker_failures[worker_slot];
+			workers.emplace_back([this, chunk_start, chunk_end, &failure]
+			{
+				run_worker_capturing_failure(
+				    failure,
+				    [this, chunk_start, chunk_end] { process_entry_range(chunk_start, chunk_end); });
+			});
 
 			++worker_slot;
 		}
@@ -623,12 +629,7 @@ void plugin_scan_t::compute_all_conflicts(const conflict_progress_fn_t & progres
 		for (auto & worker : workers)
 			worker.join();
 
-		for (const auto & slot : worker_errors)
-		{
-			for (const auto & message : slot)
-				app_logger_t::add_log(message);
-		}
-
+		rethrow_first_failure(worker_failures);
 		if (progress_fn)
 			progress_fn(batch_end, total_entries);
 	}
@@ -1246,31 +1247,32 @@ void plugin_scan_t::recompute_entries(const std::vector<size_t> & entry_indices)
 	const size_t worker_count = hardware_threads == 0 ? 1 : static_cast<size_t>(hardware_threads);
 	const size_t chunk = (entry_indices.size() + worker_count - 1) / worker_count;
 
-	std::vector<std::vector<std::string>> worker_errors((entry_indices.size() + chunk - 1) / chunk);
+	std::vector<std::exception_ptr> worker_failures((entry_indices.size() + chunk - 1) / chunk);
 	std::vector<std::thread> workers;
-	for (size_t worker_index = 0; worker_index < worker_errors.size(); ++worker_index)
+	for (size_t worker_index = 0; worker_index < worker_failures.size(); ++worker_index)
 	{
 		const size_t begin_pos = worker_index * chunk;
 		const size_t end_pos = std::min(begin_pos + chunk, entry_indices.size());
-		auto & error_log = worker_errors[worker_index];
-		workers.emplace_back([this, &entry_indices, begin_pos, end_pos, &error_log]
+		auto & failure = worker_failures[worker_index];
+		workers.emplace_back([this, &entry_indices, begin_pos, end_pos, &failure]
 		{
-			for (size_t pos = begin_pos; pos < end_pos; ++pos)
+			run_worker_capturing_failure(
+			    failure,
+			    [this, &entry_indices, begin_pos, end_pos]
 			{
-				auto & entry = m_entries[entry_indices[pos]];
-				guard_entry_computation(entry, [this, &entry] { compute_conflict(entry); }, error_log);
-			}
+				for (size_t pos = begin_pos; pos < end_pos; ++pos)
+				{
+					auto & entry = m_entries[entry_indices[pos]];
+					run_entry_computation(entry, [this, &entry] { compute_conflict(entry); });
+				}
+			});
 		});
 	}
 
 	for (auto & worker : workers)
 		worker.join();
 
-	for (const auto & error_log : worker_errors)
-	{
-		for (const auto & message : error_log)
-			app_logger_t::add_log(message);
-	}
+	rethrow_first_failure(worker_failures);
 }
 
 std::string plugin_scan_t::read_record_content(int plugin_idx, size_t record_index)

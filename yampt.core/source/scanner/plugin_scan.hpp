@@ -73,10 +73,7 @@ public:
 	static std::vector<std::string> missing_masters(
 	    const std::vector<std::string> & declared_masters,
 	    const std::vector<std::string> & loaded_filenames);
-	static bool guard_entry_computation(
-	    const conflict_entry_t & entry,
-	    const std::function<void()> & work,
-	    std::vector<std::string> & error_log);
+	static void run_entry_computation(const conflict_entry_t & entry, const std::function<void()> & work);
 	// Identity (owner plugin << 32 | reference number) the way OpenMW builds its RefNum: master names match in any
 	// letter case and only among plugins loaded before this one; an out-of-range master byte keeps the whole raw
 	// value under the plugin itself.
@@ -179,7 +176,7 @@ private:
 	void compute_conflict(conflict_entry_t & entry);
 	void recompute_entries(const std::vector<size_t> & entry_indices);
 	void compute_all_conflicts(const conflict_progress_fn_t & progress_fn);
-	void process_entry_range(size_t begin_index, size_t end_index, std::vector<std::string> & error_log);
+	void process_entry_range(size_t begin_index, size_t end_index);
 	const conflict_policy_t & cached_conflict_policy(const std::string & rec_type, const std::string & sub_type);
 
 	slot_result_t build_slot_result(const conflict_entry_t & entry);

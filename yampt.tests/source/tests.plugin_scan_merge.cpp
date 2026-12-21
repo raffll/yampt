@@ -885,61 +885,42 @@ TEST_CASE("plugin_scan_t::count_frmr_master_problems, counts placed references p
 	CHECK(problems[2].master_not_loaded_before == 0);
 	CHECK(problems[2].invalid_master == 0);
 }
-TEST_CASE("plugin_scan_t::guard_entry_computation, successful work returns true and logs nothing", "[u]")
+TEST_CASE("plugin_scan_t::run_entry_computation, successful work runs", "[u]")
 {
 	conflict_entry_t entry;
 	entry.rec_type = "WEAP";
 	entry.record_id = "iron_dagger";
 
-	std::vector<std::string> error_log;
 	bool work_ran = false;
 
-	const bool succeeded = plugin_scan_t::guard_entry_computation(entry, [&work_ran] { work_ran = true; }, error_log);
+	plugin_scan_t::run_entry_computation(entry, [&work_ran] { work_ran = true; });
 
-	REQUIRE(succeeded);
 	REQUIRE(work_ran);
-	REQUIRE(error_log.empty());
 }
 
-TEST_CASE("plugin_scan_t::guard_entry_computation, out of range throw is caught and logged", "[u]")
+TEST_CASE("plugin_scan_t::run_entry_computation, out of range throw surfaces with the entry named", "[u]")
 {
 	conflict_entry_t entry;
 	entry.rec_type = "WEAP";
 	entry.record_id = "iron_dagger";
-
 	record_version_t ver;
 	ver.plugin_idx = 2;
 	ver.record_index = 9999;
 	entry.versions.push_back(ver);
 
-	std::vector<std::string> error_log;
-
-	const bool succeeded =
-	    plugin_scan_t::guard_entry_computation(entry, [] { throw std::out_of_range("vector"); }, error_log);
-
-	REQUIRE_FALSE(succeeded);
-	REQUIRE(error_log.size() == 1);
-	REQUIRE(error_log[0].rfind("[error]", 0) == 0);
-	REQUIRE(error_log[0].find("WEAP") != std::string::npos);
-	REQUIRE(error_log[0].find("iron_dagger") != std::string::npos);
-	REQUIRE(error_log[0].find("record_index=9999") != std::string::npos);
+	REQUIRE_THROWS_WITH(
+	    plugin_scan_t::run_entry_computation(entry, [] { throw std::out_of_range("vector"); }),
+	    Catch::Matchers::ContainsSubstring("WEAP") && Catch::Matchers::ContainsSubstring("iron_dagger") &&
+	        Catch::Matchers::ContainsSubstring("record_index=9999") && Catch::Matchers::ContainsSubstring("vector"));
 }
 
-TEST_CASE("plugin_scan_t::guard_entry_computation, non std throw is caught by final guard", "[u]")
+TEST_CASE("plugin_scan_t::run_entry_computation, non std throw is not swallowed", "[u]")
 {
 	conflict_entry_t entry;
 	entry.rec_type = "CELL";
 	entry.record_id = "Balmora";
 
-	std::vector<std::string> error_log;
-
-	const bool succeeded = plugin_scan_t::guard_entry_computation(entry, [] { throw 42; }, error_log);
-
-	REQUIRE_FALSE(succeeded);
-	REQUIRE(error_log.size() == 1);
-	REQUIRE(error_log[0].rfind("[error] unknown exception", 0) == 0);
-	REQUIRE(error_log[0].find("CELL") != std::string::npos);
-	REQUIRE(error_log[0].find("Balmora") != std::string::npos);
+	REQUIRE_THROWS_AS(plugin_scan_t::run_entry_computation(entry, [] { throw 42; }), int);
 }
 
 TEST_CASE("plugin_scan_t::rebuild_conflicts, bad record index is skipped and others still compute", "[i]")

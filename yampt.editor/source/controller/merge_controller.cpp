@@ -102,12 +102,18 @@ void merge_controller_t::rebuild_merged_patch_conflicts()
 	if (m_progress)
 		m_progress(0, 1);
 
-	m_session.scan().rebuild_conflicts([this](size_t done, size_t total)
+	try
 	{
-		if (m_progress)
-			m_progress(static_cast<int>(done), static_cast<int>(total));
-	});
-
+		m_session.scan().rebuild_conflicts([this](size_t done, size_t total)
+		{
+			if (m_progress)
+				m_progress(static_cast<int>(done), static_cast<int>(total));
+		});
+	}
+	catch (const std::exception & error)
+	{
+		m_log(std::string("[error] ") + error.what());
+	}
 	m_nav_view.rebuild_preserving_state();
 }
 

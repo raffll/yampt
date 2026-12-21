@@ -438,8 +438,15 @@ void plugin_session_t::load_plugins_internal(const std::vector<std::string> & pa
 
 	emit load_phase(QCoreApplication::translate("yEditor", "Computing conflicts...").toStdString());
 	emit load_progress(0, 1);
-	m_scan.rebuild_conflicts([this](size_t done, size_t total)
-	{ emit load_progress(static_cast<int>(done), static_cast<int>(total)); });
+	try
+	{
+		m_scan.rebuild_conflicts([this](size_t done, size_t total)
+		{ emit load_progress(static_cast<int>(done), static_cast<int>(total)); });
+	}
+	catch (const std::exception & exception)
+	{
+		emit log_message(std::string("[error] ") + exception.what());
+	}
 	emit plugins_loaded();
 }
 
