@@ -152,6 +152,9 @@ def run_checks():
     type_search("silver")
     cells = table_cells()
     expect("Silver Ring" not in cells and "Silver Dagger" in cells, f"toggle off must show only the active rows: {cells}")
+    regex_toggle = control_named("search_regex_toggle")
+    regex_toggle.click_input()
+    expect(toggle_is_on(regex_toggle), "the .* button must turn on")
     toggle.click_input()
     time.sleep(1.5)
     cells = table_cells()
@@ -177,6 +180,8 @@ def run_checks():
     cells = table_cells()
     expect(cells[-1] == first_dictionary, f"after the switch alpha must be the read-only part: {cells}")
     expect(toggle_is_on(control_named("all_dicts_toggle")), "All Dicts must stay on after a switch")
+    expect(control_named("records_search_field", "Edit").window_text() == "silver", "the search text must stay after a switch")
+    expect(toggle_is_on(control_named("search_regex_toggle")), "the .* button must stay on after a switch")
     print("pass switching the dictionary swaps the editable and the read-only rows")
     return 0
 

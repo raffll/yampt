@@ -4,6 +4,7 @@
 #include "dialog/make_base_dialog.hpp"
 #include "dialog/settings/translator_settings_dialog.hpp"
 #include "editor/commit_orchestrator.hpp"
+#include "editor/filter_state_store.hpp"
 #include "editor/other_dictionary_rows.hpp"
 #include "highlighter/editor_highlighter.hpp"
 #include "highlighter/grammar_checker.hpp"
@@ -821,43 +822,27 @@ void main_window_t::rebuild_annotations()
 
 void main_window_t::save_current_filter_state()
 {
-	if (!m_active_doc)
-		return;
+if (!m_active_doc)
+return;
 
-	filter_state_t state;
-	state.type_filter = m_type_filter;
-	state.sub_type_filter = m_filter_tree_view->get_active_sub_types();
-	state.status_filter = m_status_filter;
-	state.type_filter_solo = m_type_filter_solo;
-	m_filter_states[m_active_doc->path()] = std::move(state);
+filter_state_t state;
+state.type_filter = m_type_filter;
+state.sub_type_filter = m_filter_tree_view->get_active_sub_types();
+state.status_filter = m_status_filter;
+state.type_filter_solo = m_type_filter_solo;
+filter_state_store::remember(m_filter_states, m_active_doc->path(), std::move(state));
 }
 
 void main_window_t::restore_filter_state(const std::string & path)
 {
-	auto it = m_filter_states.find(path);
-	if (it != m_filter_states.end())
-	{
-		m_type_filter = it->second.type_filter;
-		m_status_filter = it->second.status_filter;
-		m_type_filter_solo = it->second.type_filter_solo;
-		m_filter_tree_view->set_active_types(it->second.type_filter);
-		m_filter_tree_view->set_active_sub_types(it->second.sub_type_filter);
-		m_status_filter_view->set_filter_state(m_status_filter);
-	}
-	else
-	{
-		m_type_filter = {
-			rec_type_t::cell, rec_type_t::dial, rec_type_t::info, rec_type_t::fnam, rec_type_t::text,
-			rec_type_t::gmst, rec_type_t::desc, rec_type_t::rnam, rec_type_t::indx, rec_type_t::sctx,
-		};
-		m_status_filter.clear();
-		m_type_filter_solo = false;
-		m_filter_tree_view->set_active_types(m_type_filter);
-		m_filter_tree_view->set_active_sub_types({});
-		m_status_filter_view->set_filter_state(m_status_filter);
-	}
+const auto state = filter_state_store::recall(m_filter_states, path);
+m_type_filter = state.type_filter;
+m_status_filter = state.status_filter;
+m_type_filter_solo = state.type_filter_solo;
+m_filter_tree_view->set_active_types(state.type_filter);
+m_filter_tree_view->set_active_sub_types(state.sub_type_filter);
+m_status_filter_view->set_filter_state(m_status_filter);
 }
-
 void main_window_t::rebuild_sidebar()
 {
 	m_sidebar_controller->rebuild_sidebar();

@@ -350,6 +350,7 @@
     <ClCompile Include="source\tests.byte_limit_validator.cpp" />
     <ClCompile Include="source\tests.row_filter.cpp" />
     <ClCompile Include="source\tests.other_dictionary_rows.cpp" />
+    <ClCompile Include="source\tests.filter_state_store.cpp" />
     <ClCompile Include="source\tests.pending_status.cpp" />
     <ClCompile Include="source\tests.script_tokenizer_extended.cpp" />
     <ClCompile Include="source\tests.web_translator_config.cpp" />
@@ -378,6 +379,7 @@
     <ClCompile Include="..\yampt.translator\source\model\table_builder.cpp" />
     <ClCompile Include="..\yampt.translator\source\editor\row_filter.cpp" />
     <ClCompile Include="..\yampt.translator\source\editor\other_dictionary_rows.cpp" />
+    <ClCompile Include="..\yampt.translator\source\editor\filter_state_store.cpp" />
     <ClCompile Include="..\yampt.translator\source\editor\glossary.cpp" />
     <ClCompile Include="..\yampt.translator\source\editor\commit_orchestrator.cpp" />
     <ClCompile Include="..\yampt.translator\source\model\dict_document.cpp" />

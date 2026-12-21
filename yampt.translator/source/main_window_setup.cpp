@@ -156,11 +156,13 @@ void main_window_t::setup_toolbar()
 	m_case_sensitive_check = new QToolButton(this);
 	m_case_sensitive_check->setText(tr("Aa"));
 	m_case_sensitive_check->setCheckable(true);
+	m_case_sensitive_check->setObjectName("search_case_toggle");
 	m_toolbar->addWidget(m_case_sensitive_check);
 
 	m_regex_check = new QToolButton(this);
 	m_regex_check->setText(tr(".*"));
 	m_regex_check->setCheckable(true);
+	m_regex_check->setObjectName("search_regex_toggle");
 	m_toolbar->addWidget(m_regex_check);
 
 	m_all_dicts_check = new QToolButton(this);

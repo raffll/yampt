@@ -34,6 +34,7 @@
     <ClCompile Include="source\controller\translation_request_controller.cpp" />
     <ClCompile Include="source\editor\row_filter.cpp" />
     <ClCompile Include="source\editor\other_dictionary_rows.cpp" />
+    <ClCompile Include="source\editor\filter_state_store.cpp" />
     <ClCompile Include="source\editor\byte_limit_validator.cpp" />
     <ClCompile Include="source\editor\commit_orchestrator.cpp" />
     <ClCompile Include="source\editor\glossary.cpp" />
@@ -107,6 +108,7 @@
     <ClInclude Include="source\controller\editor_controller.hpp" />
     <ClInclude Include="source\editor\row_filter.hpp" />
     <ClInclude Include="source\editor\other_dictionary_rows.hpp" />
+    <ClInclude Include="source\editor\filter_state_store.hpp" />
     <ClInclude Include="source\view\match_highlight_delegate.hpp" />
     <ClInclude Include="source\editor\byte_limit_validator.hpp" />
     <ClInclude Include="source\editor\commit_orchestrator.hpp" />
