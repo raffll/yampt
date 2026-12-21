@@ -36,8 +36,8 @@ The orchestrator removes the worktree after the lane's last landing: check for l
 
 ## Long Commands and Waiting
 
-- Console calls over about 15 seconds are cut off. Run long commands with `py C:\OMEN\Morrowind\yampt\scripts\background-runner\run_detached.py --tag <lane>_<step> -- <cmd>` and read `%TEMP%\<tag>.log` and `%TEMP%\<tag>.done.json`.
-- To wait, poll `.done.json` with short commands (`Test-Path`, or one `Start-Sleep -Seconds 10` per call).
+- Every tool call costs tokens: never poll. Run a build, a test suite or a check as one blocking shell call with a long timeout (the IDE allows up to 30 minutes per call; pass a `timeout` of up to 1800000 ms). Chain the steps of one check into one call or one script.
+- Use `py C:\OMEN\Morrowind\yampt\scripts\background-runner\run_detached.py --tag <lane>_<step> -- <cmd>` only for a command that must outlive the step or run beyond 30 minutes; then wait with one blocking call (a loop on `%TEMP%\<tag>.done.json` inside the same call), never with repeated short calls.
 - Never use a web request or `Start-Process` with a URL as a way to wait: it opens browser windows on the user's desktop. No network calls unless the task needs them.
 
 ## Limits
