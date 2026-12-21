@@ -35,10 +35,14 @@ SUITES = [
     ("ytranslator", "run_translator_retired_model_test.py", []),
     ("ytranslator", "run_translator_spell_menu_test.py", []),
     ("ytranslator", "run_translator_workspace_search_test.py", []),
+    ("ytranslator", "run_translator_edit_save_test.py", []),
+    ("ytranslator", "run_translator_filters_find_test.py", []),
+    ("ytranslator", "run_translator_auto_translate_test.py", []),
 ]
 LIBRARIES = {
     "common_script.py", "e2e_workbench.py", "qa_plugin_reader.py", "report_ui_steps.py", "scenario_runner.py", "snapshot_build_output.py",
-    "summarize_ui_tree.py", "synthetic_plugins.py", "translator_actions.py",
+    "summarize_ui_tree.py", "synthetic_plugins.py", "translator_actions.py", "translator_fixture.py", "translator_script.py",
+    "translator_session.py",
     "ui_driver.py", "yeditor_actions.py", "yeditor_common_actions.py", "yeditor_fixture.py",
 }
 EXPLORATION_TOOLS = {"make_merged_patch_per_build.py", "make_mo2_sandbox.py", "run_exclusion_scenarios.py"}
