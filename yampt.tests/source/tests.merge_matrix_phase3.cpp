@@ -128,6 +128,10 @@ TEST_CASE("sub_record_merge_t::merge, truth table matrix, empty value is not abs
 {
 	run_level_for_all_types(merge_matrix_levels::empty_value);
 }
+TEST_CASE("sub_record_merge_t::merge, truth table matrix, empty sub-record with size 0 is not absent", "[u][matrix]")
+{
+	run_level_for_all_types(merge_matrix_levels::empty_sub_record);
+}
 TEST_CASE("sub_record_merge_t::merge, truth table matrix, size changes between versions", "[u][matrix]")
 {
 	run_level_for_all_types(merge_matrix_levels::size_change);

@@ -142,15 +142,15 @@ SCVR is a structured binary field (5-byte prefix + variable/cell name), not a si
 Do NOT "fix" this by adding `new_text += '\0'` to `convert_scvr`.
 
 
-## esm_reader_t::scan_sub_records — Break on Zero-Size Is Correct
+## Sub-Records With Size 0 Are Empty Values
 
-`scan_sub_records` breaks the scan loop when `found_size == 0`. This is a defensive guard against corrupt data, not a bug.
+`scan_sub_records` continues past a sub-record with `found_size == 0`.
 
-In TES3 format, no legitimate sub-record has zero size — `DELE` is 4 bytes, all others have positive sizes. A zero in the size field means the record data is malformed. Breaking prevents parsing garbage as valid sub-records.
+OpenMW reads a sub-record with size 0 as an empty value (`ESMReader::getHStringView`), and MultiMark.esp contains such sub-records, so size 0 is a valid sub-record and the scan must continue past it. The MultiMark.esp hack: after a size-0 sub-record, one byte is skipped when it is 0; the declared sizes do not count it. `sub_record_iter_t::next`, the `esm_reader_t` tiling check and `scan_sub_records` (through `set_next_value`), and the `header_repair` lookups all advance by `uncounted_null_length` (`sub_record_iter.hpp`): 1 when the size is 0 and the next byte is 0, otherwise 0. A size-0 sub-record followed by a sub-record header (the normal form) advances by the 8-byte header only.
 
-If we used `continue` (advancing by `sub_record_header_size + 0 = 8`), we'd still advance but would be reading into corrupted territory. Breaking is the safer choice — the record is already broken, so nothing useful follows.
+Writing never adds the extra byte: empty data is written with size 0 (`serialize_sub_record`), so a merged record that contained the uncounted 0 byte is written without it.
 
-Do NOT "fix" this by replacing `break` with `continue` or `scan_pos += sub_record_header_size`.
+Do NOT go back to breaking the scan at size 0, and do NOT turn a size-0 sub-record into a 1-byte value.
 
 
 ## check_all_identical Duplication in view_tree_decode Files

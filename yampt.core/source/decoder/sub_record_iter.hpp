@@ -49,6 +49,22 @@ struct sub_record_view_t
 	size_t offset;
 };
 
+inline size_t uncounted_null_length(const std::string & content, size_t header_position)
+{
+	constexpr size_t id_size = 4;
+	constexpr size_t header_size = 8;
+	const auto data_begin = header_position + header_size;
+	if (data_begin >= content.size())
+		return 0;
+
+	const auto declared_size =
+	    domain_types::convert_string_byte_array_to_uint(content.substr(header_position + id_size, id_size));
+	if (declared_size != 0)
+		return 0;
+
+	return content[data_begin] == '\0' ? 1 : 0;
+}
+
 class sub_record_iter_t
 {
 public:
@@ -65,13 +81,13 @@ public:
 		out.offset = m_pos;
 
 		size_t declared_size = domain_types::convert_string_byte_array_to_uint(m_content.substr(m_pos + 4, 4));
-		out.size = (declared_size == 0) ? 1 : declared_size;
+		out.size = declared_size;
 
 		if (m_pos + 8 + out.size > m_content.size())
 			return false;
 
 		out.data = m_content.data() + m_pos + 8;
-		m_pos += 8 + out.size;
+		m_pos += 8 + out.size + uncounted_null_length(m_content, m_pos);
 		return true;
 	}
 

@@ -11,7 +11,7 @@ struct level_factory_t
 	std::string_view level;
 	case_factory_t factory;
 };
-constexpr std::array<level_factory_t, 11> level_factories { {
+constexpr std::array<level_factory_t, 12> level_factories { {
     { merge_matrix_levels::field, merge_matrix_field_cases::field_cases },
     { merge_matrix_levels::byte_splice, merge_matrix_field_cases::byte_splice_cases },
     { merge_matrix_levels::bit, merge_matrix_field_cases::bit_cases },
@@ -22,6 +22,7 @@ constexpr std::array<level_factory_t, 11> level_factories { {
     { merge_matrix_levels::independent_header_bit, merge_matrix_record_cases::independent_header_bit_cases },
     { merge_matrix_levels::trailing_null, merge_matrix_record_cases::trailing_null_cases },
     { merge_matrix_levels::empty_value, merge_matrix_record_cases::empty_value_cases },
+    { merge_matrix_levels::empty_sub_record, merge_matrix_record_cases::empty_sub_record_cases },
     { merge_matrix_levels::size_change, merge_matrix_record_cases::size_change_cases },
 } };
 case_factory_t factory_for_level(std::string_view level)

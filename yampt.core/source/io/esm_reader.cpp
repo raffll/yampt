@@ -1,4 +1,5 @@
 #include "esm_reader.hpp"
+#include "../decoder/sub_record_iter.hpp"
 #include "../utility/app_logger.hpp"
 #include "../utility/string_utils.hpp"
 #include "binary_file_io.hpp"
@@ -40,7 +41,8 @@ static bool sub_records_tile_exactly(const std::string & record_content)
 		const auto & size_field =
 		    record_content.substr(cursor + esm_reader_t::sub_record_id_size, esm_reader_t::record_size_field_length);
 		const auto sub_size = domain_types::convert_string_byte_array_to_uint(size_field);
-		const auto next_cursor = cursor + esm_reader_t::sub_record_header_size + sub_size;
+		const auto next_cursor =
+		    cursor + esm_reader_t::sub_record_header_size + sub_size + uncounted_null_length(record_content, cursor);
 
 		if (next_cursor > body_end)
 			return false;
@@ -243,7 +245,8 @@ void esm_reader_t::set_next_value(const std::string & sub_id)
 	m_value.sub_id = sub_id;
 	const auto current_size = domain_types::convert_string_byte_array_to_uint(
 	    ptr_record->content.substr(m_value.pos + sub_record_id_size, sub_record_id_size));
-	const auto next_pos = m_value.pos + sub_record_header_size + current_size;
+	const auto next_pos =
+	    m_value.pos + sub_record_header_size + current_size + uncounted_null_length(ptr_record->content, m_value.pos);
 	m_value.counter++;
 
 	try
@@ -271,9 +274,6 @@ void esm_reader_t::scan_sub_records(size_t start_pos, sub_record_t & target)
 		const auto found_size = domain_types::convert_string_byte_array_to_uint(
 		    record_content.substr(scan_pos + sub_record_id_size, sub_record_id_size));
 
-		if (found_size == 0)
-			break;
-
 		if (scan_pos + sub_record_header_size + found_size > record_length)
 			break;
 
@@ -287,7 +287,7 @@ void esm_reader_t::scan_sub_records(size_t start_pos, sub_record_t & target)
 			return;
 		}
 
-		scan_pos += sub_record_header_size + found_size;
+		scan_pos += sub_record_header_size + found_size + uncounted_null_length(record_content, scan_pos);
 	}
 
 	mark_not_found(target);
