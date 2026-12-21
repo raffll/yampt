@@ -213,6 +213,7 @@
     <ClCompile Include="source\tests.conflict_slots.cpp" />
     <ClCompile Include="source\tests.document.cpp" />
     <ClCompile Include="source\tests.esm_reader.cpp" />
+    <ClCompile Include="source\tests.sub_record_zero_size.cpp" />
     <ClCompile Include="source\tests.esm_converter.cpp" />
     <ClCompile Include="source\tests.script_parser_scdt.cpp" />
     <ClCompile Include="source\tests.dict_creator_ordering.cpp" />
