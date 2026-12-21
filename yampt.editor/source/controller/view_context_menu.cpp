@@ -3,6 +3,7 @@
 #include "../session/plugin_session.hpp"
 #include "../view/nav_tree_view.hpp"
 #include "../view/record_view.hpp"
+#include "active_plugin_controller.hpp"
 #include "copy_refusal.hpp"
 #include "editor_settings.hpp"
 #include "exclusion_rule_writer.hpp"
@@ -57,6 +58,7 @@ view_context_menu_t::view_context_menu_t(
     record_view_t & record_view,
     nav_tree_view_t & nav_view,
     merge_controller_t & merge_controller,
+    active_plugin_controller_t & active_plugin_controller,
     settings_store_t & settings,
     const editor_settings_t & editor_values,
     settings_changed_fn on_settings_changed)
@@ -64,6 +66,7 @@ view_context_menu_t::view_context_menu_t(
     , m_record_view(record_view)
     , m_nav_view(nav_view)
     , m_merge(merge_controller)
+    , m_active_plugin(active_plugin_controller)
     , m_settings(settings)
     , m_editor_settings(editor_values)
     , m_on_settings_changed(std::move(on_settings_changed))
@@ -158,7 +161,7 @@ void view_context_menu_t::build_source_file_menu(QMenu & menu, const nav_tree_mo
 
 	auto * set_active_action =
 	    menu.addAction(QCoreApplication::translate("yEditor", "Set as Active Plugin"), [this, info]() {
-		m_merge.set_active_plugin(info.plugin_idx);
+		m_active_plugin.set_active_plugin(info.plugin_idx);
 	});
 	set_active_action->setToolTip(
 	    QCoreApplication::translate("yEditor", "Make this the plugin that receives copied records"));

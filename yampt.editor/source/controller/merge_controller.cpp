@@ -4,41 +4,28 @@
 #include "../session/plugin_session.hpp"
 #include "../view/nav_tree_view.hpp"
 #include "../view/record_view.hpp"
+#include "active_plugin_controller.hpp"
 #include "copy_refusal.hpp"
-#include "copy_sources.hpp"
 #include "editor_settings.hpp"
-#include "merge_locks_file.hpp"
 #include "merge_locks_reapply.hpp"
-#include "save_routing.hpp"
-#include "save_target.hpp"
+#include "plugin_saver.hpp"
 #include <scanner/auto_merge.hpp>
 #include <scanner/merge_patch_ops.hpp>
 #include <scanner/sub_record_merge.hpp>
 #include <utility/app_logger.hpp>
 #include <utility/record_behavior.hpp>
 #include <utility/string_utils.hpp>
-#include <filesystem>
 #include <set>
-#include <string_view>
 #include <QCoreApplication>
-#include <QDir>
-#include <QFile>
-#include <QFileInfo>
 #include <QMessageBox>
-#include <QSettings>
 
-static constexpr std::string_view loaded_tes3_record_id = "";
-
-merge_controller_t::merge_controller_t(
-    plugin_session_t & session,
-    record_view_t & record_view,
-    nav_tree_view_t & nav_view,
-    const editor_settings_t & settings,
-    log_fn_t log_fn)
-    : m_session(session)
-    , m_record_view(record_view)
-    , m_nav_view(nav_view)
-    , m_settings(settings)
+merge_controller_t::merge_controller_t(const dependencies_t & dependencies, log_fn_t log_fn)
+    : m_session(dependencies.session)
+    , m_record_view(dependencies.record_view)
+    , m_nav_view(dependencies.nav_view)
+    , m_settings(dependencies.settings)
+    , m_saver(dependencies.saver)
+    , m_active_plugin(dependencies.active_plugin)
     , m_log(std::move(log_fn))
 {}
 
@@ -86,18 +73,6 @@ bool merge_controller_t::confirm_merged_patch_regeneration(int merged_idx)
 	return answer == QMessageBox::Yes;
 }
 
-void merge_controller_t::activate_merged_patch_target(int merged_idx)
-{
-	m_session.register_created_plugin(std::string(merged_patch::filename));
-
-	if (merged_idx >= 0)
-		m_session.scan().set_active_from_loaded(merged_idx);
-	else
-		m_session.scan().set_active_plugin(std::string(merged_patch::filename));
-
-	load_merged_patch_locks();
-}
-
 void merge_controller_t::rebuild_merged_patch_conflicts()
 {
 	if (m_phase)
@@ -123,11 +98,11 @@ bool merge_controller_t::create_merged_patch()
 		return false;
 	}
 
-	const int merged_idx = find_merged_patch_index();
+	const int merged_idx = m_active_plugin.find_merged_patch_index();
 	if (!confirm_merged_patch_regeneration(merged_idx))
 		return false;
 
-	activate_merged_patch_target(merged_idx);
+	m_active_plugin.activate_merged_patch_target(merged_idx);
 
 	if (m_phase)
 		m_phase(QCoreApplication::translate("yEditor", "Merging records...").toStdString());
@@ -136,118 +111,8 @@ bool merge_controller_t::create_merged_patch()
 	rebuild_merged_patch_conflicts();
 
 	m_log("[info] merged patch record count: " + std::to_string(m_session.scan().active_record_count()));
-	save_active_plugin();
+	m_saver.save_active_plugin();
 	return true;
-}
-
-void merge_controller_t::load_existing_merged_patch()
-{
-	const auto path = resolve_active_output_path();
-	if (path.empty())
-		return;
-
-	if (!std::filesystem::exists(path))
-	{
-		m_log("[warning] merged patch not found: " + path);
-		return;
-	}
-
-	if (m_session.scan().has_active())
-		return;
-
-	auto merge_filename = std::filesystem::path(path).filename().string();
-
-	for (int i = 0; i < static_cast<int>(m_session.scan().plugin_count()); ++i)
-	{
-		if (m_session.scan().plugin_filename(i) == merge_filename)
-		{
-			m_session.scan().set_active_from_loaded(i);
-			load_merged_patch_locks();
-			m_session.rebuild_conflicts();
-			m_log("[info] tagged existing plugin as merge: " + merge_filename);
-			return;
-		}
-	}
-
-	try
-	{
-		if (!m_session.scan().load_plugin(path))
-		{
-			m_log("[error] cannot load merged patch (not a TES3 file): " + path);
-			return;
-		}
-
-		const int loaded_idx = static_cast<int>(m_session.scan().plugin_count()) - 1;
-		m_session.scan().set_active_from_loaded(loaded_idx);
-		load_merged_patch_locks();
-		m_session.rebuild_conflicts();
-		m_log("[info] loaded existing merged patch: " + path);
-	}
-	catch (const std::exception & error)
-	{
-		m_log("[error] cannot load merged patch: " + std::string(error.what()));
-	}
-}
-
-static void stamp_current_modified_time(const std::string & path)
-{
-	std::error_code error_code;
-	std::filesystem::last_write_time(path, std::filesystem::file_time_type::clock::now(), error_code);
-	if (error_code)
-		app_logger_t::add_log("[warning] could not set modified time on \"" + path + "\"\r\n");
-}
-
-void merge_controller_t::create_new_plugin(const std::string & filename)
-{
-	if (filename.empty())
-		return;
-
-	m_session.register_created_plugin(filename);
-	m_session.scan().set_active_plugin(filename);
-	m_session.scan().set_active_locks({});
-
-	save_active_plugin();
-
-	const auto saved_path = resolve_active_output_path();
-	if (!saved_path.empty())
-	{
-		stamp_current_modified_time(saved_path);
-		m_session.scan().reload_active_plugin(saved_path);
-	}
-
-	m_session.rebuild_conflicts();
-
-	if (m_refresh)
-		m_refresh();
-	else
-		m_nav_view.rebuild_preserving_state();
-
-	m_log("[info] created new plugin: " + filename);
-}
-
-void merge_controller_t::set_active_plugin(int plugin_idx)
-{
-	if (plugin_idx < 0 || plugin_idx >= static_cast<int>(m_session.scan().plugin_count()))
-		return;
-
-	if (m_session.scan().is_active_plugin(plugin_idx))
-		return;
-
-	m_session.scan().set_active_from_loaded(plugin_idx);
-
-	if (m_session.scan().plugin_filename(plugin_idx) == merged_patch::filename)
-		load_merged_patch_locks();
-	else
-		m_session.scan().set_active_locks({});
-
-	m_session.rebuild_conflicts();
-
-	if (m_refresh)
-		m_refresh();
-	else
-		m_nav_view.rebuild_preserving_state();
-
-	m_log("[info] set active plugin: " + m_session.scan().plugin_filename(plugin_idx));
 }
 
 void merge_controller_t::copy_whole_record(int plugin_idx, const std::string & rec_type, const std::string & record_id)
@@ -282,9 +147,9 @@ void merge_controller_t::copy_whole_record(int plugin_idx, const std::string & r
 	}
 
 	m_log("[info] copied record to active plugin (" + rec_type + ":" + record_id + ")");
-	note_copy_source(plugin_idx);
+	m_saver.note_copy_source(plugin_idx);
 	refresh_after_active_edit(rec_type, record_id);
-	save_active_plugin();
+	m_saver.save_active_plugin();
 }
 
 bool merge_controller_t::refuse_blocked_copy(const std::string & rec_type, const std::string & record_id)
@@ -370,10 +235,10 @@ void merge_controller_t::copy_cell_record(
 	    plugin_idx, sub_record_merge_t::reconstruct_record(source_content, output), {});
 	m_session.scan().copy_record_to_active_raw(rec_type, record_id, result);
 	m_log("[info] copied CELL record to active plugin (" + record_id + ")");
-	note_copy_source(plugin_idx);
+	m_saver.note_copy_source(plugin_idx);
 
 	refresh_after_active_edit(rec_type, record_id);
-	save_active_plugin();
+	m_saver.save_active_plugin();
 }
 
 void merge_controller_t::copy_sub_record(
@@ -416,10 +281,10 @@ void merge_controller_t::copy_sub_record(
 	m_log(
 	    "[info] copied " + sub_type + " from " + m_session.scan().plugin_filename(plugin_idx) + " to active plugin (" +
 	    rec_type + ":" + record_id + ")");
-	note_copy_source(plugin_idx);
+	m_saver.note_copy_source(plugin_idx);
 
 	refresh_after_active_edit(rec_type, record_id);
-	save_active_plugin();
+	m_saver.save_active_plugin();
 }
 
 void merge_controller_t::copy_group(
@@ -498,10 +363,10 @@ void merge_controller_t::copy_group(
 	m_log(
 	    "[info] copied group \"" + group_row.label + "\" from " + m_session.scan().plugin_filename(plugin_idx) +
 	    " to active plugin (" + rec_type + ":" + record_id + ")");
-	note_copy_source(plugin_idx);
+	m_saver.note_copy_source(plugin_idx);
 
 	refresh_after_active_edit(rec_type, record_id);
-	save_active_plugin();
+	m_saver.save_active_plugin();
 }
 
 void merge_controller_t::copy_field(
@@ -550,10 +415,10 @@ void merge_controller_t::copy_field(
 	m_log(
 	    "[info] copied field " + result.description + " of " + sub_type + " from " +
 	    m_session.scan().plugin_filename(plugin_idx) + " to active plugin (" + rec_type + ":" + record_id + ")");
-	note_copy_source(plugin_idx);
+	m_saver.note_copy_source(plugin_idx);
 
 	refresh_after_active_edit(rec_type, record_id);
-	save_active_plugin();
+	m_saver.save_active_plugin();
 }
 
 void merge_controller_t::copy_bit(const copy_bit_params_t & params)
@@ -590,10 +455,10 @@ void merge_controller_t::copy_bit(const copy_bit_params_t & params)
 	    "[info] copied bit " + result.description + " of " + params.bit.sub_type + " from " +
 	    m_session.scan().plugin_filename(params.plugin_idx) + " to active plugin (" + params.rec_type + ":" +
 	    params.record_id + ")");
-	note_copy_source(params.plugin_idx);
+	m_saver.note_copy_source(params.plugin_idx);
 
 	refresh_after_active_edit(params.rec_type, params.record_id);
-	save_active_plugin();
+	m_saver.save_active_plugin();
 }
 
 void merge_controller_t::remove_sub_record(
@@ -641,7 +506,7 @@ void merge_controller_t::remove_sub_record(
 	m_log("[info] removed " + removed_type + " from active plugin (" + rec_type + ":" + record_id + ")");
 
 	refresh_after_active_edit(rec_type, record_id);
-	save_active_plugin();
+	m_saver.save_active_plugin();
 }
 
 void merge_controller_t::remove_group(
@@ -688,7 +553,7 @@ void merge_controller_t::remove_group(
 	m_log("[info] removed group from active plugin (" + rec_type + ":" + record_id + ")");
 
 	refresh_after_active_edit(rec_type, record_id);
-	save_active_plugin();
+	m_saver.save_active_plugin();
 }
 
 void merge_controller_t::remove_record_from_active(const std::string & rec_type, const std::string & record_id)
@@ -701,7 +566,7 @@ void merge_controller_t::remove_record_from_active(const std::string & rec_type,
 	else
 		m_nav_view.rebuild_preserving_state();
 
-	save_active_plugin();
+	m_saver.save_active_plugin();
 	m_log("[info] removed " + rec_type + ":" + record_id + " from active plugin");
 }
 
@@ -718,7 +583,7 @@ void merge_controller_t::relock_after_edit(const std::string & rec_type, const s
 
 	m_session.scan().resync_locks_to_active(rec_type, record_id);
 
-	save_merged_patch_locks();
+	m_active_plugin.persist_active_locks();
 	m_log("[info] re-locked " + rec_type + ":" + record_id + " to edited value");
 }
 
@@ -757,7 +622,7 @@ void merge_controller_t::toggle_active_lock(const merge_lock_t & lock)
 		    true);
 	}
 
-	save_merged_patch_locks();
+	m_active_plugin.persist_active_locks();
 
 	if (m_lock_changed)
 		m_lock_changed(lock.rec_type, lock.record_id);
@@ -791,184 +656,9 @@ int merge_controller_t::create_merge_records()
 	return counters.three_way + counters.lists + counters.fixes;
 }
 
-std::string merge_controller_t::resolve_active_output_path() const
-{
-	return save_target::output_path(m_session.scan(), resolve_output_directory());
-}
-
-std::string merge_controller_t::resolve_output_directory() const
-{
-	return save_target::output_directory(
-	    m_session.load_base_path(), save_target::relative_output_directory(m_session.load_source(), m_settings));
-}
-
 void merge_controller_t::set_automation_mode(bool enabled)
 {
 	m_automation_mode = enabled;
-}
-
-void merge_controller_t::save_active_plugin()
-{
-	if (m_automation_mode)
-	{
-		m_log("[info] automation: merged patch kept in memory, not written to disk");
-		return;
-	}
-
-	const auto output_path = resolve_active_output_path();
-	if (output_path.empty())
-	{
-		m_log(
-		    "[error] cannot save active plugin: output path is empty (load_base_path=" + m_session.load_base_path() +
-		    ")");
-		return;
-	}
-
-	auto output_dir = QDir(QFileInfo(QString::fromStdString(output_path)).absolutePath());
-	output_dir.mkpath(".");
-
-	const auto output_filename = std::filesystem::path(output_path).filename().string();
-	const std::string description =
-	    output_filename == merged_patch::filename ? "Auto-generated merged patch" : "Created with yEditor";
-	const bool saved = is_editor_created_plugin(output_filename)
-	                       ? save_active_to_file(output_path, "yEditor", description)
-	                       : save_loaded_plugin_to_file(output_path);
-	if (saved)
-		m_log(
-		    "[info] saved " + output_path + " (" + std::to_string(m_session.scan().active_record_count()) +
-		    " records)");
-	else
-		m_log("[error] failed to save " + output_path);
-}
-
-bool merge_controller_t::save_active_to_file(
-    const std::string & output_path,
-    const std::string & author,
-    const std::string & description)
-{
-	auto & scan = m_session.scan();
-	auto & builder = m_session.patch_builder();
-
-	if (!scan.has_active())
-		return false;
-
-	const auto masters = build_master_list();
-	std::vector<std::string> master_filenames;
-	for (const auto & master : masters)
-		master_filenames.push_back(master.filename);
-	scan.rebase_active_masters(master_filenames);
-
-	fill_patch_builder_from_active();
-	const auto merge_filename = std::filesystem::path(output_path).filename().string();
-	const bool tes3_is_new = (scan.find_active_content("TES3", merge_filename) == nullptr);
-
-	const auto header_content =
-	    patch_builder_t::build_tes3_header(author, description, builder.record_count(), masters);
-
-	scan.copy_record_to_active_raw("TES3", merge_filename, header_content);
-
-	const bool saved = builder.save(output_path, author, description, masters);
-
-	if (saved && tes3_is_new)
-	{
-		scan.recompute_single_conflict("TES3", merge_filename);
-		m_nav_view.rebuild_preserving_state();
-	}
-
-	return saved;
-}
-
-bool merge_controller_t::is_editor_created_plugin(const std::string & filename) const
-{
-	return save_routing::decide_save_path(filename, m_session.created_plugins()) ==
-	       save_routing::save_path_t::created_plugin;
-}
-
-void merge_controller_t::fill_patch_builder_from_active()
-{
-	auto & builder = m_session.patch_builder();
-	const auto arranged = dialogue_arranger::arrange_active(m_session.scan());
-
-	builder.clear();
-	for (const auto & record : arranged.records)
-	{
-		if (record.rec_type == "TES3")
-			continue;
-
-		builder.add_record_raw(record.rec_type, record.record_id, record.content);
-	}
-
-	log_dialogue_arrangement(arranged);
-}
-
-void merge_controller_t::log_dialogue_arrangement(const dialogue_arranger::arrange_result_t & arranged)
-{
-	if (!arranged.inserted_topics.empty())
-		m_log(
-		    "[info] dialogue: added " + std::to_string(arranged.inserted_topics.size()) +
-		    " parent topics from the winning plugins");
-
-	for (const auto & topic : arranged.missing_topics)
-		m_log("[error] dialogue topic \"" + topic + "\" not found; its responses are written without a topic");
-}
-
-void merge_controller_t::note_copy_source(int plugin_idx)
-{
-	m_copy_sources.note(m_session.scan(), plugin_idx);
-}
-
-void merge_controller_t::clear_copy_sources()
-{
-	m_copy_sources.clear();
-}
-
-bool merge_controller_t::save_loaded_plugin_to_file(const std::string & output_path)
-{
-	auto & scan = m_session.scan();
-	if (!scan.has_active())
-		return false;
-
-	const auto * original_ptr = scan.find_active_content("TES3", std::string(loaded_tes3_record_id));
-	if (original_ptr == nullptr)
-	{
-		m_log("[error] cannot save " + output_path + ": the original plugin header was not found");
-		return false;
-	}
-
-	const std::string original_header = *original_ptr;
-	fill_patch_builder_from_active();
-
-	auto & builder = m_session.patch_builder();
-	patch_builder_t::header_update_t update;
-	update.record_count = builder.record_count();
-	update.extra_masters = m_copy_sources.masters(scan);
-
-	const auto header_content = patch_builder_t::update_tes3_header(original_header, update);
-	if (!header_content)
-	{
-		m_log("[error] cannot save " + output_path + ": the original plugin header could not be parsed");
-		return false;
-	}
-
-	const auto merge_filename = std::filesystem::path(output_path).filename().string();
-	const bool tes3_is_new = (scan.find_active_content("TES3", merge_filename) == nullptr);
-	scan.copy_record_to_active_raw("TES3", merge_filename, *header_content);
-
-	const bool saved = builder.save_with_header(output_path, *header_content);
-	if (saved && tes3_is_new)
-	{
-		scan.recompute_single_conflict("TES3", merge_filename);
-		m_nav_view.rebuild_preserving_state();
-	}
-
-	return saved;
-}
-
-std::vector<patch_builder_t::master_entry_t> merge_controller_t::build_master_list() const
-{
-	merge_exclusions_t exclusions;
-	exclusions.set_rules(merge_exclusions_t::parse(m_settings.merge_excludes));
-	return save_target::master_list(m_session.scan(), exclusions);
 }
 
 std::string merge_controller_t::finalize_record_content(const std::string & rec_type, const std::string & content) const
@@ -1032,47 +722,6 @@ std::string merge_controller_t::ensure_active_record(
 
 	m_session.scan().copy_record_to_active_raw(rec_type, record_id, header_only);
 	return header_only;
-}
-
-int merge_controller_t::find_merged_patch_index() const
-{
-	const auto & scan = m_session.scan();
-	for (int i = 0; i < static_cast<int>(scan.plugin_count()); ++i)
-	{
-		if (scan.plugin_filename(i) == merged_patch::filename)
-			return i;
-	}
-
-	return -1;
-}
-
-void merge_controller_t::sync_active_locks()
-{
-	const int active_idx = m_session.scan().active_plugin_index();
-	if (active_idx >= 0 && m_session.scan().plugin_filename(active_idx) == merged_patch::filename)
-		load_merged_patch_locks();
-	else
-		m_session.scan().set_active_locks({});
-}
-
-std::string merge_controller_t::merged_patch_locks_path() const
-{
-	return merge_locks_file::path_in_directory(resolve_output_directory());
-}
-
-void merge_controller_t::persist_active_locks()
-{
-	save_merged_patch_locks();
-}
-
-void merge_controller_t::save_merged_patch_locks() const
-{
-	merge_locks_file::save(merged_patch_locks_path(), m_session.scan().active_locks());
-}
-
-void merge_controller_t::load_merged_patch_locks()
-{
-	m_session.scan().set_active_locks(merge_locks_file::load(merged_patch_locks_path()));
 }
 
 int merge_controller_t::find_plugin_column(int plugin_idx) const

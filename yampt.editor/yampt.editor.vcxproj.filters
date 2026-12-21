@@ -20,6 +20,8 @@
     <ClCompile Include="source\controller\save_routing.cpp" />
     <ClCompile Include="source\controller\save_target.cpp" />
     <ClCompile Include="source\controller\copy_sources.cpp" />
+    <ClCompile Include="source\controller\plugin_saver.cpp" />
+    <ClCompile Include="source\controller\active_plugin_controller.cpp" />
     <ClCompile Include="source\controller\merge_locks_file.cpp" />
     <ClCompile Include="source\controller\merge_locks_reapply.cpp" />
     <ClCompile Include="source\controller\state_dump.cpp" />
@@ -63,6 +65,8 @@
     <ClInclude Include="source\controller\save_routing.hpp" />
     <ClInclude Include="source\controller\save_target.hpp" />
     <ClInclude Include="source\controller\copy_sources.hpp" />
+    <ClInclude Include="source\controller\plugin_saver.hpp" />
+    <ClInclude Include="source\controller\active_plugin_controller.hpp" />
     <ClInclude Include="source\controller\merge_locks_file.hpp" />
     <ClInclude Include="source\controller\merge_locks_reapply.hpp" />
     <ClInclude Include="source\controller\state_dump.hpp" />

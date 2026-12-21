@@ -2,14 +2,13 @@
 
 #include "../model/edit_log.hpp"
 #include "../model/view_tree_model.hpp"
-#include "../patcher/patch_builder.hpp"
-#include "copy_sources.hpp"
-#include <scanner/dialogue_arranger.hpp>
 #include <scanner/merge_patch_ops.hpp>
 #include <scanner/merge_patch_store.hpp>
 #include <functional>
 #include <string>
 
+class active_plugin_controller_t;
+class plugin_saver_t;
 class plugin_session_t;
 class record_view_t;
 class nav_tree_view_t;
@@ -25,12 +24,17 @@ public:
 	using progress_fn_t = std::function<void(int done, int total)>;
 	using phase_fn_t = std::function<void(const std::string & label)>;
 
-	merge_controller_t(
-	    plugin_session_t & session,
-	    record_view_t & record_view,
-	    nav_tree_view_t & nav_view,
-	    const editor_settings_t & settings,
-	    log_fn_t log_fn);
+	struct dependencies_t
+	{
+		plugin_session_t & session;
+		record_view_t & record_view;
+		nav_tree_view_t & nav_view;
+		const editor_settings_t & settings;
+		plugin_saver_t & saver;
+		active_plugin_controller_t & active_plugin;
+	};
+
+	merge_controller_t(const dependencies_t & dependencies, log_fn_t log_fn);
 
 	void set_refresh_callback(refresh_fn_t refresh_fn);
 	void set_lock_changed_callback(lock_changed_fn_t lock_changed_fn);
@@ -38,10 +42,6 @@ public:
 	void set_phase_callback(phase_fn_t phase_fn);
 
 	bool create_merged_patch();
-	void load_existing_merged_patch();
-	void create_new_plugin(const std::string & filename);
-	void set_active_plugin(int plugin_idx);
-	std::string resolve_output_directory() const;
 
 	void copy_whole_record(int plugin_idx, const std::string & rec_type, const std::string & record_id);
 	void copy_cell_record(
@@ -95,33 +95,16 @@ public:
 	void toggle_active_lock(const merge_lock_t & lock);
 	bool is_active_locked(const merge_lock_t & lock) const;
 
-	void save_active_plugin();
-
 	// Automation (yEditor --dump-state): the regenerate question is answered Yes and nothing is written to disk.
 	void set_automation_mode(bool enabled);
-	std::string merged_patch_locks_path() const;
-	void clear_copy_sources();
-	void sync_active_locks();
-	void persist_active_locks();
 
 private:
 	bool confirm_merged_patch_regeneration(int merged_idx);
-	void activate_merged_patch_target(int merged_idx);
 	void rebuild_merged_patch_conflicts();
 	int create_merge_records();
 	std::string capture_locked_content(const merge_lock_t & lock) const;
-	std::string resolve_active_output_path() const;
-	bool save_active_to_file(
-	    const std::string & output_path,
-	    const std::string & author,
-	    const std::string & description);
-	bool save_loaded_plugin_to_file(const std::string & output_path);
-	bool is_editor_created_plugin(const std::string & filename) const;
-	void fill_patch_builder_from_active();
-	void log_dialogue_arrangement(const dialogue_arranger::arrange_result_t & arranged);
 	// Logs the refusal and returns true when copy_refusal is not empty.
 	bool refuse_blocked_copy(const std::string & rec_type, const std::string & record_id);
-	void note_copy_source(int plugin_idx);
 	void refresh_after_active_edit(const std::string & rec_type, const std::string & record_id);
 	void relock_after_edit(const std::string & rec_type, const std::string & record_id);
 	std::string finalize_record_content(const std::string & rec_type, const std::string & content) const;
@@ -133,20 +116,17 @@ private:
 	    const std::string & record_id,
 	    const std::string & source_content);
 	int find_plugin_column(int plugin_idx) const;
-	int find_merged_patch_index() const;
-	void save_merged_patch_locks() const;
-	void load_merged_patch_locks();
-	std::vector<patch_builder_t::master_entry_t> build_master_list() const;
 
 	plugin_session_t & m_session;
 	record_view_t & m_record_view;
 	nav_tree_view_t & m_nav_view;
 	const editor_settings_t & m_settings;
+	plugin_saver_t & m_saver;
+	active_plugin_controller_t & m_active_plugin;
 	bool m_automation_mode = false;
 	log_fn_t m_log;
 	refresh_fn_t m_refresh;
 	lock_changed_fn_t m_lock_changed;
 	progress_fn_t m_progress;
 	phase_fn_t m_phase;
-	copy_sources_t m_copy_sources;
 };

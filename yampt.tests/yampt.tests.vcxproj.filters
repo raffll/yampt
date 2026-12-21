@@ -144,6 +144,8 @@
     <ClCompile Include="source\tests.tes3_header_preserve.cpp" />
     <ClCompile Include="source\tests.save_routing.cpp" />
     <ClCompile Include="source\tests.save_target.cpp" />
+    <ClCompile Include="source\tests.plugin_saver.cpp" />
+    <ClCompile Include="source\tests.active_plugin_controller.cpp" />
     <ClCompile Include="source\tests.merge_locks_file.cpp" />
     <ClCompile Include="source\tests.merge_locks_reapply.cpp" />
     <ClCompile Include="source\tests.state_dump.cpp" />
@@ -216,6 +218,8 @@
     <ClCompile Include="..\yampt.editor\source\controller\save_routing.cpp" />
     <ClCompile Include="..\yampt.editor\source\controller\save_target.cpp" />
     <ClCompile Include="..\yampt.editor\source\controller\copy_sources.cpp" />
+    <ClCompile Include="..\yampt.editor\source\controller\plugin_saver.cpp" />
+    <ClCompile Include="..\yampt.editor\source\controller\active_plugin_controller.cpp" />
     <ClCompile Include="..\yampt.editor\source\controller\merge_locks_file.cpp" />
     <ClCompile Include="..\yampt.editor\source\controller\merge_locks_reapply.cpp" />
     <ClCompile Include="..\yampt.editor\source\controller\state_dump.cpp" />

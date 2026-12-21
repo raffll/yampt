@@ -78,8 +78,18 @@ plugin_workspace_view_t::plugin_workspace_view_t(settings_store_t & settings, QW
 	m_content_splitter->insertWidget(1, m_record_view);
 	m_content_splitter->setSizes({ 300, 600 });
 
+	m_plugin_saver = std::make_unique<plugin_saver_t>(
+	    *m_session, m_editor_settings, [this](const std::string & msg) { log_message(msg); });
+	m_plugin_saver->set_navigation_rebuild_callback([this]() { m_nav_view->rebuild_preserving_state(); });
+
+	m_active_plugin_controller = std::make_unique<active_plugin_controller_t>(
+	    *m_session, *m_plugin_saver, [this](const std::string & msg) { log_message(msg); });
+	m_active_plugin_controller->set_refresh_callback([this]() { refresh_all_views(); });
+	m_active_plugin_controller->set_navigation_rebuild_callback([this]() { m_nav_view->rebuild_preserving_state(); });
+
 	m_merge_controller = new merge_controller_t(
-	    *m_session, *m_record_view, *m_nav_view, m_editor_settings, [this](const std::string & msg) { log_message(msg); });
+	    { *m_session, *m_record_view, *m_nav_view, m_editor_settings, *m_plugin_saver, *m_active_plugin_controller },
+	    [this](const std::string & msg) { log_message(msg); });
 
 	m_merge_controller->set_refresh_callback([this]() { refresh_all_views(); });
 
@@ -92,7 +102,14 @@ plugin_workspace_view_t::plugin_workspace_view_t(settings_store_t & settings, QW
 	{ set_progress_phase(QString::fromStdString(label)); });
 
 	m_context_menu = new view_context_menu_t(
-	    *m_session, *m_record_view, *m_nav_view, *m_merge_controller, m_settings, m_editor_settings, [this]() { on_settings_changed(); });
+	    *m_session,
+	    *m_record_view,
+	    *m_nav_view,
+	    *m_merge_controller,
+	    *m_active_plugin_controller,
+	    m_settings,
+	    m_editor_settings,
+	    [this]() { on_settings_changed(); });
 
 	setup_connections();
 }
@@ -140,7 +157,7 @@ void plugin_workspace_view_t::setup_connections()
 		if (m_lua_scan_worker->isRunning())
 			m_lua_scan_worker->cancel_scan();
 
-		m_merge_controller->clear_copy_sources();
+		m_plugin_saver->clear_copy_sources();
 		m_lua_view->clear();
 		m_record_view->clear();
 		m_nav_view->rebuild();
@@ -169,11 +186,11 @@ void plugin_workspace_view_t::setup_connections()
 	    [this]()
 	{
 		refresh_all_views();
-		m_merge_controller->save_active_plugin();
+		m_plugin_saver->save_active_plugin();
 	});
 
 	connect(m_edit_controller, &field_edit_controller_t::locks_resynced, this, [this]() {
-		m_merge_controller->persist_active_locks();
+		m_active_plugin_controller->persist_active_locks();
 	});
 
 	connect(m_preview, &preview_view_t::edit_committed, this, [this]() { refresh_all_views(); });
@@ -200,7 +217,7 @@ void plugin_workspace_view_t::load_selected_plugins(
 {
 	show_progress(tr("Loading plugins..."));
 	m_session->load_from_folder(paths, base_path);
-	m_merge_controller->sync_active_locks();
+	m_active_plugin_controller->sync_active_locks();
 	hide_progress();
 }
 
@@ -222,7 +239,7 @@ void plugin_workspace_view_t::on_load_data_files()
 
 	load_plugins_from_paths(paths, dir.toStdString());
 	m_settings.set_last_directory(dir.toStdString());
-	m_merge_controller->load_existing_merged_patch();
+	m_active_plugin_controller->load_existing_merged_patch();
 }
 
 void plugin_workspace_view_t::on_load_mo2_profile()
@@ -235,7 +252,7 @@ void plugin_workspace_view_t::on_load_mo2_profile()
 
 	show_progress(tr("Loading plugins..."));
 	m_session->load_from_mo2_profile(profile_dir);
-	m_merge_controller->sync_active_locks();
+	m_active_plugin_controller->sync_active_locks();
 	hide_progress();
 	m_settings.set_last_directory(profile_dir.toStdString());
 }
@@ -252,7 +269,7 @@ void plugin_workspace_view_t::on_load_openmw_cfg()
 
 	show_progress(tr("Loading plugins..."));
 	m_session->load_from_openmw_cfg(cfg_path);
-	m_merge_controller->sync_active_locks();
+	m_active_plugin_controller->sync_active_locks();
 	hide_progress();
 	const auto cfg_dir = QFileInfo(cfg_path).absolutePath();
 	m_settings.set_last_directory(cfg_dir.toStdString());
@@ -305,7 +322,7 @@ void plugin_workspace_view_t::on_create_new_plugin()
 	if (!filename.endsWith(".esp", Qt::CaseInsensitive) && !filename.endsWith(".esm", Qt::CaseInsensitive))
 		filename += ".esp";
 
-	m_merge_controller->create_new_plugin(filename.toStdString());
+	m_active_plugin_controller->create_new_plugin(filename.toStdString());
 	refresh_all_views();
 	update_status();
 }
@@ -318,7 +335,7 @@ void plugin_workspace_view_t::on_clean_all()
 		return;
 	}
 
-	const auto output_path = m_merge_controller->resolve_output_directory();
+	const auto output_path = m_plugin_saver->resolve_output_directory();
 	if (output_path.empty())
 	{
 		log_message("[error] cannot determine output directory");
@@ -906,6 +923,7 @@ void plugin_workspace_view_t::set_automation_mode(bool enabled)
 {
 	m_automation_mode = enabled;
 	m_merge_controller->set_automation_mode(enabled);
+	m_plugin_saver->set_automation_mode(enabled);
 }
 
 // Open Folder without the folder picker and with the plugin selection the dialog preselects (every plugin). The
@@ -920,7 +938,7 @@ bool plugin_workspace_view_t::automation_load_folder(const std::string & folder)
 	}
 
 	load_selected_plugins(paths, folder);
-	m_merge_controller->load_existing_merged_patch();
+	m_active_plugin_controller->load_existing_merged_patch();
 	return m_session->scan().plugin_count() > 0;
 }
 
@@ -986,7 +1004,7 @@ void plugin_workspace_view_t::restore_session_state()
 
 	show_progress(tr("Loading plugins..."));
 	m_session->restore_session_state(m_settings.file_path());
-	m_merge_controller->sync_active_locks();
+	m_active_plugin_controller->sync_active_locks();
 	hide_progress();
 
 	emit active_plugin_changed(active_plugin_filename());

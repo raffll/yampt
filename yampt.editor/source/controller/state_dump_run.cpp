@@ -69,7 +69,7 @@ QJsonObject context_to_json(
 	merge["cell_name_fix"] = editor_values.merge_cell_name_fix_enabled;
 
 	QJsonObject locks;
-	const auto locks_path = workspace.automation_merge_controller().merged_patch_locks_path();
+	const auto locks_path = workspace.automation_active_plugin_controller().merged_patch_locks_path();
 	locks["file"] = QString::fromStdString(locks_path);
 	locks["file_exists"] = !locks_path.empty() && QFile::exists(QString::fromStdString(locks_path));
 	locks["count"] = static_cast<int>(scan.active_locks().size());

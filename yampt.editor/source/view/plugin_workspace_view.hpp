@@ -1,7 +1,9 @@
 #pragma once
 
+#include "../controller/active_plugin_controller.hpp"
 #include "../controller/editor_settings.hpp"
 #include "../controller/merge_controller.hpp"
+#include "../controller/plugin_saver.hpp"
 #include "../controller/view_context_menu.hpp"
 #include "../model/conflict_sub_record_filter.hpp"
 #include "../model/edit_log.hpp"
@@ -17,6 +19,7 @@
 #include "record_view.hpp"
 #include <scanner/lua_scanner.hpp>
 #include <scanner/plugin_scan.hpp>
+#include <memory>
 #include <QLabel>
 #include <QProgressDialog>
 #include <QSettings>
@@ -53,9 +56,9 @@ public:
 		return *m_session;
 	}
 
-	const merge_controller_t & automation_merge_controller() const
+	const active_plugin_controller_t & automation_active_plugin_controller() const
 	{
-		return *m_merge_controller;
+		return *m_active_plugin_controller;
 	}
 
 	conflict_sub_record_filter::display_scope_t automation_conflict_scope() const;
@@ -173,6 +176,8 @@ private:
 	settings_store_t & m_settings;
 	editor_settings_t m_editor_settings;
 	plugin_session_t * m_session = nullptr;
+	std::unique_ptr<plugin_saver_t> m_plugin_saver;
+	std::unique_ptr<active_plugin_controller_t> m_active_plugin_controller;
 	merge_controller_t * m_merge_controller = nullptr;
 	view_context_menu_t * m_context_menu = nullptr;
 	field_edit_controller_t * m_edit_controller = nullptr;

@@ -9,6 +9,7 @@
 #include <QModelIndex>
 #include <QPoint>
 
+class active_plugin_controller_t;
 class merge_controller_t;
 class plugin_session_t;
 class record_view_t;
@@ -28,6 +29,7 @@ public:
 	    record_view_t & record_view,
 	    nav_tree_view_t & nav_view,
 	    merge_controller_t & merge_controller,
+	    active_plugin_controller_t & active_plugin_controller,
 	    settings_store_t & settings,
 	    const editor_settings_t & editor_values,
 	    settings_changed_fn on_settings_changed);
@@ -93,6 +95,7 @@ private:
 	record_view_t & m_record_view;
 	nav_tree_view_t & m_nav_view;
 	merge_controller_t & m_merge;
+	active_plugin_controller_t & m_active_plugin;
 	settings_store_t & m_settings;
 	const editor_settings_t & m_editor_settings;
 	settings_changed_fn m_on_settings_changed;

@@ -115,7 +115,9 @@ C4Component
     }
 
     Container_Boundary(ctrl, "Controllers") {
-        Component(merge, "merge_controller_t", "C++", "Create merged patch, locks, save, active plugin")
+        Component(merge, "merge_controller_t", "C++", "Create merged patch, copy and remove actions, locks")
+        Component(saver, "plugin_saver_t", "C++", "Writes the active plugin, tracks copy sources")
+        Component(activeplugin, "active_plugin_controller_t", "C++", "Sets the active plugin, loads and stores its locks")
         Component(fieldedit, "field_edit_controller_t", "C++", "Edits fields in the active plugin")
         Component(menu, "view_context_menu_t", "C++", "Copy, lock, remove, exclude actions")
         Component(routing, "save_routing", "C++", "Save target and master list choice")
@@ -272,6 +274,8 @@ mindmap
           merge_exclusions_t
         save_routing
         patch_builder_t
+      plugin_saver_t
+      active_plugin_controller_t
       view_context_menu_t
       plugin_cleaner_t
     Session
