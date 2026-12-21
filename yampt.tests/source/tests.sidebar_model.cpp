@@ -159,3 +159,34 @@ TEST_CASE("sidebar_model::build_render_model, groups files by root correctly", "
 
 	fs::remove_all(temp_root, ec);
 }
+
+TEST_CASE("sidebar_model::root_node_precedes, equal workspace labels do not precede each other", "[u]")
+{
+	sidebar_render_node_t first;
+	sidebar_render_node_t second;
+	first.label = workspace_label;
+	second.label = workspace_label;
+	REQUIRE_FALSE(root_node_precedes(first, second));
+	REQUIRE_FALSE(root_node_precedes(second, first));
+}
+
+TEST_CASE("sidebar_model::root_node_precedes, workspace precedes other labels", "[u]")
+{
+	sidebar_render_node_t workspace;
+	sidebar_render_node_t other;
+	workspace.label = workspace_label;
+	other.label = "Alpha";
+	REQUIRE(root_node_precedes(workspace, other));
+	REQUIRE_FALSE(root_node_precedes(other, workspace));
+}
+
+TEST_CASE("sidebar_model::root_node_precedes, other labels sort by name", "[u]")
+{
+	sidebar_render_node_t alpha;
+	sidebar_render_node_t beta;
+	alpha.label = "Alpha";
+	beta.label = "Beta";
+	REQUIRE(root_node_precedes(alpha, beta));
+	REQUIRE_FALSE(root_node_precedes(beta, alpha));
+	REQUIRE_FALSE(root_node_precedes(alpha, alpha));
+}

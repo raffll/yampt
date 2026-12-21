@@ -212,6 +212,16 @@ static void populate_tree_from_entries(
 	}
 }
 
+bool root_node_precedes(const sidebar_render_node_t & first, const sidebar_render_node_t & second)
+{
+	const bool first_is_workspace = (first.label == workspace_label);
+	const bool second_is_workspace = (second.label == workspace_label);
+	if (first_is_workspace != second_is_workspace)
+		return first_is_workspace;
+
+	return first.label < second.label;
+}
+
 static void assemble_root_nodes(std::map<std::string, tree_builder_t> & roots_map, sidebar_render_model_t & model)
 {
 	for (auto & [root_path, root_builder] : roots_map)
@@ -231,19 +241,7 @@ static void assemble_root_nodes(std::map<std::string, tree_builder_t> & roots_ma
 		model.roots.push_back(std::move(root_node));
 	}
 
-	std::sort(
-	    model.roots.begin(),
-	    model.roots.end(),
-	    [](const sidebar_render_node_t & first, const sidebar_render_node_t & second)
-	{
-		if (first.label == workspace_label)
-			return true;
-
-		if (second.label == workspace_label)
-			return false;
-
-		return first.label < second.label;
-	});
+	std::sort(model.roots.begin(), model.roots.end(), root_node_precedes);
 }
 
 sidebar_render_model_t build_render_model(

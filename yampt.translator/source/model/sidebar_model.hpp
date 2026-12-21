@@ -36,6 +36,7 @@ struct sidebar_render_model_t
 };
 
 std::string derive_root_label(const std::string & root_path);
+bool root_node_precedes(const sidebar_render_node_t & first, const sidebar_render_node_t & second);
 std::string derive_display_name(const file_entry_t & entry, bool is_loaded, bool is_dirty);
 std::vector<menu_action_t> derive_context_menu(const file_entry_t & entry, bool is_loaded, bool is_dirty);
 std::string derive_output_dir(const file_entry_t & entry, const std::string & default_dir);
