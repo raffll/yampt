@@ -182,7 +182,7 @@ std::vector<merge_unit_t> list_variable_size_units(const std::string & record_ty
 bool is_winner_only_unit(const merge_unit_t & unit)
 {
 	const auto * rule = find_sub_record_rule(find_record_behavior(unit.record_type), unit.sub_type, unit.payload_size);
-	return rule && has_flag(rule->flags, sub_rule_flag_t::skip_merge);
+	return rule && (has_flag(rule->flags, sub_rule_flag_t::skip_merge) || has_flag(rule->flags, sub_rule_flag_t::skip_emit));
 }
 bool is_variable_size_unit(const merge_unit_t & unit)
 {

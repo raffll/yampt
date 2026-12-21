@@ -36,4 +36,17 @@ constexpr std::string_view armor_independent_parts = "armor_independent_parts";
 constexpr std::string_view armor_independent_names = "armor_independent_names";
 constexpr std::string_view armor_header_value = "armor_header_value";
 constexpr std::string_view armor_header_flags = "armor_header_flags";
+constexpr std::string_view cell_header_sub_record = "cell_header_sub_record";
+constexpr std::string_view cell_header_water = "cell_header_water";
+constexpr std::string_view cell_header_independent = "cell_header_independent";
+constexpr std::string_view cell_header_empty = "cell_header_empty";
+constexpr std::string_view cell_group_owner = "cell_group_owner";
+constexpr std::string_view cell_group_added = "cell_group_added";
+constexpr std::string_view cell_group_deleted = "cell_group_deleted";
+constexpr std::string_view cell_group_marker = "cell_group_marker";
+constexpr std::string_view cell_group_independent_refs = "cell_group_independent_refs";
+constexpr std::string_view cell_group_and_header = "cell_group_and_header";
+constexpr std::string_view dialogue_conditions = "dialogue_conditions";
+constexpr std::string_view region_weather_size = "region_weather_size";
+constexpr std::string_view region_sound_occurrence = "region_sound_occurrence";
 } // namespace merge_matrix_levels

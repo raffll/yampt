@@ -8,6 +8,7 @@ constexpr std::string_view npdt_addition_reference = "NPDT addition by an interm
 constexpr std::string_view npdt_changed_reference = "NPDT changed is reported when the result equals the winner";
 constexpr std::string_view leveled_removal_reference = "leveled list removal by a lower version beats a later change";
 constexpr std::string_view npco_duplicate_reference = "NPCO entries with the same item id are collapsed to the first count";
+constexpr std::string_view cell_water_reference = "CELL water group (INTV/WHGT) not merged as a unit";
 } // namespace
 const std::vector<known_failure_t> & known_failures()
 {
@@ -260,6 +261,32 @@ const std::vector<known_failure_t> & known_failures()
 		{ "LEVI", "INTV", 2, "P4.10", "B,-,-,v", "I2", leveled_removal_reference, merge_matrix_levels::leveled_occurrence, "item=item_under_test occurrence=1" },
 		{ "LEVC", "INTV", 2, "P3.9", "B,-,v", "I2", leveled_removal_reference, merge_matrix_levels::leveled_fixture_remove_wins, "fixture sc_remove_wins contested entries" },
 		{ "LEVI", "INTV", 2, "P3.9", "B,-,v", "I2", leveled_removal_reference, merge_matrix_levels::leveled_fixture_remove_wins, "fixture sc_remove_wins contested entries" },
+		{ "CELL", "INTV+WHGT", 4, "3.5", "B,v,w", "I6", cell_water_reference, merge_matrix_levels::cell_header_independent, "water group rotation=1" },
+		{ "CELL", "INTV+WHGT", 4, "3.5", "B,v,w", "I6", cell_water_reference, merge_matrix_levels::cell_header_independent, "water group rotation=2" },
+		{ "CELL", "INTV+WHGT", 4, "4.7", "B,B,v,w", "I6", cell_water_reference, merge_matrix_levels::cell_header_independent, "water group rotation=1" },
+		{ "CELL", "INTV+WHGT", 4, "4.7", "B,B,v,w", "I6", cell_water_reference, merge_matrix_levels::cell_header_independent, "water group rotation=2" },
+		{ "CELL", "INTV+WHGT", 4, "4.11", "B,v,w,w", "I6", cell_water_reference, merge_matrix_levels::cell_header_independent, "water group rotation=8" },
+		{ "CELL", "INTV+WHGT", 4, "4.8", "B,v,B,w", "I6", cell_water_reference, merge_matrix_levels::cell_header_independent, "water group rotation=9" },
+		{ "CELL", "INTV+WHGT", 4, "4.9", "B,v,w,y", "I6", cell_water_reference, merge_matrix_levels::cell_header_independent, "water group rotation=12" },
+		{ "CELL", "INTV+WHGT", 4, "4.12", "B,v,v,w", "I6", cell_water_reference, merge_matrix_levels::cell_header_independent, "water group rotation=13" },
+		{ "CELL", "INTV+WHGT", 4, "4.9", "B,v,w,y", "I6", cell_water_reference, merge_matrix_levels::cell_header_independent, "water group rotation=16" },
+		{ "CELL", "INTV+WHGT", 4, "4.9", "B,v,w,y", "I6", cell_water_reference, merge_matrix_levels::cell_header_independent, "water group rotation=17" },
+		{ "CELL", "INTV+WHGT", 4, "4.12", "B,v,v,w", "I6", cell_water_reference, merge_matrix_levels::cell_header_independent, "water group rotation=22" },
+		{ "CELL", "(record)", 0, "extra", "B,v,-,w", "I7", cell_water_reference, merge_matrix_levels::cell_header_independent, "case first check sub_record=DATA rotation=25" },
+		{ "CELL", "INTV+WHGT", 4, "4.7", "B,B,v,w", "I6", cell_water_reference, merge_matrix_levels::cell_header_independent, "water group rotation=28" },
+		{ "CELL", "INTV+WHGT", 4, "4.7", "B,B,v,w", "I6", cell_water_reference, merge_matrix_levels::cell_header_independent, "water group rotation=29" },
+		{ "CELL", "(record)", 0, "4.4", "B,v,B,B", "I7", cell_water_reference, merge_matrix_levels::cell_header_water, "case first check water group states=intv,whgt,intv,none" },
+		{ "CELL", "INTV+WHGT", 4, "4.4", "B,v,B,B", "I3", cell_water_reference, merge_matrix_levels::cell_header_water, "water group states=intv,whgt,intv,none" },
+		{ "CELL", "(record)", 0, "4.4", "B,v,B,B", "I7", cell_water_reference, merge_matrix_levels::cell_header_water, "case first check water group states=intv,whgt2,intv,none" },
+		{ "CELL", "INTV+WHGT", 4, "4.4", "B,v,B,B", "I3", cell_water_reference, merge_matrix_levels::cell_header_water, "water group states=intv,whgt2,intv,none" },
+		{ "CELL", "(record)", 0, "4.4", "B,v,B,B", "I7", cell_water_reference, merge_matrix_levels::cell_header_water, "case first check water group states=whgt,intv,whgt,none" },
+		{ "CELL", "INTV+WHGT", 4, "4.4", "B,v,B,B", "I3", cell_water_reference, merge_matrix_levels::cell_header_water, "water group states=whgt,intv,whgt,none" },
+		{ "CELL", "(record)", 0, "4.4", "B,v,B,B", "I7", cell_water_reference, merge_matrix_levels::cell_header_water, "case first check water group states=whgt2,intv,whgt2,none" },
+		{ "CELL", "INTV+WHGT", 4, "4.4", "B,v,B,B", "I3", cell_water_reference, merge_matrix_levels::cell_header_water, "water group states=whgt2,intv,whgt2,none" },
+		{ "CELL", "(record)", 0, "4.4", "B,v,B,B", "I7", cell_water_reference, merge_matrix_levels::cell_header_water, "case first check water group states=intv,whgt,intv,intv" },
+		{ "CELL", "(record)", 0, "4.4", "B,v,B,B", "I7", cell_water_reference, merge_matrix_levels::cell_header_water, "case first check water group states=intv,whgt2,intv,intv" },
+		{ "CELL", "(record)", 0, "4.4", "B,v,B,B", "I7", cell_water_reference, merge_matrix_levels::cell_header_water, "case first check water group states=whgt,intv,whgt,whgt" },
+		{ "CELL", "(record)", 0, "4.4", "B,v,B,B", "I7", cell_water_reference, merge_matrix_levels::cell_header_water, "case first check water group states=whgt2,intv,whgt2,whgt2" },
 	};
 	return entries;
 }

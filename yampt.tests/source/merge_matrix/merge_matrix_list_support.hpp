@@ -68,6 +68,7 @@ merge_matrix_unit_list::merge_unit_t list_unit(
 merge_matrix_value_case::value_check_t make_check(const check_request_t & request);
 merge_matrix_value_case::value_case_t make_case(const case_request_t & request);
 std::string make_sub(const std::string & type, const std::string & data);
+std::string append_sub_records(const std::string & content, const sub_record_sequence_t & entries);
 std::string make_record(const std::string & record_type, const std::string & body, uint32_t record_flags = 0);
 std::string make_text(const std::string & text);
 std::string fixed_text(const std::string & text, size_t length);

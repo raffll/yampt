@@ -102,6 +102,12 @@ std::string make_sub(const std::string & type, const std::string & data)
 {
 	return type + little_endian(static_cast<uint32_t>(data.size()), size_field_length) + data;
 }
+std::string append_sub_records(const std::string & content, const sub_record_sequence_t & entries)
+{
+	auto combined = sub_record_merge_t::parse_sub_records(content);
+	combined.insert(combined.end(), entries.begin(), entries.end());
+	return sub_record_merge_t::reconstruct_record(content, combined);
+}
 std::string make_record(const std::string & record_type, const std::string & body, uint32_t record_flags)
 {
 	auto header = record_type + little_endian(static_cast<uint32_t>(body.size()), size_field_length);
