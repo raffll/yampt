@@ -34,7 +34,7 @@ SUITES = [
     ("ytranslator", "run_qa_translator_cases.py", []),
     ("ytranslator", "run_translator_retired_model_test.py", []),
     ("ytranslator", "run_translator_spell_menu_test.py", []),
-    ("ytranslator", "run_translator_workspace_search_test.py", []),
+    ("ytranslator", "run_translator_all_dicts_test.py", []),
     ("ytranslator", "run_translator_edit_save_test.py", []),
     ("ytranslator", "run_translator_filters_find_test.py", []),
     ("ytranslator", "run_translator_auto_translate_test.py", []),
