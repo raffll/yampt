@@ -400,3 +400,19 @@ TEST_CASE("commit_orchestrator::execute, hyperlinks a topic only once it is Tran
 	REQUIRE(results[0].source == doc.path());
 	cleanup(path);
 }
+
+TEST_CASE("commit_orchestrator::execute, non-propagating Translated commit adds the term to the glossary", "[i][qt]")
+{
+	const auto path = create_dict(make_dict_with_entry("Sword", status_t::untranslated));
+	dict_document_t doc(path, codepage_t::windows_1252, dict_kind_t::user);
+	edit_history_t history;
+	byte_limit_validator_t validator;
+	glossary_t glossary;
+	glossary.rebuild({ { &doc.data(), doc.path() } });
+	const auto row = make_row("Sword", status_t::untranslated);
+	const auto output = commit_orchestrator::execute(
+	    { row, "Sword", "Miecz", status_t::translated }, doc, history, validator, glossary);
+	REQUIRE(output.result.propagated_count == 0);
+	REQUIRE(glossary.annotate("a Sword here").size() == 1);
+	cleanup(path);
+}

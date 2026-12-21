@@ -1,5 +1,6 @@
 #include <catch2/catch_all.hpp>
 #include <creator/eet_dict_builder.hpp>
+#include <editor/glossary.hpp>
 #include <io/eet_converter.hpp>
 #include <io/eet_filename.hpp>
 #include <utility/app_logger.hpp>
@@ -385,4 +386,19 @@ TEST_CASE("eet_dict_builder::build, record the EET leaves untranslated stays unt
 	REQUIRE(record != nullptr);
 	CHECK(record->status == status_t::untranslated);
 	CHECK(record->new_text == "Scroll text.");
+}
+
+TEST_CASE("eet_dict_builder::build, imported FNAM translation is found by a glossary rebuild", "[u][eet_import]")
+{
+	auto native = domain_types::initialize_dict();
+	native.at(rec_type_t::fnam)
+	    .insert(make_entry("steel dagger", "Steel Dagger", "Steel Dagger", status_t::untranslated));
+	auto pool = domain_types::initialize_dict();
+	pool.at(rec_type_t::fnam).insert(make_entry("steel dagger", "Steel Dagger", "Stahldolch", status_t::translated));
+	const auto result = build_result(native, pool);
+	glossary_t glossary;
+	glossary.rebuild({ { &result, "imported.json" } });
+	const auto annotations = glossary.annotate("a Steel Dagger here");
+	REQUIRE(annotations.size() == 1);
+	REQUIRE(annotations[0].new_text == "Stahldolch");
 }
