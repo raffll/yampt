@@ -87,12 +87,12 @@ TEST_CASE("active_plugin_controller_t::set_active_plugin, ordinary plugin become
 {
 	controller_fixture_t fixture("active_ordinary_plugin");
 	fixture.load({ "first.esp", "second.esp" });
-	fixture.session.scan().add_active_lock(make_whole_record_lock("stale"));
+	fixture.session.locks().add(make_whole_record_lock("stale"));
 
 	fixture.controller.set_active_plugin(1);
 
 	REQUIRE(fixture.session.scan().is_active_plugin(1));
-	REQUIRE(fixture.session.scan().active_locks().empty());
+	REQUIRE(fixture.session.locks().all().empty());
 	REQUIRE(fixture.refresh_count == 1);
 	REQUIRE(fixture.logs.back() == "[info] set active plugin: second.esp");
 }
@@ -109,8 +109,8 @@ TEST_CASE(
 	fixture.controller.set_active_plugin(0);
 
 	REQUIRE(fixture.session.scan().is_active_plugin(0));
-	REQUIRE(fixture.session.scan().active_locks().size() == 1);
-	REQUIRE(fixture.session.scan().active_locks()[0].record_id == "kept");
+	REQUIRE(fixture.session.locks().all().size() == 1);
+	REQUIRE(fixture.session.locks().all()[0].record_id == "kept");
 	REQUIRE(fixture.logs.back() == "[info] set active plugin: Merged Patch.esp");
 }
 
@@ -140,7 +140,7 @@ TEST_CASE(
 {
 	controller_fixture_t fixture("active_create_new_plugin");
 	fixture.load({ "first.esp" });
-	fixture.session.scan().add_active_lock(make_whole_record_lock("stale"));
+	fixture.session.locks().add(make_whole_record_lock("stale"));
 
 	fixture.controller.create_new_plugin("Mine.esp");
 
@@ -148,7 +148,7 @@ TEST_CASE(
 	REQUIRE(std::filesystem::exists(fixture.folder.file_path("Mine.esp")));
 	REQUIRE(fixture.session.created_plugins().count("Mine.esp") == 1);
 	REQUIRE(scan.plugin_filename(scan.active_plugin_index()) == "Mine.esp");
-	REQUIRE(scan.active_locks().empty());
+	REQUIRE(fixture.session.locks().all().empty());
 	REQUIRE(fixture.refresh_count == 1);
 	REQUIRE(fixture.logs.back() == "[info] created new plugin: Mine.esp");
 }
@@ -188,7 +188,7 @@ TEST_CASE("active_plugin_controller_t::load_existing_merged_patch, loads the fil
 
 	const auto & scan = fixture.session.scan();
 	REQUIRE(scan.plugin_filename(scan.active_plugin_index()) == "Merged Patch.esp");
-	REQUIRE(scan.active_locks().size() == 1);
+	REQUIRE(fixture.session.locks().all().size() == 1);
 	REQUIRE(contains_line_starting_with(fixture.logs, "[info] loaded existing merged patch: "));
 }
 
@@ -214,18 +214,18 @@ TEST_CASE(
 	fixture.write_locks({ make_whole_record_lock("kept") });
 
 	fixture.controller.sync_active_locks();
-	REQUIRE(fixture.session.scan().active_locks().size() == 1);
+	REQUIRE(fixture.session.locks().all().size() == 1);
 
 	fixture.session.scan().set_active_from_loaded(1);
 	fixture.controller.sync_active_locks();
-	REQUIRE(fixture.session.scan().active_locks().empty());
+	REQUIRE(fixture.session.locks().all().empty());
 }
 
 TEST_CASE("active_plugin_controller_t::persist_active_locks, writes the active locks to the locks file", "[i][qt]")
 {
 	controller_fixture_t fixture("active_persist_locks");
 	fixture.load({ "Merged Patch.esp" });
-	fixture.session.scan().add_active_lock(make_whole_record_lock("saved"));
+	fixture.session.locks().add(make_whole_record_lock("saved"));
 
 	fixture.controller.persist_active_locks();
 
@@ -269,7 +269,7 @@ TEST_CASE(
 	const auto & scan = fixture.session.scan();
 	REQUIRE(fixture.session.created_plugins().count("Merged Patch.esp") == 1);
 	REQUIRE(scan.plugin_filename(scan.active_plugin_index()) == "Merged Patch.esp");
-	REQUIRE(scan.active_locks().size() == 1);
+	REQUIRE(fixture.session.locks().all().size() == 1);
 }
 
 TEST_CASE("active_plugin_controller_t::activate_merged_patch_target, loaded merged patch becomes active", "[i][qt]")

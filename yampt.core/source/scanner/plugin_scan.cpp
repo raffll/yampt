@@ -338,8 +338,7 @@ std::string plugin_scan_t::localize_cell_refs_to_active(
 patch_result_t plugin_scan_t::patch_sub_record_from_plugin(int source_plugin, const sub_record_copy_t & copy)
 {
 	const auto localized_source = localize_cell_refs_to_active(source_plugin, copy.source_content, {});
-	return merge_patch_ops_t::patch_sub_record(
-	    copy.merge_content, localized_source, copy.sub_type, copy.binary_idx);
+	return merge_patch_ops_t::patch_sub_record(copy.merge_content, localized_source, copy.sub_type, copy.binary_idx);
 }
 
 patch_result_t plugin_scan_t::patch_field_from_plugin(int source_plugin, const field_copy_t & copy)
@@ -553,6 +552,7 @@ void plugin_scan_t::run_entry_computation(const conflict_entry_t & entry, const 
 		    "conflict computation failed for " + describe_entry_versions(entry) + ": " + error.what());
 	}
 }
+
 std::string plugin_scan_t::capture_computation_failure(const std::function<void()> & computation)
 {
 	try
@@ -565,6 +565,7 @@ std::string plugin_scan_t::capture_computation_failure(const std::function<void(
 		return std::string("[error] ") + error.what();
 	}
 }
+
 static void run_worker_capturing_failure(std::exception_ptr & failure, const std::function<void()> & worker_body)
 {
 	try
@@ -576,6 +577,7 @@ static void run_worker_capturing_failure(std::exception_ptr & failure, const std
 		failure = std::current_exception();
 	}
 }
+
 static void rethrow_first_failure(const std::vector<std::exception_ptr> & failures)
 {
 	for (const auto & failure : failures)
@@ -584,6 +586,7 @@ static void rethrow_first_failure(const std::vector<std::exception_ptr> & failur
 			std::rethrow_exception(failure);
 	}
 }
+
 void plugin_scan_t::process_entry_range(size_t begin_index, size_t end_index)
 {
 	for (size_t entry_index = begin_index; entry_index < end_index; ++entry_index)
@@ -603,6 +606,7 @@ void plugin_scan_t::process_entry_range(size_t begin_index, size_t end_index)
 		});
 	}
 }
+
 void plugin_scan_t::compute_all_conflicts(const conflict_progress_fn_t & progress_fn)
 {
 	const size_t total_entries = m_entries.size();
@@ -631,8 +635,7 @@ void plugin_scan_t::compute_all_conflicts(const conflict_progress_fn_t & progres
 			workers.emplace_back([this, chunk_start, chunk_end, &failure]
 			{
 				run_worker_capturing_failure(
-				    failure,
-				    [this, chunk_start, chunk_end] { process_entry_range(chunk_start, chunk_end); });
+				    failure, [this, chunk_start, chunk_end] { process_entry_range(chunk_start, chunk_end); });
 			});
 
 			++worker_slot;
@@ -1081,90 +1084,10 @@ void plugin_scan_t::copy_record_to_active_raw(
 	m_active_store.update_or_add(rec_type, record_id, content);
 }
 
-void plugin_scan_t::add_active_lock(const merge_lock_t & lock)
-{
-	for (auto & existing : m_merge_locks)
-	{
-		if (existing.same_target(lock))
-		{
-			existing = lock;
-			return;
-		}
-	}
-
-	m_merge_locks.push_back(lock);
-}
-
-void plugin_scan_t::remove_active_lock(const merge_lock_t & lock)
-{
-	auto it = std::remove_if(m_merge_locks.begin(), m_merge_locks.end(), [&](const merge_lock_t & existing) {
-		return existing.same_target(lock);
-	});
-	m_merge_locks.erase(it, m_merge_locks.end());
-}
-
-bool plugin_scan_t::has_active_lock(const merge_lock_t & lock) const
-{
-	for (const auto & existing : m_merge_locks)
-	{
-		if (existing.same_target(lock))
-			return true;
-	}
-
-	return false;
-}
-
-std::vector<merge_lock_t> plugin_scan_t::active_locks_for(const std::string & rec_type, const std::string & record_id)
-    const
-{
-	std::vector<merge_lock_t> result;
-	for (const auto & lock : m_merge_locks)
-	{
-		if (lock.rec_type == rec_type && lock.record_id == record_id)
-			result.push_back(lock);
-	}
-
-	return result;
-}
-
-const std::vector<merge_lock_t> & plugin_scan_t::active_locks() const
-{
-	return m_merge_locks;
-}
-
-void plugin_scan_t::set_active_locks(const std::vector<merge_lock_t> & locks)
-{
-	m_merge_locks = locks;
-}
-
 const std::string * plugin_scan_t::find_active_content(const std::string & rec_type, const std::string & record_id)
     const
 {
 	return m_active_store.find_content(rec_type, record_id);
-}
-
-bool plugin_scan_t::resync_locks_to_active(const std::string & rec_type, const std::string & record_id)
-{
-	const auto * active_content = find_active_content(rec_type, record_id);
-	if (active_content == nullptr)
-		return false;
-
-	bool any_lock_resynced = false;
-
-	for (auto & lock : m_merge_locks)
-	{
-		if (lock.rec_type != rec_type || lock.record_id != record_id)
-			continue;
-
-		lock.frozen_content = *active_content;
-		any_lock_resynced = true;
-
-		if (lock.scope == lock_scope_t::group)
-			lock.group_members =
-			    sub_record_merge_t::group_members_in_range(lock.frozen_content, lock.group_start, lock.group_end);
-	}
-
-	return any_lock_resynced;
 }
 
 void plugin_scan_t::remove_from_active(const std::string & type, const std::string & id)

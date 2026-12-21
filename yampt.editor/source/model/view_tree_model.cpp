@@ -87,7 +87,9 @@ void view_tree_model_t::set_record(plugin_scan_t & scan, const conflict_entry_t 
 	const int active_idx = scan.active_plugin_index();
 	const bool active_is_merged_patch = active_idx >= 0 && scan.plugin_filename(active_idx) == merged_patch::filename;
 	m_record_locks =
-	    active_is_merged_patch ? scan.active_locks_for(entry.rec_type, entry.record_id) : std::vector<merge_lock_t> {};
+	    active_is_merged_patch && m_merge_locks != nullptr
+	        ? m_merge_locks->locks_for(entry.rec_type, entry.record_id)
+	        : std::vector<merge_lock_t> {};
 
 	size_t col_count = setup_columns(scan, entry);
 	m_record_versions = entry.versions;
@@ -389,6 +391,10 @@ const std::vector<view_tree_model_t::view_node_t> & view_tree_model_t::rows() co
 	return visible_rows();
 }
 
+void view_tree_model_t::set_merge_locks(const merge_lock_set_t * locks)
+{
+	m_merge_locks = locks;
+}
 void view_tree_model_t::set_patch_plugins(const std::set<std::string> * patch)
 {
 	m_patch_plugins = patch;

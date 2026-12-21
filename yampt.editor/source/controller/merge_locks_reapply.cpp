@@ -64,9 +64,9 @@ std::optional<patch_result_t> patch_for_lock(const std::string & merge_content, 
 
 } // namespace
 
-void reapply(plugin_scan_t & scan)
+void reapply(plugin_scan_t & scan, const merge_lock_set_t & locks)
 {
-	for (const auto & lock : scan.active_locks())
+	for (const auto & lock : locks.all())
 	{
 		if (lock.scope == lock_scope_t::whole_record)
 		{

@@ -48,7 +48,7 @@ void active_plugin_controller_t::create_new_plugin(const std::string & filename)
 
 	m_session.register_created_plugin(filename);
 	m_session.scan().set_active_plugin(filename);
-	m_session.scan().set_active_locks({});
+	m_session.locks().replace_all({});
 
 	m_saver.save_active_plugin();
 
@@ -77,7 +77,7 @@ void active_plugin_controller_t::set_active_plugin(int plugin_idx)
 	if (m_session.scan().plugin_filename(plugin_idx) == merged_patch::filename)
 		load_merged_patch_locks();
 	else
-		m_session.scan().set_active_locks({});
+		m_session.locks().replace_all({});
 
 	m_session.rebuild_conflicts();
 	refresh_views();
@@ -163,7 +163,7 @@ void active_plugin_controller_t::sync_active_locks()
 	if (active_idx >= 0 && m_session.scan().plugin_filename(active_idx) == merged_patch::filename)
 		load_merged_patch_locks();
 	else
-		m_session.scan().set_active_locks({});
+		m_session.locks().replace_all({});
 }
 
 std::string active_plugin_controller_t::merged_patch_locks_path() const
@@ -173,10 +173,10 @@ std::string active_plugin_controller_t::merged_patch_locks_path() const
 
 void active_plugin_controller_t::persist_active_locks() const
 {
-	merge_locks_file::save(merged_patch_locks_path(), m_session.scan().active_locks());
+	merge_locks_file::save(merged_patch_locks_path(), m_session.locks().all());
 }
 
 void active_plugin_controller_t::load_merged_patch_locks()
 {
-	m_session.scan().set_active_locks(merge_locks_file::load(merged_patch_locks_path()));
+	m_session.locks().replace_all(merge_locks_file::load(merged_patch_locks_path()));
 }

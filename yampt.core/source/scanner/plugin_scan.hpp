@@ -98,6 +98,7 @@ public:
 	    int source_plugin,
 	    const std::string & content,
 	    const owner_filter_fn_t & is_owner_excluded);
+
 	struct sub_record_copy_t
 	{
 		std::string merge_content;
@@ -105,9 +106,11 @@ public:
 		std::string sub_type;
 		int binary_idx = -1;
 	};
+
 	// Copies one sub-record of a source record into the active record. The copied references get the master
 	// numbers localize_cell_refs_to_active gives them for a whole CELL.
 	patch_result_t patch_sub_record_from_plugin(int source_plugin, const sub_record_copy_t & copy);
+
 	struct field_copy_t
 	{
 		sub_record_copy_t sub_record;
@@ -115,6 +118,7 @@ public:
 		size_t sub_size = 0;
 		int field_idx = -1;
 	};
+
 	// Copies one field of a source record into the active record. The copied references get the master
 	// numbers localize_cell_refs_to_active gives them for a whole CELL.
 	patch_result_t patch_field_from_plugin(int source_plugin, const field_copy_t & copy);
@@ -132,14 +136,7 @@ public:
 	    const std::string & record_id,
 	    const std::string & content);
 
-	void add_active_lock(const merge_lock_t & lock);
-	void remove_active_lock(const merge_lock_t & lock);
-	bool has_active_lock(const merge_lock_t & lock) const;
-	std::vector<merge_lock_t> active_locks_for(const std::string & rec_type, const std::string & record_id) const;
-	const std::vector<merge_lock_t> & active_locks() const;
-	void set_active_locks(const std::vector<merge_lock_t> & locks);
 	const std::string * find_active_content(const std::string & rec_type, const std::string & record_id) const;
-	bool resync_locks_to_active(const std::string & rec_type, const std::string & record_id);
 	std::string read_record_content(int plugin_idx, size_t record_index);
 	void remove_from_active(const std::string & type, const std::string & id);
 	void recompute_single_conflict(const std::string & rec_type, const std::string & record_id);
@@ -212,7 +209,6 @@ private:
 	int m_active_plugin_idx = -1;
 
 	merge_patch_store_t m_active_store;
-	std::vector<merge_lock_t> m_merge_locks;
 
 	std::vector<conflict_entry_t> m_entries;
 	std::unordered_map<std::string, size_t> m_entry_lookup;

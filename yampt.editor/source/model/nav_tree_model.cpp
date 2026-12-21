@@ -70,9 +70,10 @@ static const char * type_to_display_name(const std::string & type)
 	return record_type_name::display(type);
 }
 
-nav_tree_model_t::nav_tree_model_t(plugin_scan_t & scan, QObject * parent)
+nav_tree_model_t::nav_tree_model_t(plugin_scan_t & scan, const merge_lock_set_t & locks, QObject * parent)
     : QAbstractItemModel(parent)
     , m_scan(scan)
+    , m_locks(locks)
 {
 	m_appearance.set_scan(&m_scan);
 	m_appearance.set_merge_exclusions(&m_record_exclusions);
@@ -86,8 +87,7 @@ void nav_tree_model_t::install_filter_resolvers()
 		const bool is_merged_patch_active =
 		    m_scan.is_active_plugin(plugin_idx) && m_scan.plugin_filename(plugin_idx) == merged_patch::filename;
 
-		return nav_tree_filter_t::matches_locked_only(
-		    is_merged_patch_active, m_scan.active_locks_for(rec_type, record_id));
+		return nav_tree_filter_t::matches_locked_only(is_merged_patch_active, m_locks.locks_for(rec_type, record_id));
 	});
 
 	m_filter.set_excluded_resolver([this](const std::string & rec_type, const std::string & record_id)
@@ -160,7 +160,7 @@ void nav_tree_model_t::set_editable_columns(const editable_column_set_t * editab
 
 bool nav_tree_model_t::has_whole_record_lock(const std::string & rec_type, const std::string & record_id) const
 {
-	const auto locks = m_scan.active_locks_for(rec_type, record_id);
+	const auto locks = m_locks.locks_for(rec_type, record_id);
 	for (const auto & lock : locks)
 	{
 		if (lock.scope == lock_scope_t::whole_record)

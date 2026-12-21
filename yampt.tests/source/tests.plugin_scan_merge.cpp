@@ -4,6 +4,7 @@
 #include <scanner/auto_merge.hpp>
 #include <scanner/dialogue_arranger.hpp>
 #include <scanner/leveled_list_merge.hpp>
+#include <scanner/merge_lock_set.hpp>
 #include <scanner/plugin_scan.hpp>
 #include <scanner/sub_record_merge.hpp>
 #include <utility/app_logger.hpp>
@@ -885,6 +886,7 @@ TEST_CASE("plugin_scan_t::count_frmr_master_problems, counts placed references p
 	CHECK(problems[2].master_not_loaded_before == 0);
 	CHECK(problems[2].invalid_master == 0);
 }
+
 TEST_CASE("plugin_scan_t::run_entry_computation, successful work runs", "[u]")
 {
 	conflict_entry_t entry;
@@ -920,6 +922,7 @@ TEST_CASE("plugin_scan_t::capture_computation_failure, throwing computation give
 	    plugin_scan_t::capture_computation_failure([] { throw std::runtime_error("conflict computation failed"); });
 	REQUIRE(error_line == "[error] conflict computation failed");
 }
+
 TEST_CASE("plugin_scan_t::capture_computation_failure, successful computation gives no line", "[u]")
 {
 	bool computation_ran = false;
@@ -927,6 +930,7 @@ TEST_CASE("plugin_scan_t::capture_computation_failure, successful computation gi
 	REQUIRE(computation_ran);
 	REQUIRE(error_line.empty());
 }
+
 TEST_CASE("plugin_scan_t::run_entry_computation, non std throw is not swallowed", "[u]")
 {
 	conflict_entry_t entry;
@@ -975,11 +979,11 @@ static std::string simulate_whole_record_restamp(plugin_scan_t & scan, const mer
 }
 
 static const merge_lock_t * find_lock(
-    const plugin_scan_t & scan,
+    const merge_lock_set_t & locks,
     const std::string & rec_type,
     const std::string & record_id)
 {
-	for (const auto & lock : scan.active_locks())
+	for (const auto & lock : locks.all())
 	{
 		if (lock.rec_type == rec_type && lock.record_id == record_id)
 			return &lock;
@@ -988,30 +992,32 @@ static const merge_lock_t * find_lock(
 	return nullptr;
 }
 
-TEST_CASE("plugin_scan_t::resync_locks_to_active, whole_record lock then edit survives merge re-stamp", "[u]")
+TEST_CASE("merge_lock_set_t::resync_to_content, whole_record lock then edit survives merge re-stamp", "[u]")
 {
 	plugin_scan_t scan;
+	merge_lock_set_t locks;
 	scan.set_active_plugin("Merged Patch.esp");
 
 	const auto record_a = make_weap_record("iron_helm", "Iron Helm");
 	const auto record_b = make_weap_record("iron_helm", "Steel Helm");
 
 	scan.copy_record_to_active_raw("WEAP", "iron_helm", record_a);
-	scan.add_active_lock(make_whole_record_lock("WEAP", "iron_helm", record_a));
+	locks.add(make_whole_record_lock("WEAP", "iron_helm", record_a));
 
 	scan.copy_record_to_active_raw("WEAP", "iron_helm", record_b);
-	scan.resync_locks_to_active("WEAP", "iron_helm");
+	locks.resync_to_content("WEAP", "iron_helm", *scan.find_active_content("WEAP", "iron_helm"));
 
-	const auto * lock = find_lock(scan, "WEAP", "iron_helm");
+	const auto * lock = find_lock(locks, "WEAP", "iron_helm");
 	REQUIRE(lock != nullptr);
 	REQUIRE(lock->frozen_content == record_b);
 
 	REQUIRE(simulate_whole_record_restamp(scan, *lock) == record_b);
 }
 
-TEST_CASE("plugin_scan_t::resync_locks_to_active, sub_record lock then edit refreshes frozen content", "[u]")
+TEST_CASE("merge_lock_set_t::resync_to_content, sub_record lock then edit refreshes frozen content", "[u]")
 {
 	plugin_scan_t scan;
+	merge_lock_set_t locks;
 	scan.set_active_plugin("Merged Patch.esp");
 
 	const auto record_a = make_weap_record("steel_helm", "Steel Helm");
@@ -1025,20 +1031,21 @@ TEST_CASE("plugin_scan_t::resync_locks_to_active, sub_record lock then edit refr
 	lock.scope = lock_scope_t::sub_record;
 	lock.sub_type = "FNAM";
 	lock.frozen_content = record_a;
-	scan.add_active_lock(lock);
+	locks.add(lock);
 
 	scan.copy_record_to_active_raw("WEAP", "steel_helm", record_b);
-	scan.resync_locks_to_active("WEAP", "steel_helm");
+	locks.resync_to_content("WEAP", "steel_helm", *scan.find_active_content("WEAP", "steel_helm"));
 
-	const auto * stored = find_lock(scan, "WEAP", "steel_helm");
+	const auto * stored = find_lock(locks, "WEAP", "steel_helm");
 	REQUIRE(stored != nullptr);
 	REQUIRE(stored->frozen_content == record_b);
 	REQUIRE(find_sub_record(stored->frozen_content, "FNAM") == find_sub_record(record_b, "FNAM"));
 }
 
-TEST_CASE("plugin_scan_t::resync_locks_to_active, group lock recomputes members from edited content", "[u]")
+TEST_CASE("merge_lock_set_t::resync_to_content, group lock recomputes members from edited content", "[u]")
 {
 	plugin_scan_t scan;
+	merge_lock_set_t locks;
 	scan.set_active_plugin("Merged Patch.esp");
 
 	const auto record_a = make_weap_record("glass_helm", "Glass Helm");
@@ -1054,20 +1061,21 @@ TEST_CASE("plugin_scan_t::resync_locks_to_active, group lock recomputes members 
 	lock.group_end = 2;
 	lock.frozen_content = record_a;
 	lock.group_members = sub_record_merge_t::group_members_in_range(record_a, 0, 2);
-	scan.add_active_lock(lock);
+	locks.add(lock);
 
 	scan.copy_record_to_active_raw("WEAP", "glass_helm", record_b);
-	scan.resync_locks_to_active("WEAP", "glass_helm");
+	locks.resync_to_content("WEAP", "glass_helm", *scan.find_active_content("WEAP", "glass_helm"));
 
-	const auto * stored = find_lock(scan, "WEAP", "glass_helm");
+	const auto * stored = find_lock(locks, "WEAP", "glass_helm");
 	REQUIRE(stored != nullptr);
 	REQUIRE(stored->frozen_content == record_b);
 	REQUIRE(stored->group_members == sub_record_merge_t::group_members_in_range(record_b, 0, 2));
 }
 
-TEST_CASE("plugin_scan_t::resync_locks_to_active, edit then lock stays at edited value and is idempotent", "[u]")
+TEST_CASE("merge_lock_set_t::resync_to_content, edit then lock stays at edited value and is idempotent", "[u]")
 {
 	plugin_scan_t scan;
+	merge_lock_set_t locks;
 	scan.set_active_plugin("Merged Patch.esp");
 
 	const auto record_a = make_weap_record("dwemer_helm", "Dwemer Helm");
@@ -1075,22 +1083,23 @@ TEST_CASE("plugin_scan_t::resync_locks_to_active, edit then lock stays at edited
 
 	scan.copy_record_to_active_raw("WEAP", "dwemer_helm", record_a);
 	scan.copy_record_to_active_raw("WEAP", "dwemer_helm", record_b);
-	scan.add_active_lock(make_whole_record_lock("WEAP", "dwemer_helm", record_b));
+	locks.add(make_whole_record_lock("WEAP", "dwemer_helm", record_b));
 
-	const auto * before = find_lock(scan, "WEAP", "dwemer_helm");
+	const auto * before = find_lock(locks, "WEAP", "dwemer_helm");
 	REQUIRE(before != nullptr);
 	REQUIRE(before->frozen_content == record_b);
 
-	scan.resync_locks_to_active("WEAP", "dwemer_helm");
+	locks.resync_to_content("WEAP", "dwemer_helm", *scan.find_active_content("WEAP", "dwemer_helm"));
 
-	const auto * after = find_lock(scan, "WEAP", "dwemer_helm");
+	const auto * after = find_lock(locks, "WEAP", "dwemer_helm");
 	REQUIRE(after != nullptr);
 	REQUIRE(after->frozen_content == record_b);
 }
 
-TEST_CASE("plugin_scan_t::resync_locks_to_active, unlocked record is left untouched", "[u]")
+TEST_CASE("merge_lock_set_t::resync_to_content, unlocked record is left untouched", "[u]")
 {
 	plugin_scan_t scan;
+	merge_lock_set_t locks;
 	scan.set_active_plugin("Merged Patch.esp");
 
 	const auto record_a = make_weap_record("bonemold_helm", "Bonemold Helm");
@@ -1098,24 +1107,25 @@ TEST_CASE("plugin_scan_t::resync_locks_to_active, unlocked record is left untouc
 
 	const auto before = *scan.find_active_content("WEAP", "bonemold_helm");
 
-	scan.resync_locks_to_active("WEAP", "bonemold_helm");
+	locks.resync_to_content("WEAP", "bonemold_helm", *scan.find_active_content("WEAP", "bonemold_helm"));
 
-	REQUIRE(scan.active_locks().empty());
+	REQUIRE(locks.all().empty());
 	REQUIRE(*scan.find_active_content("WEAP", "bonemold_helm") == before);
 }
 
-TEST_CASE("plugin_scan_t::resync_locks_to_active, lock with unchanged value keeps frozen content", "[u]")
+TEST_CASE("merge_lock_set_t::resync_to_content, lock with unchanged value keeps frozen content", "[u]")
 {
 	plugin_scan_t scan;
+	merge_lock_set_t locks;
 	scan.set_active_plugin("Merged Patch.esp");
 
 	const auto record_a = make_weap_record("chitin_helm", "Chitin Helm");
 	scan.copy_record_to_active_raw("WEAP", "chitin_helm", record_a);
-	scan.add_active_lock(make_whole_record_lock("WEAP", "chitin_helm", record_a));
+	locks.add(make_whole_record_lock("WEAP", "chitin_helm", record_a));
 
-	scan.resync_locks_to_active("WEAP", "chitin_helm");
+	locks.resync_to_content("WEAP", "chitin_helm", *scan.find_active_content("WEAP", "chitin_helm"));
 
-	const auto * lock = find_lock(scan, "WEAP", "chitin_helm");
+	const auto * lock = find_lock(locks, "WEAP", "chitin_helm");
 	REQUIRE(lock != nullptr);
 	REQUIRE(lock->frozen_content == record_a);
 	REQUIRE(simulate_whole_record_restamp(scan, *lock) == record_a);

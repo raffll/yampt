@@ -14,7 +14,7 @@
 #include <QTreeView>
 #include <QVBoxLayout>
 
-nav_tree_view_t::nav_tree_view_t(plugin_scan_t & scan, QWidget * parent)
+nav_tree_view_t::nav_tree_view_t(plugin_scan_t & scan, const merge_lock_set_t & locks, QWidget * parent)
     : QWidget(parent)
 {
 	auto * layout = new QVBoxLayout(this);
@@ -29,7 +29,7 @@ nav_tree_view_t::nav_tree_view_t(plugin_scan_t & scan, QWidget * parent)
 	m_tree->setContextMenuPolicy(Qt::CustomContextMenu);
 	layout->addWidget(m_tree);
 
-	m_model = new nav_tree_model_t(scan, this);
+	m_model = new nav_tree_model_t(scan, locks, this);
 	m_tree->setModel(m_model);
 
 	const int id_column_width = m_tree->fontMetrics().horizontalAdvance(QString(30, '0')) + m_tree->indentation();

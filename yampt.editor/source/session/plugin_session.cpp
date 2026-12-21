@@ -77,6 +77,7 @@ void plugin_session_t::unload_all()
 void plugin_session_t::reset_scan()
 {
 	m_scan = plugin_scan_t();
+	m_locks.replace_all({});
 	report_conflict_computation([this] { m_scan.set_ignored_conflict_sub_records(m_ignored_conflict_sub_records); });
 }
 
@@ -106,6 +107,25 @@ plugin_scan_t & plugin_session_t::scan()
 const plugin_scan_t & plugin_session_t::scan() const
 {
 	return m_scan;
+}
+
+merge_lock_set_t & plugin_session_t::locks()
+{
+	return m_locks;
+}
+
+const merge_lock_set_t & plugin_session_t::locks() const
+{
+	return m_locks;
+}
+
+bool plugin_session_t::resync_locks_to_active(const std::string & rec_type, const std::string & record_id)
+{
+	const auto * active_content = m_scan.find_active_content(rec_type, record_id);
+	if (active_content == nullptr)
+		return false;
+
+	return m_locks.resync_to_content(rec_type, record_id, *active_content);
 }
 
 patch_builder_t & plugin_session_t::patch_builder()

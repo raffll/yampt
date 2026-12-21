@@ -1,5 +1,6 @@
 #pragma once
 
+#include <scanner/merge_lock_set.hpp>
 #include <scanner/plugin_scan.hpp>
 #include <memory>
 #include <set>
@@ -35,6 +36,9 @@ public:
 	void rebuild_conflicts(const plugin_scan_t::conflict_progress_fn_t & progress_fn = {});
 	plugin_scan_t & scan();
 	const plugin_scan_t & scan() const;
+	merge_lock_set_t & locks();
+	const merge_lock_set_t & locks() const;
+	bool resync_locks_to_active(const std::string & rec_type, const std::string & record_id);
 	patch_builder_t & patch_builder();
 
 	void save_session_state(const QString & ini_path);
@@ -100,6 +104,7 @@ private:
 	void build_lua_paths_for_openmw(const QString & cfg_path);
 
 	plugin_scan_t m_scan;
+	merge_lock_set_t m_locks;
 	sub_record_key_set_t m_ignored_conflict_sub_records;
 	std::unique_ptr<patch_builder_t> m_patch_builder;
 

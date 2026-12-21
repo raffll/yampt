@@ -4,6 +4,7 @@
 #include "nav_tree_filter.hpp"
 #include <io/codepage.hpp>
 #include <scanner/merge_exclusions.hpp>
+#include <scanner/merge_lock_set.hpp>
 #include <scanner/merged_patch_exclusion.hpp>
 #include <scanner/plugin_scan.hpp>
 #include <conflict_types.hpp>
@@ -20,7 +21,7 @@ class nav_tree_model_t : public QAbstractItemModel
 	Q_OBJECT
 
 public:
-	explicit nav_tree_model_t(plugin_scan_t & scan, QObject * parent = nullptr);
+	nav_tree_model_t(plugin_scan_t & scan, const merge_lock_set_t & locks, QObject * parent = nullptr);
 
 	void rebuild();
 	void refresh_colors();
@@ -66,6 +67,7 @@ public:
 
 private:
 	plugin_scan_t & m_scan;
+	const merge_lock_set_t & m_locks;
 
 	struct visible_record_t
 	{
