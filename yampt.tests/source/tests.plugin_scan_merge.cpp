@@ -914,6 +914,19 @@ TEST_CASE("plugin_scan_t::run_entry_computation, out of range throw surfaces wit
 	        Catch::Matchers::ContainsSubstring("record_index=9999") && Catch::Matchers::ContainsSubstring("vector"));
 }
 
+TEST_CASE("plugin_scan_t::capture_computation_failure, throwing computation gives an error line", "[u]")
+{
+	const auto error_line =
+	    plugin_scan_t::capture_computation_failure([] { throw std::runtime_error("conflict computation failed"); });
+	REQUIRE(error_line == "[error] conflict computation failed");
+}
+TEST_CASE("plugin_scan_t::capture_computation_failure, successful computation gives no line", "[u]")
+{
+	bool computation_ran = false;
+	const auto error_line = plugin_scan_t::capture_computation_failure([&computation_ran] { computation_ran = true; });
+	REQUIRE(computation_ran);
+	REQUIRE(error_line.empty());
+}
 TEST_CASE("plugin_scan_t::run_entry_computation, non std throw is not swallowed", "[u]")
 {
 	conflict_entry_t entry;

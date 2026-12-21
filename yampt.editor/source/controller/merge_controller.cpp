@@ -102,18 +102,12 @@ void merge_controller_t::rebuild_merged_patch_conflicts()
 	if (m_progress)
 		m_progress(0, 1);
 
-	try
+	m_session.rebuild_conflicts([this](size_t done, size_t total)
 	{
-		m_session.scan().rebuild_conflicts([this](size_t done, size_t total)
-		{
-			if (m_progress)
-				m_progress(static_cast<int>(done), static_cast<int>(total));
-		});
-	}
-	catch (const std::exception & error)
-	{
-		m_log(std::string("[error] ") + error.what());
-	}
+		if (m_progress)
+			m_progress(static_cast<int>(done), static_cast<int>(total));
+	});
+
 	m_nav_view.rebuild_preserving_state();
 }
 
@@ -165,7 +159,7 @@ void merge_controller_t::load_existing_merged_patch()
 		{
 			m_session.scan().set_active_from_loaded(i);
 			load_merged_patch_locks();
-			m_session.scan().rebuild_conflicts();
+			m_session.rebuild_conflicts();
 			m_log("[info] tagged existing plugin as merge: " + merge_filename);
 			return;
 		}
@@ -182,7 +176,7 @@ void merge_controller_t::load_existing_merged_patch()
 		const int loaded_idx = static_cast<int>(m_session.scan().plugin_count()) - 1;
 		m_session.scan().set_active_from_loaded(loaded_idx);
 		load_merged_patch_locks();
-		m_session.scan().rebuild_conflicts();
+		m_session.rebuild_conflicts();
 		m_log("[info] loaded existing merged patch: " + path);
 	}
 	catch (const std::exception & error)
@@ -217,7 +211,7 @@ void merge_controller_t::create_new_plugin(const std::string & filename)
 		m_session.scan().reload_active_plugin(saved_path);
 	}
 
-	m_session.scan().rebuild_conflicts();
+	m_session.rebuild_conflicts();
 
 	if (m_refresh)
 		m_refresh();
@@ -242,7 +236,7 @@ void merge_controller_t::set_active_plugin(int plugin_idx)
 	else
 		m_session.scan().set_active_locks({});
 
-	m_session.scan().rebuild_conflicts();
+	m_session.rebuild_conflicts();
 
 	if (m_refresh)
 		m_refresh();
@@ -696,7 +690,7 @@ void merge_controller_t::remove_group(
 void merge_controller_t::remove_record_from_active(const std::string & rec_type, const std::string & record_id)
 {
 	m_session.scan().remove_from_active(rec_type, record_id);
-	m_session.scan().rebuild_conflicts();
+	m_session.rebuild_conflicts();
 
 	if (m_refresh)
 		m_refresh();

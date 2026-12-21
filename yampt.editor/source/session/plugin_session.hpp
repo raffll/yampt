@@ -32,6 +32,7 @@ public:
 	void unload_all();
 
 	void set_ignored_conflict_sub_records(const sub_record_key_set_t & ignored);
+	void rebuild_conflicts(const plugin_scan_t::conflict_progress_fn_t & progress_fn = {});
 	plugin_scan_t & scan();
 	const plugin_scan_t & scan() const;
 	patch_builder_t & patch_builder();
@@ -90,6 +91,7 @@ private:
 	void load_plugins_internal(const std::vector<std::string> & paths);
 	void unload_if_loaded();
 	void reset_scan();
+	void report_conflict_computation(const std::function<void()> & computation);
 	void warn_missing_masters();
 	void warn_frmr_master_problems();
 	void restore_folder_session();

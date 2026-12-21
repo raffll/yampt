@@ -74,6 +74,7 @@ public:
 	    const std::vector<std::string> & declared_masters,
 	    const std::vector<std::string> & loaded_filenames);
 	static void run_entry_computation(const conflict_entry_t & entry, const std::function<void()> & work);
+	static std::string capture_computation_failure(const std::function<void()> & computation);
 	// Identity (owner plugin << 32 | reference number) the way OpenMW builds its RefNum: master names match in any
 	// letter case and only among plugins loaded before this one; an out-of-range master byte keeps the whole raw
 	// value under the plugin itself.

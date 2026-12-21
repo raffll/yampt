@@ -553,6 +553,18 @@ void plugin_scan_t::run_entry_computation(const conflict_entry_t & entry, const 
 		    "conflict computation failed for " + describe_entry_versions(entry) + ": " + error.what());
 	}
 }
+std::string plugin_scan_t::capture_computation_failure(const std::function<void()> & computation)
+{
+	try
+	{
+		computation();
+		return {};
+	}
+	catch (const std::exception & error)
+	{
+		return std::string("[error] ") + error.what();
+	}
+}
 static void run_worker_capturing_failure(std::exception_ptr & failure, const std::function<void()> & worker_body)
 {
 	try

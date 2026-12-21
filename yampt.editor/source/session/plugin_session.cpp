@@ -77,13 +77,25 @@ void plugin_session_t::unload_all()
 void plugin_session_t::reset_scan()
 {
 	m_scan = plugin_scan_t();
-	m_scan.set_ignored_conflict_sub_records(m_ignored_conflict_sub_records);
+	report_conflict_computation([this] { m_scan.set_ignored_conflict_sub_records(m_ignored_conflict_sub_records); });
 }
 
 void plugin_session_t::set_ignored_conflict_sub_records(const sub_record_key_set_t & ignored)
 {
 	m_ignored_conflict_sub_records = ignored;
-	m_scan.set_ignored_conflict_sub_records(ignored);
+	report_conflict_computation([this, &ignored] { m_scan.set_ignored_conflict_sub_records(ignored); });
+}
+
+void plugin_session_t::rebuild_conflicts(const plugin_scan_t::conflict_progress_fn_t & progress_fn)
+{
+	report_conflict_computation([this, &progress_fn] { m_scan.rebuild_conflicts(progress_fn); });
+}
+
+void plugin_session_t::report_conflict_computation(const std::function<void()> & computation)
+{
+	const auto error_line = plugin_scan_t::capture_computation_failure(computation);
+	if (!error_line.empty())
+		emit log_message(error_line);
 }
 
 plugin_scan_t & plugin_session_t::scan()
@@ -245,7 +257,7 @@ void plugin_session_t::restore_active_plugin(const std::string & active_path)
 			return;
 
 		m_scan.set_active_from_loaded(i);
-		m_scan.rebuild_conflicts();
+		rebuild_conflicts();
 		return;
 	}
 
@@ -438,15 +450,8 @@ void plugin_session_t::load_plugins_internal(const std::vector<std::string> & pa
 
 	emit load_phase(QCoreApplication::translate("yEditor", "Computing conflicts...").toStdString());
 	emit load_progress(0, 1);
-	try
-	{
-		m_scan.rebuild_conflicts([this](size_t done, size_t total)
-		{ emit load_progress(static_cast<int>(done), static_cast<int>(total)); });
-	}
-	catch (const std::exception & exception)
-	{
-		emit log_message(std::string("[error] ") + exception.what());
-	}
+	rebuild_conflicts([this](size_t done, size_t total)
+	{ emit load_progress(static_cast<int>(done), static_cast<int>(total)); });
 	emit plugins_loaded();
 }
 
