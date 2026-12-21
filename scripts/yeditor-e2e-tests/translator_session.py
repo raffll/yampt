@@ -133,8 +133,14 @@ class translator_session_t:
         return self.window().window_text()
 
     def status_texts(self):
-        return [label.element_info.name or "" for label in self.window().descendants(control_type="Text")
-                if label.element_info.class_name == "QLabel" and label.element_info.rectangle.top > 970]
+        """Labels of the bottom-most row of QLabels, which is the status bar."""
+        labels = [label.element_info for label in self.window().descendants(control_type="Text")
+                  if label.element_info.class_name == "QLabel" and label.element_info.rectangle.width() > 0]
+        if not labels:
+            return []
+        lowest = max(labels, key=lambda info: info.rectangle.top).rectangle
+        return [info.name or "" for info in labels
+                if info.rectangle.top < lowest.bottom and info.rectangle.bottom > lowest.top]
 
     def status_message(self):
         bars = [bar for bar in self.window().descendants(control_type="StatusBar")]
@@ -210,8 +216,9 @@ class translator_session_t:
         return sorted(combos, key=lambda combo: combo.element_info.rectangle.left)[index]
 
     def suggestion_text(self):
+        table_left = self.table().element_info.rectangle.left
         for edit in self.window().descendants(control_type="Edit"):
-            if edit.element_info.class_name == "QPlainTextEdit" and edit.element_info.rectangle.left < 460:
+            if edit.element_info.class_name == "QPlainTextEdit" and edit.element_info.rectangle.right <= table_left:
                 if edit.is_visible():
                     return edit.window_text()
         return ""
