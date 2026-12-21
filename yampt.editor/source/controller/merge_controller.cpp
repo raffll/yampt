@@ -1,12 +1,16 @@
 #include "merge_controller.hpp"
-#include "copy_refusal.hpp"
-#include "editor_settings.hpp"
 #include "../patcher/patch_builder.hpp"
 #include "../session/merged_patch_name.hpp"
 #include "../session/plugin_session.hpp"
 #include "../view/nav_tree_view.hpp"
 #include "../view/record_view.hpp"
+#include "copy_refusal.hpp"
+#include "copy_sources.hpp"
+#include "editor_settings.hpp"
+#include "merge_locks_file.hpp"
+#include "merge_locks_reapply.hpp"
 #include "save_routing.hpp"
+#include "save_target.hpp"
 #include <scanner/auto_merge.hpp>
 #include <scanner/merge_patch_ops.hpp>
 #include <scanner/sub_record_merge.hpp>
@@ -720,11 +724,7 @@ void merge_controller_t::relock_after_edit(const std::string & rec_type, const s
 
 std::string merge_controller_t::capture_locked_content(const merge_lock_t & lock) const
 {
-	const auto * active_content = m_session.scan().find_active_content(lock.rec_type, lock.record_id);
-	if (active_content == nullptr)
-		return {};
-
-	return *active_content;
+	return merge_locks_reapply::capture_content(m_session.scan(), lock);
 }
 
 void merge_controller_t::toggle_active_lock(const merge_lock_t & lock)
@@ -763,86 +763,6 @@ void merge_controller_t::toggle_active_lock(const merge_lock_t & lock)
 		m_lock_changed(lock.rec_type, lock.record_id);
 }
 
-void merge_controller_t::reapply_locks()
-{
-	for (const auto & lock : m_session.scan().active_locks())
-	{
-		const auto * current = m_session.scan().find_active_content(lock.rec_type, lock.record_id);
-		const std::string merge_content = current ? *current : std::string {};
-
-		patch_result_t result;
-
-		switch (lock.scope)
-		{
-		case lock_scope_t::whole_record:
-			m_session.scan().copy_record_to_active_raw(lock.rec_type, lock.record_id, lock.frozen_content);
-			continue;
-
-		case lock_scope_t::sub_record:
-		{
-			const auto frozen_subs = sub_record_merge_t::parse_sub_records(lock.frozen_content);
-			const int frozen_idx =
-			    sub_record_merge_t::find_by_type_and_occurrence(frozen_subs, lock.sub_type, lock.occurrence);
-			if (frozen_idx < 0 || merge_content.empty())
-				continue;
-
-			result = merge_patch_ops_t::patch_sub_record(merge_content, lock.frozen_content, lock.sub_type, frozen_idx);
-			break;
-		}
-
-		case lock_scope_t::field:
-		{
-			const auto frozen_subs = sub_record_merge_t::parse_sub_records(lock.frozen_content);
-			const int frozen_idx =
-			    sub_record_merge_t::find_by_type_and_occurrence(frozen_subs, lock.sub_type, lock.occurrence);
-			if (frozen_idx < 0 || merge_content.empty())
-				continue;
-
-			result = merge_patch_ops_t::patch_field(
-			    merge_content,
-			    lock.frozen_content,
-			    lock.rec_type,
-			    lock.sub_type,
-			    lock.sub_size,
-			    frozen_idx,
-			    lock.field_index);
-			break;
-		}
-
-		case lock_scope_t::bit:
-		{
-			const auto frozen_subs = sub_record_merge_t::parse_sub_records(lock.frozen_content);
-			const int frozen_idx =
-			    sub_record_merge_t::find_by_type_and_occurrence(frozen_subs, lock.sub_type, lock.occurrence);
-			if (frozen_idx < 0 || merge_content.empty())
-				continue;
-
-			merge_patch_ops_t::bit_patch_params_t params;
-			params.record_type = lock.rec_type;
-			params.sub_type = lock.sub_type;
-			params.sub_size = lock.sub_size;
-			params.binary_idx = frozen_idx;
-			params.field_idx = lock.field_index;
-			params.bit_index = lock.bit_index;
-			result = merge_patch_ops_t::patch_bit(merge_content, lock.frozen_content, params);
-			break;
-		}
-
-		case lock_scope_t::group:
-		{
-			if (merge_content.empty())
-				continue;
-
-			result = merge_patch_ops_t::patch_group(merge_content, lock.frozen_content, lock.group_members);
-			break;
-		}
-		}
-
-		if (result.success)
-			m_session.scan().copy_record_to_active_raw(lock.rec_type, lock.record_id, result.content);
-	}
-}
-
 int merge_controller_t::create_merge_records()
 {
 	merge_config_t config;
@@ -863,7 +783,7 @@ int merge_controller_t::create_merge_records()
 		merge.set_progress_callback(m_progress);
 	const auto counters = merge.execute();
 
-	reapply_locks();
+	merge_locks_reapply::reapply(m_session.scan());
 
 	for (const auto & entry : merge.log_entries())
 		m_log(entry.message);
@@ -873,50 +793,13 @@ int merge_controller_t::create_merge_records()
 
 std::string merge_controller_t::resolve_active_output_path() const
 {
-	const int active_idx = m_session.scan().active_plugin_index();
-
-	if (active_idx >= 0)
-	{
-		const auto & original_path = m_session.scan().plugin_path(active_idx);
-		const bool is_loaded_plugin = original_path.find_first_of("/\\") != std::string::npos;
-
-		if (is_loaded_plugin)
-			return original_path;
-	}
-
-	const auto output_dir = resolve_output_directory();
-	if (output_dir.empty())
-		return {};
-
-	const std::string filename =
-	    active_idx >= 0 ? m_session.scan().plugin_filename(active_idx) : std::string(merged_patch::filename);
-
-	return QDir(QString::fromStdString(output_dir)).filePath(QString::fromStdString(filename)).toStdString();
-}
-
-std::string merge_controller_t::output_dir_relative_for_source() const
-{
-	if (m_session.load_source() == plugin_session_t::load_source_t::mo2_profile)
-		return m_settings.output_dir_mo2;
-
-	if (m_session.load_source() == plugin_session_t::load_source_t::openmw_cfg)
-		return m_settings.output_dir_openmw;
-
-	return m_settings.output_dir_folder;
+	return save_target::output_path(m_session.scan(), resolve_output_directory());
 }
 
 std::string merge_controller_t::resolve_output_directory() const
 {
-	if (m_session.load_base_path().empty())
-		return {};
-
-	const auto base = QString::fromStdString(m_session.load_base_path());
-	const auto relative = QString::fromStdString(output_dir_relative_for_source());
-
-	if (relative.isEmpty())
-		return QDir::cleanPath(base).toStdString();
-
-	return QDir::cleanPath(QDir(base).filePath(relative)).toStdString();
+	return save_target::output_directory(
+	    m_session.load_base_path(), save_target::relative_output_directory(m_session.load_source(), m_settings));
 }
 
 void merge_controller_t::set_automation_mode(bool enabled)
@@ -1031,34 +914,7 @@ void merge_controller_t::log_dialogue_arrangement(const dialogue_arranger::arran
 
 void merge_controller_t::note_copy_source(int plugin_idx)
 {
-	const auto & scan = m_session.scan();
-	if (!scan.has_active() || scan.is_active_plugin(plugin_idx))
-		return;
-
-	const auto & active_filename = scan.plugin_filename(scan.active_plugin_index());
-	m_copy_sources[active_filename].insert(scan.plugin_filename(plugin_idx));
-}
-
-std::vector<patch_builder_t::master_entry_t> merge_controller_t::collect_copy_source_masters() const
-{
-	const auto & scan = m_session.scan();
-	std::vector<patch_builder_t::master_entry_t> masters;
-
-	const auto it_sources = m_copy_sources.find(scan.plugin_filename(scan.active_plugin_index()));
-	if (it_sources == m_copy_sources.end())
-		return masters;
-
-	std::vector<std::string> plugin_filenames;
-	for (int i = 0; i < static_cast<int>(scan.plugin_count()); ++i)
-		plugin_filenames.push_back(scan.plugin_filename(i));
-
-	const save_routing::master_selection_input_t selection { plugin_filenames,
-		                                                     it_sources->second,
-		                                                     scan.active_plugin_index() };
-	for (const int plugin_idx : save_routing::select_copy_source_indices(selection))
-		masters.push_back(master_entry_for_plugin(plugin_idx));
-
-	return masters;
+	m_copy_sources.note(m_session.scan(), plugin_idx);
 }
 
 void merge_controller_t::clear_copy_sources()
@@ -1085,7 +941,7 @@ bool merge_controller_t::save_loaded_plugin_to_file(const std::string & output_p
 	auto & builder = m_session.patch_builder();
 	patch_builder_t::header_update_t update;
 	update.record_count = builder.record_count();
-	update.extra_masters = collect_copy_source_masters();
+	update.extra_masters = m_copy_sources.masters(scan);
 
 	const auto header_content = patch_builder_t::update_tes3_header(original_header, update);
 	if (!header_content)
@@ -1110,63 +966,9 @@ bool merge_controller_t::save_loaded_plugin_to_file(const std::string & output_p
 
 std::vector<patch_builder_t::master_entry_t> merge_controller_t::build_master_list() const
 {
-	auto & scan = m_session.scan();
-
-	std::vector<std::vector<int>> entry_plugin_indices;
-	for (const auto & entry : scan.entries())
-	{
-		auto & plugin_indices = entry_plugin_indices.emplace_back();
-		for (const auto & version : entry.versions)
-			plugin_indices.push_back(version.plugin_idx);
-	}
-
-	std::vector<std::string> plugin_filenames;
-	int active_index = -1;
-	for (int i = 0; i < static_cast<int>(scan.plugin_count()); ++i)
-	{
-		plugin_filenames.push_back(scan.plugin_filename(i));
-		if (scan.is_active_plugin(i))
-			active_index = i;
-	}
-
 	merge_exclusions_t exclusions;
 	exclusions.set_rules(merge_exclusions_t::parse(m_settings.merge_excludes));
-
-	std::vector<int> ref_owner_indices;
-	for (const auto & owner : scan.active_ref_owner_files())
-	{
-		for (int i = 0; i < static_cast<int>(plugin_filenames.size()); ++i)
-		{
-			if (string_utils::case_insensitive_equal(plugin_filenames[i], owner))
-				ref_owner_indices.push_back(i);
-		}
-	}
-
-	std::vector<patch_builder_t::master_entry_t> masters;
-	for (const int plugin_index : save_routing::select_merge_master_indices(
-	         { entry_plugin_indices, plugin_filenames, exclusions, active_index, ref_owner_indices }))
-		masters.push_back(master_entry_for_plugin(plugin_index));
-
-	return masters;
-}
-
-patch_builder_t::master_entry_t merge_controller_t::master_entry_for_plugin(int plugin_idx) const
-{
-	const auto & scan = m_session.scan();
-
-	patch_builder_t::master_entry_t master;
-	master.filename = scan.plugin_filename(plugin_idx);
-
-	try
-	{
-		master.file_size = std::filesystem::file_size(scan.plugin_path(plugin_idx));
-	}
-	catch (...)
-	{
-		master.file_size = 0;
-	}
-
-	return master;
+	return save_target::master_list(m_session.scan(), exclusions);
 }
 
 std::string merge_controller_t::finalize_record_content(const std::string & rec_type, const std::string & content) const
@@ -1255,12 +1057,7 @@ void merge_controller_t::sync_active_locks()
 
 std::string merge_controller_t::merged_patch_locks_path() const
 {
-	const auto output_dir = resolve_output_directory();
-	if (output_dir.empty())
-		return {};
-
-	const auto locks_name = std::string(merged_patch::filename) + std::string(merged_patch::locks_suffix);
-	return QDir(QString::fromStdString(output_dir)).filePath(QString::fromStdString(locks_name)).toStdString();
+	return merge_locks_file::path_in_directory(resolve_output_directory());
 }
 
 void merge_controller_t::persist_active_locks()
@@ -1270,91 +1067,12 @@ void merge_controller_t::persist_active_locks()
 
 void merge_controller_t::save_merged_patch_locks() const
 {
-	const auto path = merged_patch_locks_path();
-	if (path.empty())
-		return;
-
-	const auto & locks = m_session.scan().active_locks();
-
-	QFile::remove(QString::fromStdString(path));
-
-	if (locks.empty())
-		return;
-
-	QSettings sidecar(QString::fromStdString(path), QSettings::IniFormat);
-	sidecar.beginWriteArray("locks");
-	for (int i = 0; i < static_cast<int>(locks.size()); ++i)
-	{
-		const auto & lock = locks[static_cast<size_t>(i)];
-		sidecar.setArrayIndex(i);
-		sidecar.setValue("rec_type", QString::fromStdString(lock.rec_type));
-		sidecar.setValue("record_id", QString::fromStdString(lock.record_id));
-		sidecar.setValue("scope", static_cast<int>(lock.scope));
-		sidecar.setValue("sub_type", QString::fromStdString(lock.sub_type));
-		sidecar.setValue("occurrence", lock.occurrence);
-		sidecar.setValue("field_index", lock.field_index);
-		sidecar.setValue("bit_index", lock.bit_index);
-		sidecar.setValue("sub_size", static_cast<qulonglong>(lock.sub_size));
-		sidecar.setValue("group_start", lock.group_start);
-		sidecar.setValue("group_end", lock.group_end);
-		sidecar.setValue(
-		    "frozen",
-		    QString::fromLatin1(
-		        QByteArray(lock.frozen_content.data(), static_cast<int>(lock.frozen_content.size())).toBase64()));
-	}
-
-	sidecar.endArray();
+	merge_locks_file::save(merged_patch_locks_path(), m_session.scan().active_locks());
 }
 
 void merge_controller_t::load_merged_patch_locks()
 {
-	const auto path = merged_patch_locks_path();
-	if (path.empty() || !QFile::exists(QString::fromStdString(path)))
-	{
-		m_session.scan().set_active_locks({});
-		return;
-	}
-
-	QSettings sidecar(QString::fromStdString(path), QSettings::IniFormat);
-	std::vector<merge_lock_t> locks;
-
-	const int size = sidecar.beginReadArray("locks");
-	for (int i = 0; i < size; ++i)
-	{
-		sidecar.setArrayIndex(i);
-		merge_lock_t lock;
-
-		const int scope_value = sidecar.value("scope").toInt();
-		if (!merge_lock_scope::scope_from_value(scope_value, lock.scope))
-		{
-			app_logger_t::add_log(
-			    "[debug] skipping lock with invalid scope " + std::to_string(scope_value) + " in " + path + "\r\n",
-			    true);
-			continue;
-		}
-
-		lock.rec_type = sidecar.value("rec_type").toString().toStdString();
-		lock.record_id = sidecar.value("record_id").toString().toStdString();
-		lock.sub_type = sidecar.value("sub_type").toString().toStdString();
-		lock.occurrence = sidecar.value("occurrence").toInt();
-		lock.field_index = sidecar.value("field_index", -1).toInt();
-		lock.bit_index = sidecar.value("bit_index", -1).toInt();
-		lock.sub_size = static_cast<size_t>(sidecar.value("sub_size", 0).toULongLong());
-		lock.group_start = sidecar.value("group_start", -1).toInt();
-		lock.group_end = sidecar.value("group_end", -1).toInt();
-
-		const auto decoded = QByteArray::fromBase64(sidecar.value("frozen").toString().toLatin1());
-		lock.frozen_content.assign(decoded.constData(), static_cast<size_t>(decoded.size()));
-
-		if (lock.scope == lock_scope_t::group)
-			lock.group_members =
-			    sub_record_merge_t::group_members_in_range(lock.frozen_content, lock.group_start, lock.group_end);
-
-		locks.push_back(std::move(lock));
-	}
-
-	sidecar.endArray();
-	m_session.scan().set_active_locks(locks);
+	m_session.scan().set_active_locks(merge_locks_file::load(merged_patch_locks_path()));
 }
 
 int merge_controller_t::find_plugin_column(int plugin_idx) const

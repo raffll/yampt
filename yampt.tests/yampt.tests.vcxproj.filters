@@ -143,6 +143,9 @@
     <ClCompile Include="source\tests.patch_builder_header.cpp" />
     <ClCompile Include="source\tests.tes3_header_preserve.cpp" />
     <ClCompile Include="source\tests.save_routing.cpp" />
+    <ClCompile Include="source\tests.save_target.cpp" />
+    <ClCompile Include="source\tests.merge_locks_file.cpp" />
+    <ClCompile Include="source\tests.merge_locks_reapply.cpp" />
     <ClCompile Include="source\tests.state_dump.cpp" />
     <ClCompile Include="source\tests.translator_state_dump.cpp" />
     <ClCompile Include="source\tests.translator_dump_app.cpp" />
@@ -211,6 +214,10 @@
     <ClCompile Include="..\yampt.editor\source\session\plugin_session.cpp" />
     <ClCompile Include="..\yampt.editor\source\patcher\patch_builder.cpp" />
     <ClCompile Include="..\yampt.editor\source\controller\save_routing.cpp" />
+    <ClCompile Include="..\yampt.editor\source\controller\save_target.cpp" />
+    <ClCompile Include="..\yampt.editor\source\controller\copy_sources.cpp" />
+    <ClCompile Include="..\yampt.editor\source\controller\merge_locks_file.cpp" />
+    <ClCompile Include="..\yampt.editor\source\controller\merge_locks_reapply.cpp" />
     <ClCompile Include="..\yampt.editor\source\controller\state_dump.cpp" />
     <ClCompile Include="..\yampt.editor\source\controller\editor_settings.cpp" />
     <ClCompile Include="..\yampt.translator\source\controller\translator_state_dump.cpp" />

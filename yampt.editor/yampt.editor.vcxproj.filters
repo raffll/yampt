@@ -18,6 +18,10 @@
     <ClCompile Include="source\controller\view_context_menu.cpp" />
     <ClCompile Include="source\controller\merge_controller.cpp" />
     <ClCompile Include="source\controller\save_routing.cpp" />
+    <ClCompile Include="source\controller\save_target.cpp" />
+    <ClCompile Include="source\controller\copy_sources.cpp" />
+    <ClCompile Include="source\controller\merge_locks_file.cpp" />
+    <ClCompile Include="source\controller\merge_locks_reapply.cpp" />
     <ClCompile Include="source\controller\state_dump.cpp" />
     <ClCompile Include="source\controller\state_dump_run.cpp" />
     <ClCompile Include="source\controller\field_edit_controller.cpp" />
@@ -57,6 +61,10 @@
     <ClInclude Include="source\model\edit_log.hpp" />
     <ClInclude Include="source\patcher\patch_builder.hpp" />
     <ClInclude Include="source\controller\save_routing.hpp" />
+    <ClInclude Include="source\controller\save_target.hpp" />
+    <ClInclude Include="source\controller\copy_sources.hpp" />
+    <ClInclude Include="source\controller\merge_locks_file.hpp" />
+    <ClInclude Include="source\controller\merge_locks_reapply.hpp" />
     <ClInclude Include="source\controller\state_dump.hpp" />
     <ClInclude Include="source\session\merged_patch_name.hpp" />
     <ClInclude Include="source\view\type_ahead.hpp" />

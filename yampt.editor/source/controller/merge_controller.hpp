@@ -3,12 +3,11 @@
 #include "../model/edit_log.hpp"
 #include "../model/view_tree_model.hpp"
 #include "../patcher/patch_builder.hpp"
+#include "copy_sources.hpp"
 #include <scanner/dialogue_arranger.hpp>
 #include <scanner/merge_patch_ops.hpp>
 #include <scanner/merge_patch_store.hpp>
 #include <functional>
-#include <map>
-#include <set>
 #include <string>
 
 class plugin_session_t;
@@ -110,10 +109,8 @@ private:
 	void activate_merged_patch_target(int merged_idx);
 	void rebuild_merged_patch_conflicts();
 	int create_merge_records();
-	void reapply_locks();
 	std::string capture_locked_content(const merge_lock_t & lock) const;
 	std::string resolve_active_output_path() const;
-	std::string output_dir_relative_for_source() const;
 	bool save_active_to_file(
 	    const std::string & output_path,
 	    const std::string & author,
@@ -125,8 +122,6 @@ private:
 	// Logs the refusal and returns true when copy_refusal is not empty.
 	bool refuse_blocked_copy(const std::string & rec_type, const std::string & record_id);
 	void note_copy_source(int plugin_idx);
-	std::vector<patch_builder_t::master_entry_t> collect_copy_source_masters() const;
-	patch_builder_t::master_entry_t master_entry_for_plugin(int plugin_idx) const;
 	void refresh_after_active_edit(const std::string & rec_type, const std::string & record_id);
 	void relock_after_edit(const std::string & rec_type, const std::string & record_id);
 	std::string finalize_record_content(const std::string & rec_type, const std::string & content) const;
@@ -153,5 +148,5 @@ private:
 	lock_changed_fn_t m_lock_changed;
 	progress_fn_t m_progress;
 	phase_fn_t m_phase;
-	std::map<std::string, std::set<std::string>> m_copy_sources;
+	copy_sources_t m_copy_sources;
 };
