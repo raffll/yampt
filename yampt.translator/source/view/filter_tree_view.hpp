@@ -1,5 +1,6 @@
 #pragma once
 
+#include "filter_row_snapshot.hpp"
 #include <utility/domain_types.hpp>
 #include <map>
 #include <set>
@@ -40,6 +41,7 @@ public:
 	void set_active_sub_types(const std::set<std::string> & sub_types);
 	bool is_solo() const;
 	rec_type_t get_solo_type() const;
+	std::vector<filter_row_snapshot_t> row_snapshots() const;
 
 	bool is_yaml_filter_active() const;
 	void set_yaml_filter_active(bool active);

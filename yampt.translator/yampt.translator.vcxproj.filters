@@ -30,6 +30,10 @@
     <ClCompile Include="source\view\translation_suggestion_view.cpp" />
     <ClCompile Include="source\view\retired_model_view.cpp" />
     <ClCompile Include="source\controller\editor_controller.cpp" />
+    <ClCompile Include="source\controller\translator_state_dump.cpp" />
+    <ClCompile Include="source\controller\translator_state_dump_snapshot.cpp" />
+    <ClCompile Include="source\controller\translator_state_dump_steps.cpp" />
+    <ClCompile Include="source\controller\translator_state_dump_run.cpp" />
     <ClCompile Include="source\controller\record_display_controller.cpp" />
     <ClCompile Include="source\controller\translation_request_controller.cpp" />
     <ClCompile Include="source\editor\row_filter.cpp" />
@@ -106,6 +110,11 @@
     <ClInclude Include="source\model\table_builder.hpp" />
     <ClInclude Include="source\view\table_view.hpp" />
     <ClInclude Include="source\controller\editor_controller.hpp" />
+    <ClInclude Include="source\controller\translator_state_dump.hpp" />
+    <ClInclude Include="source\controller\translator_state_dump_snapshot.hpp" />
+    <ClInclude Include="source\controller\translator_state_dump_steps.hpp" />
+    <ClInclude Include="source\controller\window_panels.hpp" />
+    <ClInclude Include="source\view\filter_row_snapshot.hpp" />
     <ClInclude Include="source\editor\row_filter.hpp" />
     <ClInclude Include="source\editor\other_dictionary_rows.hpp" />
     <ClInclude Include="source\editor\filter_state_store.hpp" />

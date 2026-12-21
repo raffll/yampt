@@ -41,6 +41,29 @@ void sidebar_controller_t::on_item_clicked(const std::string & path)
 	rebuild_sidebar();
 }
 
+bool sidebar_controller_t::open_file(const std::string & file_path)
+{
+	auto & file_entry = m_deps.file_list.add(file_path);
+	const auto folder = string_utils::path_to_utf8(string_utils::utf8_to_path(file_entry.path).parent_path());
+	file_entry.is_workspace = true;
+	file_entry.root_path = string_utils::canonicalize_path(folder);
+
+	if (!m_deps.session.find(file_entry.path) && !m_deps.session.open(file_entry.path))
+	{
+		m_deps.file_list.remove(file_entry.path);
+		return false;
+	}
+
+	if (file_entry.type == file_type_t::base_dict || file_entry.type == file_type_t::user_dict)
+	{
+		m_deps.callbacks.rebuild_annotations();
+		m_deps.last_annotation_version = m_deps.session.dict_version();
+	}
+
+	on_item_clicked(file_entry.path);
+	return true;
+}
+
 void sidebar_controller_t::on_save_requested(const std::string & path)
 {
 	if (m_deps.active_doc && string_utils::paths_equal(m_deps.active_doc->path(), path))

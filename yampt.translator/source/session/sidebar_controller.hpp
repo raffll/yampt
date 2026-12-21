@@ -44,6 +44,7 @@ public:
 	explicit sidebar_controller_t(sidebar_controller_deps_t deps);
 
 	void on_item_clicked(const std::string & path);
+	bool open_file(const std::string & file_path);
 	void on_save_requested(const std::string & path);
 	void on_delete_requested(const std::string & path);
 	void on_export_native_requested(const std::string & path);

@@ -2,6 +2,7 @@
 #include "dialog/dict_selection_dialog.hpp"
 #include "dialog/first_run_dialog.hpp"
 #include "dialog/make_base_dialog.hpp"
+#include "controller/window_panels.hpp"
 #include "dialog/settings/translator_settings_dialog.hpp"
 #include "editor/commit_orchestrator.hpp"
 #include "editor/filter_state_store.hpp"
@@ -52,9 +53,15 @@
 #include <QVBoxLayout>
 
 main_window_t::main_window_t(QWidget * parent)
+    : main_window_t(window_launch_t {}, parent)
+{}
+
+main_window_t::main_window_t(const window_launch_t & launch, QWidget * parent)
     : QMainWindow(parent)
     , m_session(m_current_codepage)
     , m_editor_controller(m_glossary)
+    , m_automation(launch.automation)
+    , m_settings(launch.settings_file)
 {
 	setWindowTitle(tr("yTranslator"));
 	resize(1280, 720);
@@ -155,7 +162,7 @@ main_window_t::main_window_t(QWidget * parent)
 
 	bool first_run = m_settings.native_language().empty();
 
-	if (first_run)
+	if (first_run && !m_automation)
 	{
 		first_run_dialog_t dialog(this);
 		if (dialog.exec() == QDialog::Accepted)
@@ -927,13 +934,66 @@ void main_window_t::on_spell_lang_changed()
 		m_hl_translation->set_spell_checker(&m_spell_checker);
 }
 
-void main_window_t::load_config()
+void main_window_t::apply_saved_window_geometry()
 {
 	move(m_settings.window_x(), m_settings.window_y());
 	resize(m_settings.window_width(), m_settings.window_height());
 
 	if (m_settings.window_maximized())
 		showMaximized();
+}
+
+void main_window_t::apply_saved_splitter_layout()
+{
+	const int sidebar_width = m_settings.sidebar_width();
+	const int total_width = width();
+	m_central_splitter->setSizes({ sidebar_width, total_width - sidebar_width });
+
+	const int info_height = m_settings.info_height();
+	const int left_total = m_left_splitter->height();
+	if (info_height > 0 && left_total > 0)
+		m_left_splitter->setSizes({ left_total - info_height, info_height });
+	else
+		m_left_splitter->setStretchFactor(0, 2);
+
+	const int bottom_height = m_settings.bottom_height();
+	const int right_total = m_right_splitter->height();
+	if (bottom_height > 0 && right_total > 0)
+		m_right_splitter->setSizes({ right_total - bottom_height, bottom_height });
+	else
+		m_right_splitter->setStretchFactor(0, 2);
+
+	std::vector<int> col_widths;
+	for (int i = 0; i < 4; ++i)
+		col_widths.push_back(m_settings.column_width(i));
+	m_table_view->set_column_widths(col_widths);
+}
+
+void main_window_t::restore_workspace_session()
+{
+	const auto workspace = resource_paths::workspace_dir();
+	std::vector<std::string> roots = { workspace };
+	for (const auto & saved_root : m_settings.workspace_roots())
+	{
+		if (!string_utils::paths_equal(saved_root, workspace))
+			roots.push_back(saved_root);
+	}
+	m_file_list.scan_roots(roots);
+	scan_workspace();
+
+	const auto active_path = m_settings.active_dict_path();
+	if (!active_path.empty())
+	{
+		auto * doc = m_session.open(active_path);
+		if (doc)
+			switch_document(doc);
+	}
+}
+
+void main_window_t::load_config()
+{
+	if (!m_automation)
+		apply_saved_window_geometry();
 
 	m_current_codepage =
 	    language_config::resolve_codepage(resource_paths::shipped_languages(), m_settings.native_language());
@@ -969,45 +1029,10 @@ void main_window_t::load_config()
 	if (split_ratio > 0.0f)
 		m_editor_view->set_split_ratio(split_ratio);
 
-	const int sidebar_width = m_settings.sidebar_width();
-	const int total_width = width();
-	m_central_splitter->setSizes({ sidebar_width, total_width - sidebar_width });
-
-	const int info_height = m_settings.info_height();
-	const int left_total = m_left_splitter->height();
-	if (info_height > 0 && left_total > 0)
-		m_left_splitter->setSizes({ left_total - info_height, info_height });
-	else
-		m_left_splitter->setStretchFactor(0, 2);
-
-	const int bottom_height = m_settings.bottom_height();
-	const int right_total = m_right_splitter->height();
-	if (bottom_height > 0 && right_total > 0)
-		m_right_splitter->setSizes({ right_total - bottom_height, bottom_height });
-	else
-		m_right_splitter->setStretchFactor(0, 2);
-
-	std::vector<int> col_widths;
-	for (int i = 0; i < 4; ++i)
-		col_widths.push_back(m_settings.column_width(i));
-	m_table_view->set_column_widths(col_widths);
-
-	const auto workspace = resource_paths::workspace_dir();
-	std::vector<std::string> roots = { workspace };
-	for (const auto & saved_root : m_settings.workspace_roots())
+	if (!m_automation)
 	{
-		if (!string_utils::paths_equal(saved_root, workspace))
-			roots.push_back(saved_root);
-	}
-	m_file_list.scan_roots(roots);
-	scan_workspace();
-
-	const auto active_path = m_settings.active_dict_path();
-	if (!active_path.empty())
-	{
-		auto * doc = m_session.open(active_path);
-		if (doc)
-			switch_document(doc);
+		apply_saved_splitter_layout();
+		restore_workspace_session();
 	}
 
 	rebuild_sidebar();
@@ -1015,8 +1040,40 @@ void main_window_t::load_config()
 
 	on_spell_lang_changed();
 
-	update_watcher_roots();
+	if (!m_automation)
+		update_watcher_roots();
+
 	register_shortcuts();
+}
+
+window_panels_t main_window_t::panels()
+{
+	return { *this,
+		     m_active_doc,
+		     m_session,
+		     m_file_list,
+		     *m_sidebar_controller,
+		     *m_table_model,
+		     *m_table_view,
+		     *m_editor_view,
+		     m_editor_controller,
+		     { m_extra_sel_original, m_extra_sel_adapted, m_extra_sel_translation },
+		     *m_filter_tree_view,
+		     *m_status_filter_view,
+		     *m_search_field,
+		     { *m_case_sensitive_check,
+		       *m_regex_check,
+		       *m_all_dicts_check,
+		       *m_search_col_key,
+		       *m_search_col_original,
+		       *m_search_col_translation },
+		     { *m_copy_original_action, *m_set_in_progress_action, *m_set_translated_action,
+		       *m_set_untranslated_action },
+		     m_row_filter,
+		     { *m_annotations_view, *m_history_view, *m_validation_view, *m_translation_tab, *m_book_preview_view,
+		       *m_log_view },
+		     *m_active_file_label,
+		     *m_progress_label };
 }
 
 void main_window_t::save_config()

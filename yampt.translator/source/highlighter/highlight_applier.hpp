@@ -4,6 +4,8 @@
 #include <QList>
 #include <QTextEdit>
 
+inline constexpr int highlight_kind_property = QTextFormat::UserProperty;
+
 struct highlight_position_t;
 class translation_edit_view_t;
 

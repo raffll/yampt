@@ -1,3 +1,4 @@
+#include "controller/translator_state_dump.hpp"
 #include "main_window.hpp"
 #include <utility/app_logger.hpp>
 #include <launch_options.hpp>
@@ -6,6 +7,7 @@
 #include <settings_store.hpp>
 #include <theme_system.hpp>
 #include <QApplication>
+#include <QFileInfo>
 #include <QIcon>
 #include <QLocale>
 #include <QPalette>
@@ -38,9 +40,24 @@ int main(int argc, char * argv[])
 		}
 	}
 
-	settings_store_t startup_settings("yTranslator.ini");
+	const auto dump = translator_state_dump::parse(arguments);
+	const auto settings_file = dump.options && !dump.options->settings_path.empty()
+	                               ? QFileInfo(QString::fromStdString(dump.options->settings_path)).absoluteFilePath()
+	                               : QStringLiteral("yTranslator.ini");
+	settings_store_t startup_settings(settings_file);
 	theme_system_t::instance().set_theme(startup_settings.theme());
 	theme_system_t::instance().apply_to_application();
+
+	if (dump.requested)
+	{
+		if (!dump.options)
+		{
+			app_logger_t::add_log("[error] dump-state: " + dump.error + "\r\n");
+			return translator_state_dump::exit_bad_options;
+		}
+
+		return translator_state_dump::run(*dump.options);
+	}
 
 	main_window_t window;
 	window.showMaximized();

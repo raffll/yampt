@@ -427,6 +427,20 @@ rec_type_t filter_tree_view_t::get_solo_type() const
 	return rec_type_t::unknown;
 }
 
+std::vector<filter_row_snapshot_t> filter_tree_view_t::row_snapshots() const
+{
+	std::vector<filter_row_snapshot_t> snapshots;
+	for (const auto & filter_row : m_rows)
+	{
+		snapshots.push_back({ filter_row.item->text().toStdString(),
+		                      filter_row.item->data(role_counter).toString().toStdString(),
+		                      filter_row.selected,
+		                      filter_row.item->isHidden() });
+	}
+
+	return snapshots;
+}
+
 bool filter_tree_view_t::is_yaml_filter_active() const
 {
 	if (m_yaml_row < 0)

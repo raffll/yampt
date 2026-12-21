@@ -2,7 +2,7 @@
 
 A name is "owner::member, description": the owner is a class (_t suffix) or namespace,
 fully qualified with "::"; member is the method or function under test; the description
-is a short phrase after ", ". Every test also carries a layer tag: [u], [i], [pbt], or [.real] for\nhidden tests that use real game files and run only on request. Names must also be unique.
+is a short phrase after ", ". Every test also carries a layer tag: [u], [i], [app], [pbt], or [.real] for\nhidden tests that use real game files and run only on request. Names must also be unique.
 The owner and the member must exist in production code: the last owner segment and the member are
 identifiers that both occur in at least one common production source file.
 
@@ -24,7 +24,7 @@ source_suffixes = (".hpp", ".cpp", ".h", ".c")
 identifier_pattern = re.compile(r"[A-Za-z_~]\w*")
 test_case_pattern = re.compile(r'\b(TEST_CASE|TEST_CASE_METHOD|SCENARIO)\s*\(\s*"((?:[^"\\]|\\.)*)"\s*(?:,\s*"((?:[^"\\]|\\.)*)")?')
 name_pattern = re.compile(r"^[A-Za-z_]\w*(?:::[A-Za-z_]\w*)*::(?:operator\S+|~?[A-Za-z_]\w*), \S.*$")
-layer_tags = ("[u]", "[i]", "[pbt]", "[.real]")
+layer_tags = ("[u]", "[i]", "[app]", "[pbt]", "[.real]")
 
 
 def find_problems(name, tags):
@@ -37,7 +37,7 @@ def find_problems(name, tags):
         else:
             problems.append("owner::member part is malformed")
     if not any(tag in (tags or "") for tag in layer_tags):
-        problems.append("missing layer tag [u], [i], [pbt] or [.real]")
+        problems.append("missing layer tag [u], [i], [app], [pbt] or [.real]")
     return problems
 
 
@@ -84,6 +84,7 @@ def self_check():
     assert "any production file" in find_missing_production_names("owner_t::other, x", files_by_identifier)[0]
     assert find_problems("owner_t::run, x", "[u]") == []
     assert find_problems("run, x", "[u]") != []
+    assert find_problems("owner_t::run, x", "[app]") == []
     assert find_problems("owner_t::run, x", "") != []
     print("self-check passed")
     return 0

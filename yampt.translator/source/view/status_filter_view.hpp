@@ -1,5 +1,6 @@
 #pragma once
 
+#include "filter_row_snapshot.hpp"
 #include <utility/status_types.hpp>
 #include <map>
 #include <set>
@@ -23,6 +24,7 @@ public:
 	void set_document_open(bool open);
 	void set_visible_statuses(const std::set<status_t> & visible);
 	void refresh_theme();
+	std::vector<filter_row_snapshot_t> row_snapshots() const;
 
 signals:
 	void filters_changed();

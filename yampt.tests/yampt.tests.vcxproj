@@ -181,6 +181,8 @@
     <ClInclude Include="..\yampt.translator\source\editor\edit_history.hpp" />
     <ClInclude Include="..\yampt.translator\source\editor\byte_limit_validator.hpp" />
     <ClInclude Include="source\test_temp.hpp" />
+    <ClInclude Include="source\app_process.hpp" />
+    <ClInclude Include="source\translator_dump_scenario.hpp" />
     <ClInclude Include="..\yampt.translator\source\editor\find_replace.hpp" />
     <ClInclude Include="..\yampt.translator\source\model\row_source.hpp" />
     <ClInclude Include="..\yampt.editor\source\session\profile_file_reader.hpp" />
@@ -337,6 +339,10 @@
     <ClCompile Include="source\tests.copy_refusal.cpp" />
     <ClCompile Include="source\tests.exclusion_rule_writer.cpp" />
     <ClCompile Include="source\tests.state_dump.cpp" />
+    <ClCompile Include="source\tests.translator_state_dump.cpp" />
+    <ClCompile Include="source\tests.translator_dump_app.cpp" />
+    <ClCompile Include="source\translator_dump_scenario.cpp" />
+    <ClCompile Include="source\app_process.cpp" />
     <ClCompile Include="source\tests.plugin_session.cpp" />
     <ClCompile Include="source\tests.settings_store.cpp" />
     <ClCompile Include="source\tests.path_resolver.cpp" />
@@ -417,6 +423,7 @@
     <ClCompile Include="..\yampt.editor\source\controller\exclusion_rule_writer.cpp" />
     <ClCompile Include="..\yampt.editor\source\controller\editor_settings.cpp" />
     <ClCompile Include="..\yampt.editor\source\controller\state_dump.cpp" />
+    <ClCompile Include="..\yampt.translator\source\controller\translator_state_dump.cpp" />
 
     <ClCompile Include="..\yampt.editor\source\model\nav_tree_model.cpp" />
     <ClCompile Include="..\yampt.editor\source\model\editor_appearance.cpp" />

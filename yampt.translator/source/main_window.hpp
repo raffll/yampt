@@ -67,12 +67,23 @@ class QSplitter;
 class QTabWidget;
 class QToolBar;
 
+struct window_panels_t;
+
+struct window_launch_t
+{
+	QString settings_file = QStringLiteral("yTranslator.ini");
+	bool automation = false;
+};
+
 class main_window_t : public QMainWindow
 {
 	Q_OBJECT
 
 public:
 	explicit main_window_t(QWidget * parent = nullptr);
+	explicit main_window_t(const window_launch_t & launch, QWidget * parent = nullptr);
+
+	window_panels_t panels();
 
 	void set_unsaved_changes(bool dirty);
 
@@ -124,6 +135,9 @@ private:
 	void load_record(int row);
 	void save_config();
 	void load_config();
+	void apply_saved_window_geometry();
+	void apply_saved_splitter_layout();
+	void restore_workspace_session();
 	void rebuild_sidebar();
 	void rebuild_annotations();
 	void update_sidebar_item(const std::string & path);
@@ -240,7 +254,8 @@ private:
 	codepage_t m_current_codepage = codepage_t::windows_1252;
 	session_t m_session;
 	editor_controller_t m_editor_controller;
-	settings_store_t m_settings { "yTranslator.ini" };
+	bool m_automation;
+	settings_store_t m_settings;
 	std::unordered_map<std::string, filter_state_t> m_filter_states;
 	size_t m_last_annotation_version = 0;
 

@@ -393,6 +393,23 @@ void status_filter_view_t::set_visible_statuses(const std::set<status_t> & visib
 	}
 }
 
+std::vector<filter_row_snapshot_t> status_filter_view_t::row_snapshots() const
+{
+	constexpr int bullet_prefix_length = 2;
+	std::vector<filter_row_snapshot_t> snapshots;
+	for (const auto & current_row : m_rows)
+	{
+		const auto text = current_row.item->text();
+		const auto label = current_row.is_all ? text : text.mid(bullet_prefix_length);
+		snapshots.push_back({ label.toStdString(),
+		                      current_row.item->data(role_counter).toString().toStdString(),
+		                      current_row.selected,
+		                      current_row.item->isHidden() });
+	}
+
+	return snapshots;
+}
+
 void status_filter_view_t::refresh_theme()
 {
 	for (auto & current_row : m_rows)

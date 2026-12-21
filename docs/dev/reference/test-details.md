@@ -12,6 +12,22 @@ python scripts\test-runners\run_dump_state_tests.py [--config Debug|Release] [--
 
 `--self-check` also runs each case with its key expectations deliberately wrong; every case must fail then. Add a case with the `@case` decorator and route at least one expectation through `ctx.exp(...)` so the self-check can break it.
 
+## yTranslator App Integration Tests (`[app]` cases in `yampt.tests`)
+
+Catch2 test cases in `yampt.tests/source/tests.translator_dump_app.cpp`, tagged `[app]` as their layer tag. Each case builds synthetic dictionaries and a test `yTranslator.ini` (native language set, so no first-run dialog is attempted) in a per-case folder under `test_temp::dir()`, writes a steps file, starts the real `yTranslator.exe --dump-state out.json --steps steps.json --settings <ini>` from the folder of the test executable (`yampt.tests/source/app_process.hpp`, reusable for other apps) and checks the exit code and specific values of `out.json` with nlohmann::json. A missing `yTranslator.exe` fails the case with a message; there is no skip and no fallback. Build the whole solution before running them.
+
+```powershell
+x64\<Config>\yampt.tests.exe "[app]"
+```
+
+`translator_dump::scenario_t` (`translator_dump_scenario.hpp`) is the fixture: `write_dictionary` writes a dictionary (`{"CELL": [{"key","old","new","status"}], ...}`), `run(steps)` runs the app and returns the exit code, the process output and the parsed JSON. Every run asserts that the ini and every dictionary are byte-identical afterwards. Add a case by building a scenario, calling `run` with the steps and checking values of the `dump` snapshots (`snapshot_of(output, name)`).
+
+Steps file: `{"steps": [ {"step": "open", "path": "..."}, ... ]}`. Steps: `open` (`path`), `select` (`row` as `TYPE:KEY`), `type` (`text`), `commit`, `copy_original`, `set_status` (`status` `in_progress` or `translated`), `set_untranslated`, `type_filter` and `status_filter` (`label` of a filter row), `search` (optional `text`, `case_sensitive`, `regex`, `all_dicts`, `columns`), `dump` (optional `name`). The run stops at the first failed step, which is recorded with `"ok": false` and an `error`.
+
+`out.json` holds `context` (settings file, steps file, `window.visible` which is always false, the replaced steps) and `steps` (one object per step run, a `dump` step also has `name` and `snapshot`). A snapshot has the blocks `sidebar`, `table`, `filter_tree`, `status_filter`, `editor` (texts, `read_only`, `loaded_text` and `highlights` per pane with `annotations` carrying a `kind`, `grammar`, `adapted_diff` and `overflow` spans as character `start`, `end` and `text`), `annotations`, `validation`, `history`, `auto_translate`, `book_preview`, `status_bar` and `log`. Exit codes: 0 all steps ran and the file was written, 1 settings file missing, a step failed or the file could not be written, 2 options or steps file invalid.
+
+The dump never writes the given settings file: it works on a copy in a temporary folder. It never saves a dictionary, does not scan the workspace folder and sends no translation request. The sidebar lists only the files the steps open.
+
 ## Pipeline Integration Tests (`run_cli_pipeline_tests.ps1`)
 
 ```powershell

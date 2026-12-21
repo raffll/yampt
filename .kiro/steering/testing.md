@@ -9,6 +9,7 @@ Use the lowest layer that can see the behavior. This file is the single home for
 | Unit `[u]` | Logic in memory | `yampt.tests` | Inline bytes, no files |
 | Component `[i]` | Classes with files: scan, merge, models | `yampt.tests` | Synthetic, in the temp folder |
 | App integration | Real `yEditor.exe` via `--dump-state`: settings, load, merge and view together | `scripts\test-runners\run_dump_state_tests.py` | Synthetic, a test ini, the temp folder |
+| App integration `[app]` | Real `yTranslator.exe` via `--dump-state --steps`: dictionaries, editing, filters, search and highlights together | Catch2 cases in `yampt.tests` that start the built app as a subprocess | Synthetic, a test ini, the temp folder |
 | Pipeline integration | CLI dictionary pipeline | `scripts\test-runners\run_cli_pipeline_tests.ps1` | Real game files, translation engine |
 | End to end | Real window and menus, driven by the UI driver: widget wiring and what the user sees | `scripts\yeditor-e2e-tests` (`ui_driver.py`) | Synthetic plugins, dictionaries and a temporary test ini; runnable at any time; staging only, run on demand after merge with the user's OK |
 | Manual QA | What no test sees: the game, the look | `docs\dev\QA-*.md` | Real data |
@@ -21,7 +22,7 @@ Use the lowest layer that can see the behavior. This file is the single home for
 
 ## When
 
-- Before a commit: Debug build, unit, component and app integration.
+- Before a commit: Debug build, unit, component and app integration (`yampt.tests.exe` with its `[app]` cases, and `run_dump_state_tests.py`).
 - Before a push: the same in Release.
 - Pipeline or UI changes, and before a release: pipeline integration, manual QA.
 - End to end is a staging test, not a dev test. Every user-visible change gets its end-to-end test written in the same task, but agents never run it: they run only `run_e2e_tests.py --self-check`, and no done check requires a window-driving run. The whole suite (`scripts\test-runners\run_e2e_tests.py`) runs on demand after the work is merged, and only with the user's explicit OK, because it opens real app windows on the user's desktop: ask first, or present a plan (scripts, build, duration) and wait for acceptance.
@@ -33,7 +34,7 @@ x64\<Config>\yampt.tests.exe
 python scripts\test-runners\run_dump_state_tests.py [--config Release]
 py scripts\test-runners\run_e2e_tests.py [--app yeditor|ytranslator] [--config Release]
 ```
-`<Config>` is `Debug` or `Release`. The first runs the unit and component tests (Catch2, self-contained); the second script runs the app integration tests. The third runs the end-to-end suite on the real windows (`docs/dev/reference/test-details.md`); it is never in the pre-commit set.
+`<Config>` is `Debug` or `Release`. The first runs the unit, component and `[app]` tests (Catch2; the `[app]` cases start `yTranslator.exe` from the same folder, so build the solution first); the second script runs the yEditor app integration tests. The third runs the end-to-end suite on the real windows (`docs/dev/reference/test-details.md`); it is never in the pre-commit set.
 
 ## Test Before Fix
 
@@ -73,6 +74,8 @@ Format: `"owner::member, description"`, for example `"dict_merger_t::add_record,
 ## App Integration Tests
 
 `run_dump_state_tests.py` builds synthetic plugins and a test ini in a temp folder, runs the real `yEditor.exe --dump-state`, asserts specific JSON values and exit codes, and cleans up. Build yEditor first. Options, `--self-check` and how to add a case: `docs/dev/reference/test-details.md`.
+
+The yTranslator cases are Catch2 test cases tagged `[app]` in `yampt.tests`. Each writes synthetic dictionaries, a test ini and a steps file in a temp folder, starts the real `yTranslator.exe --dump-state out.json --steps steps.json --settings <ini>` through `app_process` (`yampt.tests/source/app_process.hpp`), and checks the exit code and specific JSON values. A missing `yTranslator.exe` fails the test with a message; it is never skipped. Every run also checks that the ini and the dictionaries are byte-identical afterwards. yEditor's Python runner stays until its own migration. Details: `docs/dev/reference/test-details.md`.
 
 ## Pipeline Integration Tests
 

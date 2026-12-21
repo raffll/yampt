@@ -33,6 +33,8 @@ QList<QTextEdit::ExtraSelection> highlight_applier_t::build_selections(
 			break;
 		}
 
+		sel.format.setProperty(highlight_kind_property, static_cast<int>(highlight.kind));
+
 		const int char_start = string_utils::utf8_byte_to_char_offset(text_utf8, highlight.start);
 		const int char_end = string_utils::utf8_byte_to_char_offset(text_utf8, highlight.start + highlight.length);
 
