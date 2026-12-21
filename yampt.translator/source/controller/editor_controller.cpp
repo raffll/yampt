@@ -57,6 +57,11 @@ editor_load_result_t editor_controller_t::load(document_t & doc, const table_row
 	result.status = row.status;
 	result.is_read_only = doc.is_read_only();
 	result.annotations = m_annotations.annotate(row.old_text);
+	if (row.is_read_only())
+	{
+		result.is_read_only = true;
+		return result;
+	}
 
 	auto * dict_doc = dynamic_cast<dict_document_t *>(&doc);
 	if (!dict_doc)
@@ -89,7 +94,7 @@ void editor_controller_t::sync_propagated_rows(record_table_model_t & model, dic
 			continue;
 
 		const auto * row = model.row_at(i);
-		if (!row)
+		if (!row || row->is_read_only())
 			continue;
 
 		auto chap_it = data.find(row->type);

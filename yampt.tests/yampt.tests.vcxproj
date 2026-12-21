@@ -223,6 +223,7 @@
     <ClCompile Include="source\tests.find_replace.cpp" />
     <ClCompile Include="source\tests.sidebar_model.cpp" />
     <ClCompile Include="source\tests.table_columns.cpp" />
+    <ClCompile Include="source\tests.record_table_model.cpp" />
     <ClCompile Include="source\tests.yaml_l10n_reader.cpp" />
     <ClCompile Include="source\tests.yaml_scalar.cpp" />
     <ClCompile Include="source\tests.script_tokenizer.cpp" />
@@ -348,7 +349,7 @@
     <ClCompile Include="source\tests.phrase_form_builder.cpp" />
     <ClCompile Include="source\tests.byte_limit_validator.cpp" />
     <ClCompile Include="source\tests.row_filter.cpp" />
-    <ClCompile Include="source\tests.workspace_search.cpp" />
+    <ClCompile Include="source\tests.other_dictionary_rows.cpp" />
     <ClCompile Include="source\tests.pending_status.cpp" />
     <ClCompile Include="source\tests.script_tokenizer_extended.cpp" />
     <ClCompile Include="source\tests.web_translator_config.cpp" />
@@ -376,7 +377,7 @@
     <ClCompile Include="source\tests.scvr_condition.cpp" />
     <ClCompile Include="..\yampt.translator\source\model\table_builder.cpp" />
     <ClCompile Include="..\yampt.translator\source\editor\row_filter.cpp" />
-    <ClCompile Include="..\yampt.translator\source\editor\workspace_search.cpp" />
+    <ClCompile Include="..\yampt.translator\source\editor\other_dictionary_rows.cpp" />
     <ClCompile Include="..\yampt.translator\source\editor\glossary.cpp" />
     <ClCompile Include="..\yampt.translator\source\editor\commit_orchestrator.cpp" />
     <ClCompile Include="..\yampt.translator\source\model\dict_document.cpp" />

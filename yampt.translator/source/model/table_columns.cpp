@@ -18,6 +18,14 @@ void table_columns_t::set_for_kind(document_kind_t kind)
 	m_kind = kind;
 }
 
+void table_columns_t::set_dictionary_visible(bool visible)
+{
+	if (!visible || m_kind != document_kind_t::dict)
+		return;
+
+	m_columns.push_back(col_dictionary);
+}
+
 int table_columns_t::count() const
 {
 	return static_cast<int>(m_columns.size());
@@ -68,6 +76,8 @@ QString table_columns_t::label_for(table_col_t logical_column) const
 		return translate("Key");
 	case col_status:
 		return translate("Status");
+	case col_dictionary:
+		return translate("Dictionary");
 	case col_original:
 		return label_original();
 	case col_translation:

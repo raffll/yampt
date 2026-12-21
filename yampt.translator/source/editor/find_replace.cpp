@@ -101,7 +101,7 @@ find_replace_t::replace_all_result_t find_replace_t::replace_all(
 	for (int row = 0; row < visible_count; ++row)
 	{
 		const auto * row_data = m_source.row_at(row);
-		if (!row_data)
+		if (!row_data || row_data->is_read_only())
 			continue;
 
 		auto & chapter_data = dict_doc->data_mut();
@@ -150,7 +150,7 @@ bool find_replace_t::replace_one(
 		return false;
 
 	const auto * row_data = m_source.row_at(row);
-	if (!row_data)
+	if (!row_data || row_data->is_read_only())
 		return false;
 
 	auto & chapter_data = dict_doc->data_mut();

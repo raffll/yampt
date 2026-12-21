@@ -1,8 +1,10 @@
 #include "record_table_model.hpp"
 #include "../view/status_display.hpp"
 #include "edit_permissions.hpp"
+#include <utility/string_utils.hpp>
 #include <algorithm>
 #include <theme_system.hpp>
+#include <QPalette>
 #include <QString>
 
 static QString first_line(const std::string & text)
@@ -30,10 +32,11 @@ int record_table_model_t::columnCount(const QModelIndex & parent) const
 	return m_columns.count();
 }
 
-void record_table_model_t::set_columns(document_kind_t kind)
+void record_table_model_t::set_columns(document_kind_t kind, bool with_dictionary)
 {
 	beginResetModel();
 	m_columns.set_for_kind(kind);
+	m_columns.set_dictionary_visible(with_dictionary);
 	endResetModel();
 }
 
@@ -54,6 +57,12 @@ static QString strip_leading_whitespace(QString text)
 static bool is_script_type(rec_type_t type)
 {
 	return type == rec_type_t::sctx || type == rec_type_t::bnam;
+}
+
+static QString source_display(const table_row_t & row)
+{
+	const auto file_name = string_utils::extract_filename(row.source_path);
+	return QString::fromUtf8(file_name.data(), static_cast<qsizetype>(file_name.size()));
 }
 
 static QString format_key_display(const table_row_t & row)
@@ -122,10 +131,15 @@ QVariant record_table_model_t::data(const QModelIndex & index, int role) const
 			return format_text_column(row, row.new_text);
 		case col_status:
 			return status_display_name(row.status);
+		case col_dictionary:
+			return source_display(row);
 		default:
 			return {};
 		}
 	}
+
+	if (role == Qt::ForegroundRole && row.is_read_only())
+		return QPalette().color(QPalette::Disabled, QPalette::Text);
 
 	if (role == Qt::BackgroundRole)
 	{
@@ -181,6 +195,9 @@ void record_table_model_t::sort(int column, Qt::SortOrder order)
 		case col_status:
 			result = static_cast<int>(a.status) - static_cast<int>(b.status);
 			break;
+		case col_dictionary:
+			result = a.source_path.compare(b.source_path);
+			break;
 		}
 
 		if (order == Qt::DescendingOrder)
@@ -206,6 +223,9 @@ void record_table_model_t::sort(int column, Qt::SortOrder order)
 	{
 		if (a.empty() || b.empty())
 			return !a.empty();
+
+		if (a.front().is_read_only() != b.front().is_read_only())
+			return b.front().is_read_only();
 
 		return cmp(a.front(), b.front());
 	});
@@ -268,6 +288,9 @@ Qt::ItemFlags record_table_model_t::flags(const QModelIndex & index) const
 		return base_flags;
 
 	const auto & row = m_rows[row_idx];
+	if (row.is_read_only())
+		return base_flags;
+
 	const auto permissions = edit_permissions::get_record(row.type);
 
 	if (!permissions.editable_inline)
@@ -291,6 +314,9 @@ bool record_table_model_t::setData(const QModelIndex & index, const QVariant & v
 
 	const auto row_idx = index.row();
 	if (row_idx < 0 || row_idx >= static_cast<int>(m_rows.size()))
+		return false;
+
+	if (m_rows[row_idx].is_read_only())
 		return false;
 
 	const auto new_text = value.toString().toStdString();

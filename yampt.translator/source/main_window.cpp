@@ -4,6 +4,7 @@
 #include "dialog/make_base_dialog.hpp"
 #include "dialog/settings/translator_settings_dialog.hpp"
 #include "editor/commit_orchestrator.hpp"
+#include "editor/other_dictionary_rows.hpp"
 #include "highlighter/editor_highlighter.hpp"
 #include "highlighter/grammar_checker.hpp"
 #include "model/dict_document.hpp"
@@ -20,7 +21,6 @@
 #include "view/status_filter_view.hpp"
 #include "view/translation_suggestion_view.hpp"
 #include "view/validation_view.hpp"
-#include "view/workspace_search_view.hpp"
 #include <translator/translation_example_ops.hpp>
 #include <utility/language_config.hpp>
 #include <utility/string_utils.hpp>
@@ -86,13 +86,6 @@ main_window_t::main_window_t(QWidget * parent)
 		update_annotations();
 	}, [this]() { save_config(); }, [this](bool dirty) { set_unsaved_changes(dirty); } } });
 
-	m_search_controller = std::make_unique<workspace_search_controller_t>(workspace_search_deps_t {
-	    m_session,
-	    *m_search_view,
-	    *m_log_view,
-	    { [this](const std::string & document_path) { return open_document_for_search(document_path); },
-	      [this]() { m_record_tabs->setCurrentWidget(m_table_view); },
-	      [this](const table_row_t & wanted) { return select_record_row(wanted); } } });
 	m_plugin_ops_controller = std::make_unique<plugin_operations_controller_t>(
 	    plugin_operations_deps_t { m_session,
 	                               m_file_list,
@@ -294,6 +287,11 @@ void main_window_t::on_search_changed(const QString & text)
 	rebuild_table();
 }
 
+bool main_window_t::all_dicts_search_active() const
+{
+	return m_all_dicts_check->isChecked() && m_row_filter.has_query() && dynamic_cast<dict_document_t *>(m_active_doc);
+}
+
 void main_window_t::on_case_sensitive_changed(int /*state*/)
 {
 	on_search_changed(m_search_query);
@@ -392,7 +390,7 @@ void main_window_t::rebuild_table()
 		return;
 	}
 
-	m_table_model->set_columns(m_active_doc->kind());
+	m_table_model->set_columns(m_active_doc->kind(), all_dicts_search_active());
 	if (m_table_view)
 		m_table_view->refresh_column_layout();
 
@@ -443,27 +441,18 @@ void main_window_t::rebuild_table_dict(dict_document_t * dict_doc)
 	};
 
 	auto result = build_filtered_rows(dict_doc->data(), filter_params);
+	if (all_dicts_search_active())
+	{
+		auto other_rows = other_dictionary_rows::build(m_session.other_dictionaries(*dict_doc), filter_params);
+		result.rows.insert(
+		    result.rows.end(), std::make_move_iterator(other_rows.begin()), std::make_move_iterator(other_rows.end()));
+	}
 
 	m_table_display->apply(std::move(result), dict_doc->path(), dict_doc->dict_kind());
 	m_editor_controller.set_current_row(-1);
 	clear_editor_panels();
 }
 
-bool main_window_t::open_document_for_search(const std::string & document_path)
-{
-	m_sidebar_controller->on_item_clicked(document_path);
-	return m_active_doc && string_utils::paths_equal(m_active_doc->path(), document_path);
-}
-bool main_window_t::select_record_row(const table_row_t & wanted)
-{
-	const auto row = workspace_search::find_row_index(*m_table_model, wanted);
-	if (row < 0)
-		return false;
-
-	m_table_view->selectRow(row);
-	m_table_view->scrollTo(m_table_model->index(row, 0));
-	return true;
-}
 void main_window_t::on_row_selected(int row)
 {
 	if (row == m_editor_controller.current_row())
@@ -540,7 +529,7 @@ void main_window_t::commit_current_edit()
 		return;
 
 	const auto * row_data = m_table_model->row_at(m_editor_controller.current_row());
-	if (!row_data)
+	if (!row_data || row_data->is_read_only())
 		return;
 
 	std::string new_text_str;
@@ -778,7 +767,7 @@ void main_window_t::advance_to_next_row()
 	for (int i = m_editor_controller.current_row() + 1; i < row_count; ++i)
 	{
 		const auto * row_data = m_table_model->row_at(i);
-		if (row_data && row_data->status != status_t::propagated)
+		if (row_data && !row_data->is_read_only() && row_data->status != status_t::propagated)
 		{
 			next_row = i;
 			break;
@@ -1180,7 +1169,7 @@ bool main_window_t::is_row_example(int row) const
 bool main_window_t::can_revert_row(int row) const
 {
 	const auto * row_data = m_table_model->row_at(row);
-	if (!row_data)
+	if (!row_data || row_data->is_read_only())
 		return false;
 
 	return !m_edit_history.get_history(row_data->type, row_data->key_text).empty();

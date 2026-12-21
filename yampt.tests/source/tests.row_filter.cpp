@@ -111,3 +111,119 @@ TEST_CASE("row_filter_t::has_query, empty and non-empty", "[u]")
 	filter.set_config({ .query = "test" });
 	REQUIRE(filter.has_query() == true);
 }
+
+TEST_CASE("row_filter_t::match_ranges, case insensitive ascii", "[u]")
+{
+	row_filter_t filter;
+	filter.set_config({ .query = "SILVER" });
+
+	const auto ranges = filter.match_ranges("Silver Dagger, silver ring");
+
+	REQUIRE(ranges.size() == 2);
+	REQUIRE(ranges[0].byte_offset == 0);
+	REQUIRE(ranges[0].byte_length == 6);
+	REQUIRE(ranges[1].byte_offset == 15);
+	REQUIRE(ranges[1].byte_length == 6);
+}
+
+TEST_CASE("row_filter_t::match_ranges, case sensitive ascii skips other case", "[u]")
+{
+	row_filter_t filter;
+	filter.set_config({ .query = "Silver", .case_sensitive = true });
+
+	const auto ranges = filter.match_ranges("Silver Dagger, silver ring");
+
+	REQUIRE(ranges.size() == 1);
+	REQUIRE(ranges[0].byte_offset == 0);
+}
+
+TEST_CASE("row_filter_t::match_ranges, multibyte text reports byte offsets", "[u]")
+{
+	row_filter_t filter;
+	filter.set_config({ .query = "G\xC4\x98\xC5\x9ALA" });
+
+	const auto ranges =
+	    filter.match_ranges("Za\xC5\xBC\xC3\xB3\xC5\x82\xC4\x87 g\xC4\x99\xC5\x9Bla ja\xC5\xBA\xC5\x84");
+
+	REQUIRE(ranges.size() == 1);
+	REQUIRE(ranges[0].byte_offset == 11);
+	REQUIRE(ranges[0].byte_length == 7);
+}
+
+TEST_CASE("row_filter_t::match_ranges, empty query has no ranges", "[u]")
+{
+	row_filter_t filter;
+	filter.set_config({});
+
+	REQUIRE(filter.match_ranges("anything").empty());
+}
+
+TEST_CASE("row_filter_t::match_ranges, no match", "[u]")
+{
+	row_filter_t filter;
+	filter.set_config({ .query = "gold" });
+
+	REQUIRE(filter.match_ranges("Silver Dagger").empty());
+}
+
+TEST_CASE("row_filter_t::match_ranges, adjacent matches do not overlap", "[u]")
+{
+	row_filter_t filter;
+	filter.set_config({ .query = "aa" });
+
+	const auto ranges = filter.match_ranges("aaaa");
+
+	REQUIRE(ranges.size() == 2);
+	REQUIRE(ranges[1].byte_offset == 2);
+}
+
+TEST_CASE("row_filter_t::match_ranges, regex reports each match", "[u]")
+{
+	row_filter_t filter;
+	filter.set_config({ .query = "s[a-z]+r", .regex_mode = true });
+
+	const auto ranges = filter.match_ranges("Silver and sugar");
+
+	REQUIRE(ranges.size() == 2);
+	REQUIRE(ranges[0].byte_offset == 0);
+	REQUIRE(ranges[0].byte_length == 6);
+	REQUIRE(ranges[1].byte_offset == 11);
+	REQUIRE(ranges[1].byte_length == 5);
+}
+
+TEST_CASE("row_filter_t::match_ranges, regex honors case sensitivity", "[u]")
+{
+	row_filter_t filter;
+	filter.set_config({ .query = "s[a-z]+r", .case_sensitive = true, .regex_mode = true });
+
+	const auto ranges = filter.match_ranges("Silver and sugar");
+
+	REQUIRE(ranges.size() == 1);
+	REQUIRE(ranges[0].byte_offset == 11);
+}
+
+TEST_CASE("row_filter_t::match_ranges, invalid regex has no ranges", "[u]")
+{
+	row_filter_t filter;
+	filter.set_config({ .query = "(unclosed", .regex_mode = true });
+
+	REQUIRE(filter.match_ranges("(unclosed").empty());
+}
+
+TEST_CASE("row_filter_t::match_ranges, empty regex matches are skipped", "[u]")
+{
+	row_filter_t filter;
+	filter.set_config({ .query = "x*", .regex_mode = true });
+
+	REQUIRE(filter.match_ranges("abc").empty());
+}
+
+TEST_CASE("row_filter_t::searches_column, follows the configured columns", "[u]")
+{
+	row_filter_t filter;
+	filter.set_config({ .query = "a", .columns = { search_column_t::original } });
+
+	REQUIRE(filter.searches_column(search_column_t::original) == true);
+	REQUIRE(filter.searches_column(search_column_t::key) == false);
+	REQUIRE(filter.searches_column(search_column_t::translation) == false);
+}

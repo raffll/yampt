@@ -99,3 +99,16 @@ TEST_CASE("shortcuts_controller_t::reset_to_original, untranslated topic stops b
 
 	REQUIRE(fixture.glossary.annotate("I saw a kwama forager today").empty());
 }
+
+TEST_CASE("shortcuts_controller_t::commit_status, read-only row of another dictionary stays unchanged", "[i][qt]")
+{
+	fixture_t fixture(status_t::in_progress);
+	auto rows = fixture.doc.build_rows();
+	rows[0].source_path = "other.json";
+	fixture.table_model.rebuild(rows);
+
+	fixture.controller.commit_status(status_t::translated);
+
+	REQUIRE(fixture.doc.data().at(rec_type_t::dial).records[0].status == status_t::in_progress);
+	REQUIRE(fixture.table_model.row_at(0)->status == status_t::in_progress);
+}

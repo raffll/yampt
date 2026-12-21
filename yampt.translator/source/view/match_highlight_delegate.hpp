@@ -1,14 +1,15 @@
 #pragma once
-#include <string>
 #include <QStyledItemDelegate>
+
+class row_filter_t;
 
 class match_highlight_delegate_t : public QStyledItemDelegate
 {
 public:
-	explicit match_highlight_delegate_t(QObject * parent = nullptr);
-	void set_phrase(const std::string & phrase);
+	match_highlight_delegate_t(const row_filter_t & row_filter, QObject * parent);
+
 	void paint(QPainter * painter, const QStyleOptionViewItem & option, const QModelIndex & index) const override;
 
 private:
-	std::string m_phrase;
+	const row_filter_t & m_row_filter;
 };

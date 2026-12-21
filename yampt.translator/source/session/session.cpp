@@ -197,6 +197,19 @@ std::vector<const dict_document_t *> session_t::all_dicts() const
 	return result;
 }
 
+std::vector<other_dictionary_t> session_t::other_dictionaries(const dict_document_t & active) const
+{
+	std::vector<other_dictionary_t> result;
+	for (const auto * dict_doc : all_dicts())
+	{
+		if (dict_doc == &active)
+			continue;
+
+		result.push_back({ dict_doc->path(), &dict_doc->data() });
+	}
+	return result;
+}
+
 std::vector<document_t *> session_t::all_dirty()
 {
 	std::vector<document_t *> result;

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "editor/other_dictionary_rows.hpp"
 #include "model/document.hpp"
 #include <io/codepage.hpp>
 #include <functional>
@@ -23,6 +24,7 @@ public:
 	std::vector<document_t *> all();
 	std::vector<dict_document_t *> all_dicts();
 	std::vector<const dict_document_t *> all_dicts() const;
+	std::vector<other_dictionary_t> other_dictionaries(const dict_document_t & active) const;
 	std::vector<document_t *> all_dirty();
 
 	void save_all();

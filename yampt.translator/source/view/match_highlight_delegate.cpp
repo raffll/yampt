@@ -1,5 +1,7 @@
 #include "match_highlight_delegate.hpp"
-#include "../editor/workspace_search.hpp"
+#include "../editor/row_filter.hpp"
+#include "../model/record_table_model.hpp"
+#include <optional>
 #include <QAbstractTextDocumentLayout>
 #include <QApplication>
 #include <QPainter>
@@ -7,7 +9,6 @@
 #include <QTextDocument>
 
 namespace {
-constexpr int first_highlighted_column = 1;
 const QString match_open_tag = "<span style=\"background-color:#ffd54f;color:#000000\">";
 const QString match_close_tag = "</span>";
 
@@ -16,9 +17,8 @@ QString escape_piece(const QString & text)
 	return text.toHtmlEscaped();
 }
 
-QString highlight_html(const std::string & text, const std::string & phrase)
+QString highlight_html(const std::string & text, const std::vector<match_range_t> & ranges)
 {
-	const auto ranges = workspace_search::find_match_ranges(text, phrase);
 	QString html;
 	size_t position = 0;
 	for (const auto & range : ranges)
@@ -36,30 +36,61 @@ QString highlight_html(const std::string & text, const std::string & phrase)
 	static const QRegularExpression line_break("\r\n|\r|\n");
 	return html.replace(line_break, " ");
 }
+
+std::optional<search_column_t> searched_column_of(table_col_t logical_column)
+{
+	switch (logical_column)
+	{
+	case col_key:
+		return search_column_t::key;
+	case col_original:
+		return search_column_t::original;
+	case col_translation:
+		return search_column_t::translation;
+	case col_id:
+	case col_status:
+	case col_dictionary:
+	case col_count:
+		return std::nullopt;
+	}
+	return std::nullopt;
+}
+
+std::vector<match_range_t> ranges_for_cell(const row_filter_t & row_filter, const QModelIndex & index)
+{
+	const auto * table_model = qobject_cast<const record_table_model_t *>(index.model());
+	if (!table_model || !row_filter.has_query())
+		return {};
+
+	const auto column = searched_column_of(table_model->columns().at(index.column()));
+	if (!column || !row_filter.searches_column(*column))
+		return {};
+
+	return row_filter.match_ranges(index.data(Qt::DisplayRole).toString().toStdString());
+}
+
 } // namespace
 
-match_highlight_delegate_t::match_highlight_delegate_t(QObject * parent)
+match_highlight_delegate_t::match_highlight_delegate_t(const row_filter_t & row_filter, QObject * parent)
     : QStyledItemDelegate(parent)
+    , m_row_filter(row_filter)
 {}
-
-void match_highlight_delegate_t::set_phrase(const std::string & phrase)
-{
-	m_phrase = phrase;
-}
 
 void match_highlight_delegate_t::paint(
     QPainter * painter,
     const QStyleOptionViewItem & option,
     const QModelIndex & index) const
 {
-	if (index.column() < first_highlighted_column)
+	QStyleOptionViewItem styled_option = option;
+	initStyleOption(&styled_option, index);
+	const auto cell_text = styled_option.text.toStdString();
+	const auto ranges = ranges_for_cell(m_row_filter, index);
+	if (ranges.empty())
 	{
 		QStyledItemDelegate::paint(painter, option, index);
 		return;
 	}
-	QStyleOptionViewItem styled_option = option;
-	initStyleOption(&styled_option, index);
-	const auto cell_text = styled_option.text.toStdString();
+
 	styled_option.text.clear();
 	const auto * style = styled_option.widget ? styled_option.widget->style() : QApplication::style();
 	style->drawControl(QStyle::CE_ItemViewItem, &styled_option, painter, styled_option.widget);
@@ -67,13 +98,16 @@ void match_highlight_delegate_t::paint(
 	    style->subElementRect(QStyle::SE_ItemViewItemText, &styled_option, styled_option.widget);
 	QTextDocument document;
 	document.setDefaultFont(styled_option.font);
-	document.setHtml(highlight_html(cell_text, m_phrase));
+	document.setDocumentMargin(0);
+	document.setHtml(highlight_html(cell_text, ranges));
 	QAbstractTextDocumentLayout::PaintContext paint_context;
 	const auto text_role = (styled_option.state & QStyle::State_Selected) ? QPalette::HighlightedText : QPalette::Text;
 	paint_context.palette.setColor(QPalette::Text, styled_option.palette.color(text_role));
 	painter->save();
-	painter->translate(text_rectangle.topLeft());
-	painter->setClipRect(QRect(QPoint(0, 0), text_rectangle.size()));
+	const auto horizontal_margin = style->pixelMetric(QStyle::PM_FocusFrameHMargin, &styled_option, styled_option.widget) + 1;
+	const auto vertical_offset = (text_rectangle.height() - static_cast<int>(document.size().height())) / 2;
+	painter->translate(text_rectangle.left() + horizontal_margin, text_rectangle.top() + vertical_offset);
+	painter->setClipRect(QRect(QPoint(0, -vertical_offset), text_rectangle.size()));
 	document.documentLayout()->draw(painter, paint_context);
 	painter->restore();
 }

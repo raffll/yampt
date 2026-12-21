@@ -13,12 +13,12 @@
 #include "view/filter_tree_view.hpp"
 #include "view/history_view.hpp"
 #include "view/log_view.hpp"
+#include "view/match_highlight_delegate.hpp"
 #include "view/record_table_view.hpp"
 #include "view/sidebar_view.hpp"
 #include "view/status_filter_view.hpp"
 #include "view/translation_suggestion_view.hpp"
 #include "view/validation_view.hpp"
-#include "view/workspace_search_view.hpp"
 #include <utility/string_utils.hpp>
 #include <algorithm>
 #include <resource_paths.hpp>
@@ -144,6 +144,7 @@ void main_window_t::setup_toolbar()
 	setContextMenuPolicy(Qt::PreventContextMenu);
 
 	m_search_field = new QLineEdit(this);
+	m_search_field->setObjectName("records_search_field");
 	m_search_field->setPlaceholderText(tr("Filter by..."));
 	m_search_field->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 	m_toolbar->addWidget(m_search_field);
@@ -161,6 +162,12 @@ void main_window_t::setup_toolbar()
 	m_regex_check->setText(tr(".*"));
 	m_regex_check->setCheckable(true);
 	m_toolbar->addWidget(m_regex_check);
+
+	m_all_dicts_check = new QToolButton(this);
+	m_all_dicts_check->setText(tr("All Dicts"));
+	m_all_dicts_check->setCheckable(true);
+	m_all_dicts_check->setObjectName("all_dicts_toggle");
+	m_toolbar->addWidget(m_all_dicts_check);
 
 	m_search_col_key = new QToolButton(this);
 	m_search_col_key->setText(tr("Key"));
@@ -184,6 +191,7 @@ void main_window_t::setup_toolbar()
 	m_search_clear->setToolTip(tr("Clear the filter"));
 	m_case_sensitive_check->setToolTip(tr("Case-sensitive search"));
 	m_regex_check->setToolTip(tr("Regular expression search"));
+	m_all_dicts_check->setToolTip(tr("Also show matches from other open dictionaries"));
 	m_search_col_key->setToolTip(tr("Search in key column"));
 	m_search_col_original->setToolTip(tr("Search in original column"));
 	m_search_col_translation->setToolTip(tr("Search in translation column"));
@@ -301,12 +309,13 @@ void main_window_t::setup_editor_panel()
 	m_table_model = new record_table_model_t(this);
 	m_table_view = new record_table_view_t(m_record_tabs);
 	m_table_view->setModel(m_table_model);
+	m_table_view->setObjectName("records_table");
+	m_highlight_delegate = new match_highlight_delegate_t(m_row_filter, m_table_view);
+	m_table_view->setItemDelegate(m_highlight_delegate);
 	m_book_preview_view = new book_preview_view_t(m_record_tabs);
 	m_log_view = new log_view_t(m_record_tabs);
 	m_record_tabs->addTab(m_table_view, tr("Records"));
 	m_record_tabs->addTab(m_book_preview_view, tr("Preview"));
-	m_search_view = new workspace_search_view_t(m_record_tabs);
-	m_record_tabs->addTab(m_search_view, tr("Search"));
 	m_record_tabs->addTab(m_log_view, tr("Log"));
 	right_top_layout->addWidget(m_record_tabs, 1);
 
@@ -631,7 +640,7 @@ void main_window_t::connect_sidebar_signals()
 			return;
 
 		const auto * row_data = m_table_model->row_at(m_editor_controller.current_row());
-		if (!row_data)
+		if (!row_data || row_data->is_read_only())
 			return;
 
 		auto * dict_doc = dynamic_cast<dict_document_t *>(m_active_doc);
@@ -737,7 +746,7 @@ void main_window_t::connect_editor_signals()
 		for (int row : rows)
 		{
 			const auto * row_data = m_table_model->row_at(row);
-			if (!row_data)
+			if (!row_data || row_data->is_read_only())
 				continue;
 
 			const auto result = m_active_doc->commit_status(*row_data, new_status);
@@ -767,7 +776,7 @@ void main_window_t::connect_editor_signals()
 		for (int row : rows)
 		{
 			const auto * row_data = m_table_model->row_at(row);
-			if (!row_data)
+			if (!row_data || row_data->is_read_only())
 				continue;
 
 			const auto history = m_edit_history.get_history(row_data->type, row_data->key_text);
@@ -922,19 +931,10 @@ void main_window_t::connect_editor_signals()
 void main_window_t::connect_search_signals()
 {
 	connect(m_search_field, &QLineEdit::textChanged, this, &main_window_t::on_search_changed);
-	connect(
-	    m_search_view,
-	    &workspace_search_view_t::search_requested,
-	    this,
-	    [this](const QString & phrase) { m_search_controller->on_search_requested(phrase); });
-	connect(
-	    m_search_view,
-	    &workspace_search_view_t::result_activated,
-	    this,
-	    [this](const workspace_search::search_hit_t & hit) { m_search_controller->on_result_activated(hit); });
 	connect(m_search_clear, &QToolButton::clicked, m_search_field, &QLineEdit::clear);
 	connect(m_case_sensitive_check, &QToolButton::toggled, this, [this]() { on_case_sensitive_changed(0); });
 	connect(m_regex_check, &QToolButton::toggled, this, [this]() { on_search_changed(m_search_query); });
+	connect(m_all_dicts_check, &QToolButton::toggled, this, [this]() { on_search_changed(m_search_query); });
 
 	auto on_search_col_changed = [this]() { on_search_changed(m_search_query); };
 	connect(m_search_col_key, &QToolButton::toggled, this, on_search_col_changed);

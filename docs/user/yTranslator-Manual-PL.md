@@ -12,7 +12,7 @@ Wybierz File → Add Folder i wskaż folder z pluginami i słownikami. Pasek boc
 
 - **Lewa góra** — zakładka Files (pasek boczny z wczytanymi plikami), zakładka Filters (lista typów rekordów), zakładka Statuses (filtr statusów z licznikami) i zakładka Find/Replace (zbiorcze wyszukiwanie i zamiana w tłumaczeniach).
 - **Lewy dół** — zakładka Annotations (dopasowania ze słowniczka dla bieżącego wpisu), zakładka Auto Translate (dostawcy tłumaczenia maszynowego) i zakładka History (historia edycji).
-- **Prawa góra** — tabela Records ze wszystkimi wpisami aktywnego słownika. Zakładka Preview wyświetla HTML książek dla rekordów TEXT i pełny kod skryptu dla rekordów SCTX/BNAM. Zakładka Search przeszukuje naraz wszystkie otwarte słowniki. Zakładka Log pokazuje wyniki operacji.
+- **Prawa góra** — tabela Records ze wszystkimi wpisami aktywnego słownika. Zakładka Preview wyświetla HTML książek dla rekordów TEXT i pełny kod skryptu dla rekordów SCTX/BNAM. Zakładka Log pokazuje wyniki operacji.
 - **Prawy dół** — edytor z trzema panelami: Original (tekst źródłowy, tylko do odczytu), Details (informacje o adaptacji, jeśli są dostępne) i Translation (tekst do edycji).
 - **Pasek narzędzi** — pole wyszukiwania z przyciskami przełączającymi: Aa dla rozróżniania wielkości liter, .* dla wyrażeń regularnych oraz przyciski kolumn (Key, Original, Translation), którymi wybierasz, w których polach szukać.
 
@@ -85,7 +85,7 @@ Kliknij słownik na pasku bocznym prawym przyciskiem myszy i wybierz Remove Topi
 
 Find/Replace to osobna zakładka w lewym panelu, obok Files, Filters i Statuses. Wpisz szukany tekst w polu Search, a tekst zastępczy w polu Replace pod nim. Przycisk Aa włącza rozróżnianie wielkości liter, a przycisk .* tryb wyrażeń regularnych. Zamiana zawsze działa na polu tłumaczenia.
 
-Replace All zamienia szukany tekst we wszystkich widocznych wpisach. Zmieniane są tylko wpisy, które tabela pokazuje po filtrowaniu — wpisy ukryte filtrem typu, statusu albo tekstu zostają bez zmian.
+Replace All zamienia szukany tekst we wszystkich widocznych wpisach. Zmieniane są tylko wpisy, które tabela pokazuje po filtrowaniu — wpisy ukryte filtrem typu, statusu albo tekstu zostają bez zmian, tak samo jak wpisy tylko do odczytu z innych słowników, które pokazuje All Dicts.
 
 Wpisy zmienione przez Replace All dostają status Replaced. Dzięki temu po zbiorczej operacji łatwo odfiltrować i przejrzeć wszystkie zmiany.
 
@@ -120,13 +120,17 @@ Wpisz tekst w polu wyszukiwania, aby przefiltrować tabelę Records. Widoczne s�
 
 - **Aa** — rozróżnianie wielkości liter.
 - **.\*** — traktowanie zapytania jako wyrażenia regularnego.
+- **All Dicts** — pokazuje też pasujące wpisy z pozostałych otwartych słowników (zob. All Dicts poniżej). Przycisk jest wyłączony przy każdym uruchomieniu yTranslatora.
 - **Key / Original / Translation** — wybór kolumn do przeszukania. Kilka może być aktywnych jednocześnie.
 
+Szukany tekst jest podświetlony w komórkach Key, Original i Translation każdego pokazanego wiersza, także wierszy aktywnego słownika, niezależnie od tego, czy All Dicts jest włączony. Podświetlenie uwzględnia Aa i .* i pojawia się tylko w włączonych kolumnach.
 Naciśnij Escape albo przycisk Clear na pasku narzędzi, aby wyczyścić wyszukiwanie i znów pokazać wszystkie wiersze.
 
-## Zakładka Search
-Wyszukiwanie na pasku narzędzi filtruje tylko aktywny słownik. Zakładka Search w prawym górnym panelu, obok Records, Preview i Log, przeszukuje naraz wszystkie otwarte słowniki. Wpisz frazę w jej polu i naciśnij Enter albo kliknij Search. Każdy wpis, którego klucz, tekst oryginalny lub tłumaczenie zawiera frazę, jest wypisany z nazwą słownika, kluczem, tekstem oryginalnym i tłumaczeniem, a pasujący tekst jest podświetlony. Wielkość liter jest pomijana. Wiersz nad listą pokazuje liczbę znalezionych wpisów; gdy pasuje ich więcej niż 1000, wypisane jest tylko pierwsze 1000, o czym informuje ten wiersz.
-Kliknij wynik, aby go otworzyć: yTranslator przełącza się na słownik zawierający wpis, pokazuje zakładkę Records i zaznacza wpis, tak że ładuje się do edytora. Jeśli filtr typu, filtr statusów lub wyszukiwanie na pasku narzędzi ukrywa wpis, nie można go zaznaczyć, a ostrzeżenie w zakładce Log o tym informuje; wyczyść filtr i kliknij wynik ponownie.
+## All Dicts
+Wyszukiwanie na pasku narzędzi zwykle filtruje tylko aktywny słownik. Włącz przycisk All Dicts obok Aa i .*, aby szukać tego samego tekstu we wszystkich otwartych słownikach. Gdy All Dicts jest włączony i pole wyszukiwania zawiera tekst, tabela Records pokazuje najpierw pasujące wpisy aktywnego słownika, jak dotąd, a po nich pasujące wpisy każdego z pozostałych otwartych słowników. Wiersze pozostałych słowników są wyszarzone i tylko do odczytu, a kolumna Dictionary na końcu tabeli podaje słownik, z którego pochodzi każdy z nich. Pozostałe słowniki są wypisane w kolejności otwarcia, a każdy zachowuje własną kolejność wierszy; sortowanie kolumny sortuje osobno wiersze aktywnego słownika i osobno pozostałe, więc pozostałe wiersze zawsze zostają poniżej. Wpis, którego klucz istnieje także w aktywnym słowniku, też jest wypisany. Bez tekstu w polu wyszukiwania All Dicts niczego nie zmienia.
+Filtr typu, filtr statusów oraz przyciski Key, Original i Translation dotyczą wszystkich wierszy jednakowo, a wiersz postępu liczy wszystkie pokazane wiersze. Liczniki w zakładkach Filters i Statuses nadal opisują tylko aktywny słownik.
+Zaznaczenie wiersza z innego słownika pokazuje w edytorze jego tekst oryginalny i tłumaczenie, tylko do odczytu, aby można je było skopiować. Nigdy nie zmienia aktywnego słownika i nie ma podwójnego kliknięcia ani polecenia menu, które otwiera ten drugi słownik. Wierszy z innych słowników nie można edytować, zmieniać im statusu, cofać, tłumaczyć ani oznaczać jako przykład, a Replace All zmienia tylko wpisy aktywnego słownika. Aby pracować nad takim wpisem, otwórz jego słownik w zakładce Files.
+Gdy otworzysz inny słownik, tekst wyszukiwania, Aa, .*, przyciski Key, Original i Translation oraz All Dicts zostają bez zmian. Pasujące wiersze nowego aktywnego słownika stają się edytowalnymi wierszami na górze, dopasowania poprzedniego słownika przechodzą do części tylko do odczytu, zaznaczenie w edytorze jest czyszczone, a podświetlenie zostaje. Filtry typu i statusu są nadal pamiętane osobno dla każdego słownika, a wiersze innych słowników są pokazywane z filtrami aktywnego słownika.
 ## Filtr statusów (zakładka Statuses)
 
 Zakładka Statuses pokazuje listę wszystkich statusów występujących w bieżącym słowniku, każdy z kolorową kropką i licznikiem. Liczniki uwzględniają aktywny filtr typu: gdy w zakładce Filters wybrany jest tylko jeden typ rekordu, licznik każdego statusu pokazuje liczbę pasujących wpisów w tym podzbiorze, a nie w całym słowniku. Liczniki nie zależą od wyboru statusu ani od pola wyszukiwania, więc po wybraniu jednego statusu nadal widać pełne liczby dla pozostałych, a wpisywanie w pole wyszukiwania ich nie zmienia. Kliknij status, aby pokazać tylko wpisy z tym statusem. Kliknij prawym przyciskiem myszy, aby włączać i wyłączać pojedyncze statusy. Kliknij „All", aby zresetować filtr i pokazać wszystko. Filtr statusów działa niezależnie od filtra typu.

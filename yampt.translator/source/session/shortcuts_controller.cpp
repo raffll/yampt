@@ -36,7 +36,7 @@ void shortcuts_controller_t::apply_row_result(
 bool shortcuts_controller_t::copy_original_row(int row)
 {
 	const auto * row_data = m_deps.table_model.row_at(row);
-	if (!row_data)
+	if (!row_data || row_data->is_read_only())
 		return false;
 
 	auto * active_doc = m_deps.active_document();
@@ -54,7 +54,7 @@ bool shortcuts_controller_t::copy_original_row(int row)
 bool shortcuts_controller_t::commit_status_row(int row, status_t new_status)
 {
 	const auto * row_data = m_deps.table_model.row_at(row);
-	if (!row_data)
+	if (!row_data || row_data->is_read_only())
 		return false;
 
 	auto * active_doc = m_deps.active_document();
@@ -72,7 +72,7 @@ bool shortcuts_controller_t::commit_status_row(int row, status_t new_status)
 bool shortcuts_controller_t::reset_to_original_row(int row)
 {
 	const auto * row_data = m_deps.table_model.row_at(row);
-	if (!row_data)
+	if (!row_data || row_data->is_read_only())
 		return false;
 
 	auto * active_doc = m_deps.active_document();

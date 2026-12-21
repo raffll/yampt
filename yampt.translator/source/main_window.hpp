@@ -27,7 +27,6 @@
 #include "session/session.hpp"
 #include "session/shortcuts_controller.hpp"
 #include "session/sidebar_controller.hpp"
-#include "session/workspace_search_controller.hpp"
 #include "session/workspace_watcher.hpp"
 #include "settings_store.hpp"
 #include "view/sidebar_view.hpp"
@@ -55,7 +54,7 @@ class record_table_view_t;
 class spell_context_menu_t;
 class status_filter_view_t;
 class validation_view_t;
-class workspace_search_view_t;
+class match_highlight_delegate_t;
 
 class QAction;
 class QCloseEvent;
@@ -150,8 +149,7 @@ private:
 	void rebuild_table_dict(dict_document_t * dict_doc);
 
 	void apply_translation_highlights(const table_row_t * row_data);
-	bool open_document_for_search(const std::string & document_path);
-	bool select_record_row(const table_row_t & wanted);
+	bool all_dicts_search_active() const;
 
 	std::optional<make_base_params_t> show_make_base_dialog(const std::string & plugin_path);
 
@@ -185,6 +183,7 @@ private:
 	QToolButton * m_search_clear = nullptr;
 	QToolButton * m_case_sensitive_check = nullptr;
 	QToolButton * m_regex_check = nullptr;
+	QToolButton * m_all_dicts_check = nullptr;
 	QToolButton * m_search_col_key = nullptr;
 	QToolButton * m_search_col_original = nullptr;
 	QToolButton * m_search_col_translation = nullptr;
@@ -228,7 +227,7 @@ private:
 	spell_context_menu_t * m_spell_menu = nullptr;
 	annotations_view_t * m_annotations_view = nullptr;
 	history_view_t * m_history_view = nullptr;
-	workspace_search_view_t * m_search_view = nullptr;
+	match_highlight_delegate_t * m_highlight_delegate = nullptr;
 	translation_suggestion_view_t * m_translation_tab = nullptr;
 
 	glossary_t m_glossary;
@@ -264,7 +263,6 @@ private:
 	document_t * m_active_doc = nullptr;
 
 	std::unique_ptr<sidebar_controller_t> m_sidebar_controller;
-	std::unique_ptr<workspace_search_controller_t> m_search_controller;
 	std::unique_ptr<plugin_operations_controller_t> m_plugin_ops_controller;
 	std::unique_ptr<record_display_controller_t> m_record_display_controller;
 	std::unique_ptr<translation_request_controller_t> m_translation_request_controller;

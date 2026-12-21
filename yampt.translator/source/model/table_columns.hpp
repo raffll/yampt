@@ -12,6 +12,7 @@ public:
 	explicit table_columns_t(document_kind_t kind);
 
 	void set_for_kind(document_kind_t kind);
+	void set_dictionary_visible(bool visible);
 
 	int count() const;
 	table_col_t at(int visual_position) const;

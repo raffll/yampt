@@ -29,6 +29,7 @@ void record_display_controller_t::load_record(int row, document_t * active_doc)
 
 	const auto load_result =
 	    active_doc ? m_deps.editor_controller.load(*active_doc, *row_data) : editor_load_result_t {};
+	auto * own_doc = row_data->is_read_only() ? nullptr : active_doc;
 
 	if (row_data->type == rec_type_t::sctx || row_data->type == rec_type_t::bnam)
 		load_record_script(row_data);
@@ -37,7 +38,7 @@ void record_display_controller_t::load_record(int row, document_t * active_doc)
 
 	m_deps.editor_view.translation_editor()->setReadOnly(load_result.is_read_only);
 
-	load_book_preview(row_data, active_doc);
+	load_book_preview(row_data, own_doc);
 
 	auto view_annotations = load_result.annotations;
 	const auto inflections = m_deps.inflection_store.annotate(row_data->new_text);
@@ -343,7 +344,7 @@ void record_display_controller_t::update_annotations(document_t * active_doc)
 	std::string enchantment_str;
 
 	auto * dict_doc = dynamic_cast<dict_document_t *>(active_doc);
-	if (dict_doc)
+	if (dict_doc && !row_data->is_read_only())
 	{
 		const auto & data = dict_doc->data();
 		auto it = data.find(row_data->type);

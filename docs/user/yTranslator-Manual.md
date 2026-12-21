@@ -10,7 +10,7 @@ Open File → Add Folder and point it to a directory containing your plugins and
 
 - **Left top** — Files tab (sidebar with loaded files), Filters tab (record type list), Statuses tab (status filter with counters), and Find/Replace tab (batch find and replace in translations).
 - **Left bottom** — Annotations tab (glossary matches for the current entry), Auto Translate tab (translation providers), and History tab (edit history).
-- **Right top** — Records table showing all entries in the active dictionary. Preview tab renders book HTML for TEXT records and full script source for SCTX/BNAM records. Search tab searches every open dictionary at once. Log tab shows operation output.
+- **Right top** — Records table showing all entries in the active dictionary. Preview tab renders book HTML for TEXT records and full script source for SCTX/BNAM records. Log tab shows operation output.
 - **Right bottom** — Editor with three panels: Original (read-only source text), Details (adaptation info when available), and Translation (editable).
 - **Toolbar** — Search field with toggle buttons: Aa for case-sensitive, .* for regex, and column selectors (Key, Original, Translation) to control which fields are searched.
 
@@ -83,7 +83,7 @@ Right-click a dictionary in the sidebar and select Remove Topic Tags. This strip
 
 Find/Replace is a dedicated tab in the left panel, alongside Files, Filters, and Statuses. Type the text to find in the Search field and the replacement in the Replace field below it. Use the Aa button for case-sensitive matching or the .* button for regular expression mode. Replacement always operates on the translation field.
 
-Replace All replaces the search term in all currently visible entries. Only entries shown in the table after filtering are affected — entries hidden by type, status, or text filters are left untouched.
+Replace All replaces the search term in all currently visible entries. Only entries shown in the table after filtering are affected — entries hidden by type, status, or text filters are left untouched, and so are the read-only entries of other dictionaries that All Dicts shows.
 
 Entries modified by Replace All receive the status Replaced. This makes it easy to filter and review all changes after a batch operation.
 
@@ -118,13 +118,17 @@ Type text into the search field to filter the Records table. Only rows matching 
 
 - **Aa** — case-sensitive matching.
 - **.\*** — interpret the query as a regular expression.
+- **All Dicts** — also show the matching entries of the other open dictionaries (see All Dicts below). The button is off every time yTranslator starts.
 - **Key / Original / Translation** — choose which columns to search. Multiple can be active at once.
 
+The searched text is highlighted in the Key, Original and Translation cells of every row shown, including the rows of the active dictionary, whether or not All Dicts is on. The highlight follows Aa and .* and only appears in the columns that are switched on.
 Press Escape or click the Clear button in the toolbar to clear the search and show all rows again.
 
-## Search Tab
-The toolbar search filters only the active dictionary. The Search tab in the top-right panel, next to Records, Preview and Log, searches every open dictionary at once. Type a phrase into its field and press Enter or click Search. Every entry whose key, original text or translation contains the phrase is listed with the name of its dictionary, its key, its original text and its translation, and the matching text is highlighted. Letter case is ignored. A line above the list shows how many entries were found; when more than 1000 match, only the first 1000 are listed and the line says so.
-Click a result to open it: yTranslator switches to the dictionary that holds the entry, shows the Records tab and selects the entry so that it loads into the editor. If the type filter, the status filter or the toolbar search currently hides the entry, it cannot be selected and a warning in the Log tab says so; clear the filter and click the result again.
+## All Dicts
+The toolbar search normally filters only the active dictionary. Switch on the All Dicts button next to Aa and .* to look for the same text in every open dictionary. With All Dicts on and text in the search field, the Records table lists the matching entries of the active dictionary first, as before, followed by the matching entries of every other open dictionary. The rows of the other dictionaries are greyed and read-only, and a Dictionary column at the end of the table names the dictionary each of them comes from. The other dictionaries are listed in the order in which they were opened, and each keeps its own row order; sorting a column sorts the active dictionary's rows and the other rows separately, so the other rows always stay below. An entry whose key also exists in the active dictionary is listed as well. Without text in the search field, All Dicts changes nothing.
+The type filter, the status filter and the Key, Original and Translation buttons apply to all rows alike, and the progress line counts every row shown. The counts in the Filters and Statuses tabs still describe the active dictionary only.
+Selecting a row of another dictionary shows its original text and its translation in the editor, read-only, so that you can copy them. It never changes the active dictionary, and there is no double-click or menu action that opens the other dictionary. Rows of other dictionaries cannot be edited, given a status, reverted, translated or marked as an example, and Replace All changes only entries of the active dictionary. To work on such an entry, open its dictionary in the Files tab.
+When you open another dictionary, the search text, Aa, .*, the Key, Original and Translation buttons and All Dicts stay as they are. The newly active dictionary's matching rows become the editable rows at the top, the previous dictionary's matches move into the read-only part, the selection in the editor is cleared and the highlight stays. The type and status filters are kept per dictionary as always, and the rows of other dictionaries are shown with the filters of the active dictionary.
 ## Status Filter (Statuses tab)
 
 The Statuses tab shows a list of all statuses present in the current dictionary, each with a colored bullet and a count. The counts reflect the active type filter: with a record type soloed in the Filters tab, each status count is the number of matching entries within that subset rather than the whole dictionary. The counts are not narrowed by the status selection or the search field, so soloing one status still shows the full tally for the others, and typing in the search box does not change them. Click a status to solo it (show only entries with that status). Right-click to toggle individual statuses on or off. Click "All" to reset and show everything. The status filter operates independently from the type filter.

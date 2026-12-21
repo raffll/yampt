@@ -20,7 +20,7 @@ public:
 	QVariant headerData(int section, Qt::Orientation orientation, int role = Qt::DisplayRole) const override;
 	void sort(int column, Qt::SortOrder order = Qt::AscendingOrder) override;
 
-	void set_columns(document_kind_t kind);
+	void set_columns(document_kind_t kind, bool with_dictionary);
 	const table_columns_t & columns() const;
 
 	void rebuild(std::vector<table_row_t> rows);

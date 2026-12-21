@@ -52,6 +52,12 @@ const table_row_t * translation_request_controller_t::resolve_translatable_row(d
 	if (!row_data)
 		return nullptr;
 
+	if (row_data->is_read_only())
+	{
+		m_deps.translation_suggestion_view.append_log("[info] entries of other dictionaries are read-only\n");
+		return nullptr;
+	}
+
 	if (row_data->status != status_t::untranslated)
 	{
 		m_deps.translation_suggestion_view.append_log("[info] only untranslated entries can be translated\n");

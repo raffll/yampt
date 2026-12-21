@@ -10,7 +10,8 @@ enum table_col_t
 	col_original = 2,
 	col_translation = 3,
 	col_status = 4,
-	col_count = 5
+	col_dictionary = 5,
+	col_count = 6
 };
 
 struct table_row_t
@@ -22,4 +23,10 @@ struct table_row_t
 	std::string new_text;
 	status_t status = status_t::untranslated;
 	size_t record_index;
+	std::string source_path;
+
+	bool is_read_only() const
+	{
+		return !source_path.empty();
+	}
 };
