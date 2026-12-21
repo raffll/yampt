@@ -10,7 +10,7 @@ Use the lowest layer that can see the behavior. This file is the single home for
 | Component `[i]` | Classes with files: scan, merge, models | `yampt.tests` | Synthetic, in the temp folder |
 | App integration | Real `yEditor.exe` via `--dump-state`: settings, load, merge and view together | `scripts\test-runners\run_dump_state_tests.py` | Synthetic, a test ini, the temp folder |
 | Pipeline integration | CLI dictionary pipeline | `scripts\test-runners\run_cli_pipeline_tests.ps1` | Real game files, translation engine |
-| End to end | Real window and menus, driven by the UI driver: widget wiring and what the user sees | `scripts\yeditor-e2e-tests` (`ui_driver.py`) | Synthetic plugins, dictionaries and a temporary test ini; runnable at any time |
+| End to end | Real window and menus, driven by the UI driver: widget wiring and what the user sees | `scripts\yeditor-e2e-tests` (`ui_driver.py`) | Synthetic plugins, dictionaries and a temporary test ini; runnable at any time; staging only, run on demand after merge with the user's OK |
 | Manual QA | What no test sees: the game, the look | `docs\dev\QA-*.md` | Real data |
 
 ## Rules
@@ -23,8 +23,8 @@ Use the lowest layer that can see the behavior. This file is the single home for
 
 - Before a commit: Debug build, unit, component and app integration.
 - Before a push: the same in Release.
-- Pipeline or UI changes, and before a release: pipeline integration, end to end, manual QA.
-- End-to-end tests open real app windows on the user's desktop. Never run them (`scripts\yeditor-e2e-tests\*`, `run_e2e_tests.py`) without the user's explicit OK: ask first, or present a plan (scripts, build, duration) and wait for acceptance. Agents write end-to-end tests and run only `run_e2e_tests.py --self-check`; no done check may require a window-driving run unless the user approved it.
+- Pipeline or UI changes, and before a release: pipeline integration, manual QA.
+- End to end is a staging test, not a dev test. Every user-visible change gets its end-to-end test written in the same task, but agents never run it: they run only `run_e2e_tests.py --self-check`, and no done check requires a window-driving run. The whole suite (`scripts\test-runners\run_e2e_tests.py`) runs on demand after the work is merged, and only with the user's explicit OK, because it opens real app windows on the user's desktop: ask first, or present a plan (scripts, build, duration) and wait for acceptance.
 
 ## Running Tests
 
