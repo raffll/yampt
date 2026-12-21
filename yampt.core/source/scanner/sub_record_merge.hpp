@@ -135,14 +135,12 @@ public:
 	static std::vector<keyed_item_t> keyed_list_merge(const std::vector<std::vector<keyed_item_t>> & versions);
 
 	static std::vector<std::string> collect_enam_data(const sub_record_sequence_t & sequence);
-	static std::string merge_enam_slots(
-	    const std::vector<std::string> & first_enams,
-	    const std::vector<std::string> & inter_enams,
-	    const std::vector<std::string> & winner_enams);
+	static const std::vector<std::string> & select_effect_list(
+	    const std::vector<std::vector<std::string>> & version_lists);
 	static bool is_enam_record_type(const std::string & rec_type);
 	static sub_record_sequence_t replace_enam_entries(
 	    const sub_record_sequence_t & output,
-	    const std::string & merged_enam_data);
+	    const std::vector<std::string> & effects);
 
 	static cell_partition_t partition_cell(const std::string & content);
 	static frmr_map_t build_frmr_map(const std::vector<frmr_group_t> & groups);
@@ -153,8 +151,6 @@ private:
 
 	static sub_record_sequence_t merge_enam_phase(
 	    const std::vector<std::string> & versions,
-	    const sub_record_sequence_t & first_subs,
-	    const sub_record_sequence_t & winner_subs,
 	    const sub_record_sequence_t & output);
 
 	static sub_record_sequence_t merge_keyed_list_phase(

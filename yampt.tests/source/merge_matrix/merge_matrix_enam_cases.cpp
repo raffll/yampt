@@ -13,6 +13,7 @@ using merge_matrix_unit_list::merge_unit_t;
 using merge_matrix_value_case::value_extractor_t;
 namespace {
 constexpr int bystander_symbol = 9;
+constexpr int last_bystander_symbol = 8;
 constexpr size_t first_slot = 0;
 constexpr size_t second_slot = 1;
 const std::string enam_sub_type = "ENAM";
@@ -100,6 +101,27 @@ case_list_t slot_pattern_cases(const std::string & record_type, bool tested_is_f
 	}
 	return cases;
 }
+std::vector<std::string> effect_list_variant(const std::string & record_type, int symbol)
+{
+	std::vector<std::string> effects { slot_payload(record_type, bystander_symbol) };
+	if (merge_matrix_list_support::is_present(symbol))
+		effects.push_back(slot_payload(record_type, symbol));
+	effects.push_back(slot_payload(record_type, last_bystander_symbol));
+	return effects;
+}
+value_extractor_t effect_list_extractor()
+{
+	return [](const std::string & content) -> std::optional<std::string>
+	{
+		std::string joined;
+		for (const auto & sub_record : sub_record_merge_t::parse_sub_records(content))
+		{
+			if (sub_record.type == enam_sub_type)
+				joined += sub_record.data;
+		}
+		return joined;
+	};
+}
 const field_pair_rule_t * enam_pair_rule(const std::string & record_type)
 {
 const auto * behavior = find_record_behavior(record_type);
@@ -169,34 +191,29 @@ case_list_t last_slot_cases(const std::string & record_type)
 {
 	return slot_pattern_cases(record_type, false);
 }
-case_list_t independent_slot_cases(const std::string & record_type)
+case_list_t effect_list_cases(const std::string & record_type)
 {
-case_list_t cases;
-for (size_t version_count = merge_matrix_list_support::smallest_version_count;
-     version_count <= merge_matrix_list_support::largest_version_count;
-     ++version_count)
-{
-for (const auto & first_pattern : merge_matrix_list_support::patterns_for(version_count, pattern_set_t::value_only))
-{
-for (const auto & second_pattern : merge_matrix_list_support::patterns_for(version_count, pattern_set_t::with_absence))
-{
-merge_matrix_list_support::independent_request_t request;
-request.record_type = record_type;
-request.level = merge_matrix_levels::enam_independent_slots;
-request.pair = { first_pattern, second_pattern };
-request.left_solo_symbol = 0;
-request.build_version = [&record_type](const merge_matrix_list_support::pair_symbols_t & symbols)
-{
-return with_slot_pair(record_type, symbols.left_symbol, symbols.right_symbol);
-};
-request.left_check = slot_check_request(record_type, {}, first_slot);
-request.right_check = slot_check_request(record_type, {}, second_slot);
-cases.push_back(merge_matrix_list_support::make_independent_case(request));
+	case_list_t cases;
+	for (size_t version_count = merge_matrix_list_support::smallest_version_count;
+	     version_count <= merge_matrix_list_support::largest_version_count;
+	     ++version_count)
+	{
+		for (const auto & pattern : merge_matrix_list_support::patterns_for(version_count, pattern_set_t::with_absence))
+		{
+			auto request = slot_request(record_type, merge_matrix_levels::enam_effect_list, version_count);
+			request.build_version = [&record_type, &pattern](size_t version)
+			{
+				return build_effects(record_type, effect_list_variant(record_type, pattern[version]));
+			};
+			request.checks.push_back(merge_matrix_list_support::make_check(
+			    { slot_unit(record_type), "list", pattern, effect_list_extractor(), "" }));
+			cases.push_back(merge_matrix_list_support::make_case(request));
+		}
+	}
+	return cases;
 }
-}
-}
-return cases;
-}case_list_t slot_field_cases(const std::string & record_type)
+
+case_list_t slot_field_cases(const std::string & record_type)
 {
 	case_list_t cases;
 	for (const auto & field_unit : enam_field_units(record_type))

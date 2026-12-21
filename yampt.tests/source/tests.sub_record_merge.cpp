@@ -1342,7 +1342,7 @@ TEST_CASE("sub_record_merge_t::merge, NPC Autocalc follows merged 52-byte NPDT",
 	REQUIRE(read_npc_flag_sub(result.content) == 0);
 }
 
-TEST_CASE("sub_record_merge_t::merge, ENAM per-byte merge", "[u]")
+TEST_CASE("sub_record_merge_t::merge, ENAM winner edit is not combined per byte with an intermediate edit", "[u]")
 {
 	auto enam_first = make_enam(79, 0, 0, 10, 2, 40);
 	auto enam_inter = make_enam(79, 0, 0, 30, 2, 40);
@@ -1363,10 +1363,8 @@ TEST_CASE("sub_record_merge_t::merge, ENAM per-byte merge", "[u]")
 
 	auto result = sub_record_merge_t::merge(input);
 
-	REQUIRE(result.changed);
-	auto expected_enam = make_enam(79, 0, 0, 30, 1, 20);
-	auto expected = make_record("SPEL", make_sub("NAME", make_string("id")) + make_sub("ENAM", expected_enam));
-	REQUIRE(result.content == expected);
+	REQUIRE_FALSE(result.changed);
+	REQUIRE(result.content == make_record("SPEL", subs_winner));
 }
 
 static std::string make_reaction_pairs(const std::vector<std::pair<std::string, int32_t>> & reactions)
@@ -1966,7 +1964,7 @@ TEST_CASE("sub_record_merge_t::merge, ENAM mag min/max from same source", "[u]")
 	REQUIRE((min_mag == 60 || min_mag == 40));
 }
 
-TEST_CASE("sub_record_merge_t::merge, ENAM magnitude pair not coupled to duration", "[u]")
+TEST_CASE("sub_record_merge_t::merge, ENAM winner duration edit replaces an intermediate magnitude edit", "[u]")
 {
 	auto enam_first = make_enam(79, 0, 0, 10, 40, 60);
 	auto enam_inter = make_enam(79, 0, 0, 10, 55, 60);
@@ -1994,8 +1992,9 @@ TEST_CASE("sub_record_merge_t::merge, ENAM magnitude pair not coupled to duratio
 	std::memcpy(&min_mag, result_subs[enam_idx].data.data() + 16, 4);
 	std::memcpy(&max_mag, result_subs[enam_idx].data.data() + 20, 4);
 
+	REQUIRE_FALSE(result.changed);
 	REQUIRE(duration == 99);
-	REQUIRE(min_mag == 55);
+	REQUIRE(min_mag == 40);
 	REQUIRE(max_mag == 60);
 }
 

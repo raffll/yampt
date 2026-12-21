@@ -255,6 +255,17 @@ Because `propagate()` targets both `untranslated` and `propagated` records, it s
 
 **This diverges from TES3Merge on purpose.** TES3Merge (`sources/TES3Merge/TES3Merge/Merger/LEVI.cs`) keys entries on `(ItemEditorId, PCLevelOfPrevious)` — item ID **and** level together — so a level change is treated as two distinct entries and both are kept (the merged list would show the item at both 13 and 14). yampt intentionally treats the PC level as a mergeable property of an occurrence instead, so a level edit resolves like any other field conflict. Do NOT "align" this back to TES3Merge's item+level key.
 
+## Effect Lists Merge as One Unit
+
+The ENAM sub-records of SPEL, ENCH and ALCH (the records with `enam_effect_list` in `record_behavior.cpp`) are one value, the whole effect list in order. `sub_record_merge_t::merge_enam_phase` collects each version's list and `select_effect_list` applies the 3-way rule to it: the last version (winner first, then intermediates from the highest priority down) whose list differs from Base in any way, whether an effect was added, removed, reordered or edited, wins with its complete list. A winner that did not change the list does not override an intermediate's change. Nothing is combined across plugins. When the selected list equals the winner's list, the record is left as the winner has it and nothing is written for the effects.
+
+Reason (user decision): a spell built from the effects of two plugins can be something no plugin has. Effects are stored by position, so removing a middle effect shifts the later ones, and the earlier per-slot merge turned Base A,B,C plus an intermediate A,C into A,C,C. The user's principle: a list whose entries depend on each other, like dialogue conditions and spell effects, can turn into something no plugin has when entries from different plugins are combined, so it is taken whole from one plugin. Leveled lists, NPCO/NPCS inventories and FACT reactions stay additive on purpose: the user wants the items of both plugins there, and a merged list is still a list every plugin could have written.
+
+Consequences:
+- The 8-effect limit needs no handling, because the list always comes from one plugin.
+- The record view still aligns effects by position (`conflict_slots`), the way the game reads them.
+- Do NOT reintroduce a per-slot or per-effect merge for these records, and do NOT fold this into the leveled, NPCO/NPCS or FACT keyed mechanisms. Each list mechanism stays separate.
+
 ## Flag Fields Merge Per Bit
 
 In the three-way sub-record merge, a schema field of type `flags_u8`/`flags_u16`/`flags_u32` merges **bit by bit**, not as a whole value. `merge_fields_three_way` (sub_record_merge.cpp) detects a flags field via `is_flags_field` and calls `merge_field_bits`: for each bit, if a plugin flipped it relative to the master and the winner did not, the plugin's bit is taken; the winner wins per bit on conflict; the last-listed plugin wins per bit among changers. Non-flag fields still merge whole-field.
@@ -299,11 +310,11 @@ ESM sub-record byte layouts that the merger and the conflict-slot builder both d
 - `npcs_layout` — NPCS spell/ability ID (32-byte fixed record).
 - `fact_layout` — FACT reaction value is a 4-byte int32 (paired with the ANAM faction name).
 
-The ENAM magnitude pair is ALSO registered as a `paired_merge_rule_t` in `record_behavior.cpp` (offsets 16/20) so min and max merge together from one plugin (see the ┌/└→🔗 pair-marker feature). The two must agree; both now derive from the same UESP-confirmed offsets.
+The ENAM magnitude pair is registered as a `paired_merge_rule_t` in `record_behavior.cpp` (offsets 16/20). The record view reads it for the pair marker (see the ┌/└→🔗 pair-marker feature), and the generic merge of INGR ENAM uses it. SPEL, ENCH and ALCH no longer merge ENAM per slot (see "Effect Lists Merge as One Unit"), so the rule only affects how their pair is displayed. Both derive from the same UESP-confirmed offsets.
 
 ### The three-way "intermediate claims a piece" predicate
 
-The core sub-record merge rule is: a piece (bit / byte span) is taken from an intermediate plugin only when the intermediate CHANGED it relative to the master (first), the winner did NOT change it, and the output still holds the master value (unclaimed). This "claim-once, last-changer-wins" predicate is named once as `intermediate_claims_bit` (masked bit form) and `intermediate_claims_span` (memcmp form) in `sub_record_merge.cpp`; `merge_field_bits`, `merge_bool_bit`, and `merge_value_field` all call it. Do not re-inline the `inter_changed && winner_unchanged && current_unclaimed` triple — edit the shared helper. (`merge_enam_slot_bytes` uses a deliberately distinct 2-way byte form because it builds its result fresh from the winner; it is not the same predicate.)
+The core sub-record merge rule is: a piece (bit / byte span) is taken from an intermediate plugin only when the intermediate CHANGED it relative to the master (first), the winner did NOT change it, and the output still holds the master value (unclaimed). This "claim-once, last-changer-wins" predicate is named once as `intermediate_claims_bit` (masked bit form) and `intermediate_claims_span` (memcmp form) in `sub_record_merge.cpp`; `merge_field_bits`, `merge_bool_bit`, and `merge_value_field` all call it. Do not re-inline the `inter_changed && winner_unchanged && current_unclaimed` triple — edit the shared helper.
 
 `merge_bool_bit` reuses `field_def_t::size` as a BIT INDEX (not a byte length) for `bool_bit` fields — a type pun that is intentional and load-bearing.
 

@@ -52,7 +52,7 @@ const mechanism_t & enam_slots()
 		{
 		    { merge_matrix_levels::enam_slot_first, merge_matrix_enam_cases::first_slot_cases },
 		    { merge_matrix_levels::enam_slot_last, merge_matrix_enam_cases::last_slot_cases },
-		    { merge_matrix_levels::enam_independent_slots, merge_matrix_enam_cases::independent_slot_cases },
+		    { merge_matrix_levels::enam_effect_list, merge_matrix_enam_cases::effect_list_cases },
 		    { merge_matrix_levels::enam_slot_field, merge_matrix_enam_cases::slot_field_cases },
 		},
 	};

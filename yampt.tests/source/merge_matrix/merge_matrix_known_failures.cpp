@@ -1,7 +1,6 @@
 #include "merge_matrix/merge_matrix_known_failures.hpp"
 namespace merge_matrix_known_failures {
 namespace {
-constexpr std::string_view enam_removal_reference = "ENAM slot removal by an intermediate is ignored";
 constexpr std::string_view npdt_removal_reference = "NPDT removal by an intermediate is ignored";
 constexpr std::string_view npdt_addition_reference = "NPDT addition by an intermediate is dropped when the winner lacks it";
 constexpr std::string_view npdt_changed_reference = "NPDT changed is reported when the result equals the winner";
@@ -12,11 +11,6 @@ constexpr std::string_view cell_water_reference = "CELL water group (INTV/WHGT) 
 const std::vector<known_failure_t> & known_failures()
 {
 	static const std::vector<known_failure_t> entries = {
-		{ "ALCH", "ENAM", 24, "P3.6", "B,-,B", "I3", enam_removal_reference },
-		{ "ALCH", "ENAM", 24, "P4.9", "B,B,-,B", "I3", enam_removal_reference },
-		{ "ALCH", "ENAM", 24, "extra", "B,v,-,B", "I3", enam_removal_reference },
-		{ "ALCH", "ENAM", 24, "P4.8", "B,-,B,B", "I3", enam_removal_reference },
-		{ "ALCH", "ENAM", 24, "extra", "B,-,-,B", "I3", enam_removal_reference },
 		{ "NPC_", "NPDT", 12, "P3.6", "B,-,B", "I3", npdt_removal_reference },
 		{ "NPC_", "NPDT", 12, "P4.9", "B,B,-,B", "I3", npdt_removal_reference },
 		{ "NPC_", "NPDT", 12, "extra", "B,v,-,B", "I3", npdt_removal_reference },
@@ -63,16 +57,6 @@ const std::vector<known_failure_t> & known_failures()
 		{ "NPC_", "NPDT", 52, "extra", "-,v,-,v", "I4", npdt_changed_reference },
 		{ "NPC_", "NPDT", 52, "extra", "-,-,v,v", "I4", npdt_changed_reference },
 		{ "NPC_", "NPDT", 52, "extra", "-,-,v,w", "I4", npdt_changed_reference },
-		{ "ENCH", "ENAM", 24, "P3.6", "B,-,B", "I3", enam_removal_reference },
-		{ "ENCH", "ENAM", 24, "P4.9", "B,B,-,B", "I3", enam_removal_reference },
-		{ "ENCH", "ENAM", 24, "extra", "B,v,-,B", "I3", enam_removal_reference },
-		{ "ENCH", "ENAM", 24, "P4.8", "B,-,B,B", "I3", enam_removal_reference },
-		{ "ENCH", "ENAM", 24, "extra", "B,-,-,B", "I3", enam_removal_reference },
-		{ "SPEL", "ENAM", 24, "P3.6", "B,-,B", "I3", enam_removal_reference },
-		{ "SPEL", "ENAM", 24, "P4.9", "B,B,-,B", "I3", enam_removal_reference },
-		{ "SPEL", "ENAM", 24, "extra", "B,v,-,B", "I3", enam_removal_reference },
-		{ "SPEL", "ENAM", 24, "P4.8", "B,-,B,B", "I3", enam_removal_reference },
-		{ "SPEL", "ENAM", 24, "extra", "B,-,-,B", "I3", enam_removal_reference },
 		{ "NPC_", "NPDT", 52, "3.2", "B,B,v", "I4", npdt_changed_reference, merge_matrix_levels::size_change, "sizes=52,52,12" },
 		{ "NPC_", "NPDT", 52, "3.2", "B,B,v", "I7", npdt_changed_reference, merge_matrix_levels::size_change, "sizes=52,52,12" },
 		{ "NPC_", "NPDT", 52, "3.2", "B,B,v", "I4", npdt_changed_reference, merge_matrix_levels::size_change, "sizes=12,12,52" },
@@ -185,21 +169,6 @@ const std::vector<known_failure_t> & known_failures()
 		{ "NPC_", "NPCO", 36, "3.1", "B,B,B", "I1", npco_duplicate_reference, merge_matrix_levels::keyed_duplicate, "key=key_duplicate twice tested key present" },
 		{ "NPC_", "NPCO", 36, "4.1", "B,B,B,B", "I1", npco_duplicate_reference, merge_matrix_levels::keyed_duplicate, "key=key_duplicate twice tested key absent" },
 		{ "NPC_", "NPCO", 36, "4.1", "B,B,B,B", "I1", npco_duplicate_reference, merge_matrix_levels::keyed_duplicate, "key=key_duplicate twice tested key present" },
-		{ "ALCH", "ENAM", 24, "P3.6", "B,-,B", "I3", enam_removal_reference, merge_matrix_levels::enam_slot_last, "slot=1" },
-		{ "ALCH", "ENAM", 24, "P4.9", "B,B,-,B", "I3", enam_removal_reference, merge_matrix_levels::enam_slot_last, "slot=1" },
-		{ "ALCH", "ENAM", 24, "extra", "B,v,-,B", "I3", enam_removal_reference, merge_matrix_levels::enam_slot_last, "slot=1" },
-		{ "ALCH", "ENAM", 24, "P4.8", "B,-,B,B", "I3", enam_removal_reference, merge_matrix_levels::enam_slot_last, "slot=1" },
-		{ "ALCH", "ENAM", 24, "extra", "B,-,-,B", "I3", enam_removal_reference, merge_matrix_levels::enam_slot_last, "slot=1" },
-		{ "ENCH", "ENAM", 24, "P3.6", "B,-,B", "I3", enam_removal_reference, merge_matrix_levels::enam_slot_last, "slot=1" },
-		{ "ENCH", "ENAM", 24, "P4.9", "B,B,-,B", "I3", enam_removal_reference, merge_matrix_levels::enam_slot_last, "slot=1" },
-		{ "ENCH", "ENAM", 24, "extra", "B,v,-,B", "I3", enam_removal_reference, merge_matrix_levels::enam_slot_last, "slot=1" },
-		{ "ENCH", "ENAM", 24, "P4.8", "B,-,B,B", "I3", enam_removal_reference, merge_matrix_levels::enam_slot_last, "slot=1" },
-		{ "ENCH", "ENAM", 24, "extra", "B,-,-,B", "I3", enam_removal_reference, merge_matrix_levels::enam_slot_last, "slot=1" },
-		{ "SPEL", "ENAM", 24, "P3.6", "B,-,B", "I3", enam_removal_reference, merge_matrix_levels::enam_slot_last, "slot=1" },
-		{ "SPEL", "ENAM", 24, "P4.9", "B,B,-,B", "I3", enam_removal_reference, merge_matrix_levels::enam_slot_last, "slot=1" },
-		{ "SPEL", "ENAM", 24, "extra", "B,v,-,B", "I3", enam_removal_reference, merge_matrix_levels::enam_slot_last, "slot=1" },
-		{ "SPEL", "ENAM", 24, "P4.8", "B,-,B,B", "I3", enam_removal_reference, merge_matrix_levels::enam_slot_last, "slot=1" },
-		{ "SPEL", "ENAM", 24, "extra", "B,-,-,B", "I3", enam_removal_reference, merge_matrix_levels::enam_slot_last, "slot=1" },
 		{ "LEVC", "INTV", 2, "P3.9", "B,-,v", "I2", leveled_removal_reference, merge_matrix_levels::leveled_item, "item=item_under_test" },
 		{ "LEVC", "INTV", 2, "extra", "B,B,-,v", "I2", leveled_removal_reference, merge_matrix_levels::leveled_item, "item=item_under_test" },
 		{ "LEVC", "INTV", 2, "extra", "B,v,-,v", "I2", leveled_removal_reference, merge_matrix_levels::leveled_item, "item=item_under_test" },

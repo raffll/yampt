@@ -166,7 +166,8 @@ General rule (any arity): scan versions highest-priority → Base; the first ver
 - A version absent for a unit that Base also lacks (and this version doesn't introduce) is not a changer — it contributes nothing.
 - Removal by an intermediate with an unchanged winner is kept (P3.6, P4.8/P4.9), per the "Removal From Master Is Intentional" decision in `../architecture/design-decisions.md`. The merged patch omits the unit.
 - **FRMR/reference exception:** for placed references, mere absence is NOT a removal — only an explicit `DELE` (or the moved-ref mechanism) removes. See `frmr-references.md`. This overrides the removal rows above for FRMR only.
-- Repeatable/keyed units (leveled entries, NPCO/NPCS/FACT, ENAM slots) apply these presence tables per key, not per record; union of keys with per-key resolution.
+- Repeatable/keyed units (leveled entries, NPCO/NPCS/FACT) apply these presence tables per key, not per record; union of keys with per-key resolution.
+- **Effect lists (ENAM in SPEL, ENCH, ALCH) are ONE unit, not per slot.** The whole list (every ENAM sub-record, in order) is the value: a version whose list differs from Base in any way (an effect added, removed, reordered or edited) is a changer, the last changer wins with its complete list, and nothing is combined across plugins. So Base A,B,C with an intermediate A,C and an unchanged winner gives A,C, and a later plugin that edits one effect replaces the intermediate's removal with its own whole list. A result equal to the winner's list is not written. See "Effect Lists Merge as One Unit" in `../architecture/design-decisions.md`.
 
 ### Conflict-detection semantics — `skip_non_existent`
 

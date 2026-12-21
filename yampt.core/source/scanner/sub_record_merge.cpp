@@ -15,7 +15,6 @@
 #include <stdexcept>
 #include <string_view>
 
-static constexpr size_t enam_slot_size = enam_layout::slot_size;
 static constexpr size_t record_header_size = record_layout::header_size;
 static constexpr size_t record_size_field_offset = record_layout::size_field_offset;
 static constexpr size_t record_size_field_length = record_layout::size_field_length;
@@ -471,70 +470,16 @@ static void fix_paired_fields(
 	}
 }
 
-static constexpr field_pair_rule_t enam_magnitude_pair = { enam_layout::magnitude_min_offset,
-	                                                       enam_layout::magnitude_max_offset,
-	                                                       enam_layout::magnitude_field_size };
-
-static void fix_magnitude_pair(
-    std::string & result,
-    size_t slot_offset,
-    const std::string & first,
-    const std::string & inter,
-    const std::string & winner)
+const std::vector<std::string> & sub_record_merge_t::select_effect_list(
+    const std::vector<std::vector<std::string>> & version_lists)
 {
-	std::string merged_slot = result.substr(slot_offset, enam_slot_size);
-	fix_paired_fields(merged_slot, first, inter, winner, &enam_magnitude_pair, 1);
-	result.replace(slot_offset, enam_slot_size, merged_slot);
-}
-
-static std::string merge_enam_slot_bytes(const char * first, const char * inter, const char * winner, size_t size)
-{
-	std::string result(winner, size);
-
-	for (size_t offset = 0; offset < size; ++offset)
+	for (size_t version_idx = version_lists.size() - 1; version_idx > 0; --version_idx)
 	{
-		if (inter[offset] != first[offset] && winner[offset] == first[offset])
-			result[offset] = inter[offset];
+		if (version_lists[version_idx] != version_lists.front())
+			return version_lists[version_idx];
 	}
 
-	return result;
-}
-
-std::string sub_record_merge_t::merge_enam_slots(
-    const std::vector<std::string> & first_enams,
-    const std::vector<std::string> & inter_enams,
-    const std::vector<std::string> & winner_enams)
-{
-	std::string result;
-
-	for (size_t slot = 0; slot < winner_enams.size(); ++slot)
-	{
-		if (slot >= first_enams.size() || slot >= inter_enams.size())
-		{
-			result += winner_enams[slot];
-			continue;
-		}
-
-		if (inter_enams[slot] == first_enams[slot])
-		{
-			result += winner_enams[slot];
-			continue;
-		}
-
-		result += merge_enam_slot_bytes(
-		    first_enams[slot].data(), inter_enams[slot].data(), winner_enams[slot].data(), enam_slot_size);
-
-		fix_magnitude_pair(
-		    result, result.size() - enam_slot_size, first_enams[slot], inter_enams[slot], winner_enams[slot]);
-	}
-
-	for (size_t slot = first_enams.size(); slot < inter_enams.size(); ++slot)
-	{
-		if (slot >= winner_enams.size())
-			result += inter_enams[slot];
-	}
-
-	return result;
+	return version_lists.front();
 }
 
 bool sub_record_merge_t::is_enam_record_type(const std::string & rec_type)
@@ -544,7 +489,7 @@ bool sub_record_merge_t::is_enam_record_type(const std::string & rec_type)
 
 sub_record_sequence_t sub_record_merge_t::replace_enam_entries(
     const sub_record_sequence_t & output,
-    const std::string & merged_enam_data)
+    const std::vector<std::string> & effects)
 {
 	sub_record_sequence_t result;
 
@@ -554,8 +499,8 @@ sub_record_sequence_t sub_record_merge_t::replace_enam_entries(
 			result.push_back(entry);
 	}
 
-	for (size_t offset = 0; offset + enam_slot_size <= merged_enam_data.size(); offset += enam_slot_size)
-		result.push_back({ "ENAM", merged_enam_data.substr(offset, enam_slot_size) });
+	for (const auto & effect : effects)
+		result.push_back({ "ENAM", effect });
 
 	return result;
 }
@@ -1742,7 +1687,7 @@ merge_result_t sub_record_merge_t::merge_generic(const merge_input_t & input)
 	const bool variable_size_merged = variable_size_result.merged_size_differing;
 
 	if (is_enam_record_type(input.rec_type))
-		output = merge_enam_phase(versions, first_subs, winner_subs, output);
+		output = merge_enam_phase(versions, output);
 
 	size_t keyed_list_spec_count = 0;
 	const auto * keyed_list_specs = keyed_list_specs_for(input.rec_type, keyed_list_spec_count);
@@ -1787,29 +1732,17 @@ merge_result_t sub_record_merge_t::merge_generic(const merge_input_t & input)
 
 sub_record_sequence_t sub_record_merge_t::merge_enam_phase(
     const std::vector<std::string> & versions,
-    const sub_record_sequence_t & first_subs,
-    const sub_record_sequence_t & winner_subs,
     const sub_record_sequence_t & output)
 {
-	const auto first_enams = collect_enam_data(first_subs);
-	std::string merged_enam_data;
+	std::vector<std::vector<std::string>> version_effects;
+	for (const auto & content : versions)
+		version_effects.push_back(collect_enam_data(parse_sub_records(content)));
 
-	for (const auto & slot : collect_enam_data(winner_subs))
-		merged_enam_data += slot;
+	const auto & selected_effects = select_effect_list(version_effects);
+	if (selected_effects == version_effects.back())
+		return output;
 
-	for (const auto version_idx : version_range::intermediate_indices_descending(versions.size()))
-	{
-		const auto inter_subs = parse_sub_records(versions[version_idx]);
-		const auto inter_enams = collect_enam_data(inter_subs);
-
-		std::vector<std::string> current_slots;
-		for (size_t offset = 0; offset + enam_slot_size <= merged_enam_data.size(); offset += enam_slot_size)
-			current_slots.push_back(merged_enam_data.substr(offset, enam_slot_size));
-
-		merged_enam_data = merge_enam_slots(first_enams, inter_enams, current_slots);
-	}
-
-	return replace_enam_entries(output, merged_enam_data);
+	return replace_enam_entries(output, selected_effects);
 }
 
 sub_record_sequence_t sub_record_merge_t::merge_keyed_list_phase(
