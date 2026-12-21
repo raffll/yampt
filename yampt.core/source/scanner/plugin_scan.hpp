@@ -1,7 +1,9 @@
 #pragma once
 
 #include "../decoder/conflict_slots.hpp"
+#include "cell_ref_localization.hpp"
 #include "conflict_enums.hpp"
+#include "frmr_resolution.hpp"
 #include "merge_patch_ops.hpp"
 #include "merge_patch_store.hpp"
 #include "plugin_index.hpp"
@@ -36,21 +38,8 @@ struct conflict_entry_t
 class plugin_scan_t
 {
 public:
-	// How the master byte of a placed reference resolves, following OpenMW (components/esm3/loadcell.cpp
-	// adjustRefNum and esmreader.cpp resolveParentFileIndices).
-	enum class frmr_master_state_t
-	{
-		own,                      // master byte 0: a new reference of the plugin itself
-		master,                   // names a master loaded before the plugin: a change to that master's reference
-		master_not_loaded_before, // names a master that is not loaded before the plugin: OpenMW treats it as own
-		invalid_master            // master byte larger than the plugin's master count: OpenMW treats it as own
-	};
-
-	struct frmr_master_problems_t
-	{
-		size_t master_not_loaded_before = 0;
-		size_t invalid_master = 0;
-	};
+	using frmr_master_state_t = frmr_resolution::frmr_master_state_t;
+	using frmr_master_problems_t = frmr_resolution::frmr_master_problems_t;
 
 	bool load_plugin(const std::string & path);
 	void set_active_plugin(const std::string & filename);
@@ -92,12 +81,13 @@ public:
 	// broken placed reference. Otherwise one first_broken_ref_reason per such plugin, joined with "; ". The CELL is
 	// then neither merged nor copied: the load order is wrong or a master is missing. Other record types: empty.
 	std::string record_broken_reason(const std::string & rec_type, const std::string & record_id);
-	using owner_filter_fn_t = std::function<bool(const std::string & owner_file)>;
+	using owner_filter_fn_t = cell_ref_localization::owner_filter_fn_t;
 	std::string frmr_owner_file(int plugin_idx, uint32_t raw_frmr) const;
 	std::string localize_cell_refs_to_active(
 	    int source_plugin,
 	    const std::string & content,
 	    const owner_filter_fn_t & is_owner_excluded);
+
 	struct sub_record_copy_t
 	{
 		std::string merge_content;
@@ -105,9 +95,11 @@ public:
 		std::string sub_type;
 		int binary_idx = -1;
 	};
+
 	// Copies one sub-record of a source record into the active record. The copied references get the master
 	// numbers localize_cell_refs_to_active gives them for a whole CELL.
 	patch_result_t patch_sub_record_from_plugin(int source_plugin, const sub_record_copy_t & copy);
+
 	struct field_copy_t
 	{
 		sub_record_copy_t sub_record;
@@ -115,6 +107,7 @@ public:
 		size_t sub_size = 0;
 		int field_idx = -1;
 	};
+
 	// Copies one field of a source record into the active record. The copied references get the master
 	// numbers localize_cell_refs_to_active gives them for a whole CELL.
 	patch_result_t patch_field_from_plugin(int source_plugin, const field_copy_t & copy);
@@ -132,14 +125,7 @@ public:
 	    const std::string & record_id,
 	    const std::string & content);
 
-	void add_active_lock(const merge_lock_t & lock);
-	void remove_active_lock(const merge_lock_t & lock);
-	bool has_active_lock(const merge_lock_t & lock) const;
-	std::vector<merge_lock_t> active_locks_for(const std::string & rec_type, const std::string & record_id) const;
-	const std::vector<merge_lock_t> & active_locks() const;
-	void set_active_locks(const std::vector<merge_lock_t> & locks);
 	const std::string * find_active_content(const std::string & rec_type, const std::string & record_id) const;
-	bool resync_locks_to_active(const std::string & rec_type, const std::string & record_id);
 	std::string read_record_content(int plugin_idx, size_t record_index);
 	void remove_from_active(const std::string & type, const std::string & id);
 	void recompute_single_conflict(const std::string & rec_type, const std::string & record_id);
@@ -185,7 +171,7 @@ private:
 	    const conflict_entry_t & entry,
 	    const std::vector<std::string> & contents) const;
 	void insert_or_update_version(version_descriptor_t desc);
-	int find_master_loaded_before(int plugin_idx, const std::string & master_filename) const;
+	frmr_resolution::master_lookup_t master_lookup() const;
 
 	struct loaded_plugin_t
 	{
@@ -212,7 +198,6 @@ private:
 	int m_active_plugin_idx = -1;
 
 	merge_patch_store_t m_active_store;
-	std::vector<merge_lock_t> m_merge_locks;
 
 	std::vector<conflict_entry_t> m_entries;
 	std::unordered_map<std::string, size_t> m_entry_lookup;

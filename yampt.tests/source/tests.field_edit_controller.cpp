@@ -57,7 +57,7 @@ TEST_CASE(
 
 	const auto original = build_weapon_record("iron_helm", "Iron Helm");
 	scan.copy_record_to_active_raw("WEAP", "iron_helm", original);
-	scan.add_active_lock(build_whole_record_lock("iron_helm", original));
+	session.locks().add(build_whole_record_lock("iron_helm", original));
 
 	field_edit_controller_t controller(session);
 	QSignalSpy locks_spy(&controller, &field_edit_controller_t::locks_resynced);
@@ -67,8 +67,8 @@ TEST_CASE(
 
 	REQUIRE(result.success);
 	REQUIRE(locks_spy.count() == 1);
-	REQUIRE(scan.active_locks().size() == 1);
-	REQUIRE(scan.active_locks()[0].frozen_content == *scan.find_active_content("WEAP", "iron_helm"));
+	REQUIRE(session.locks().all().size() == 1);
+	REQUIRE(session.locks().all()[0].frozen_content == *scan.find_active_content("WEAP", "iron_helm"));
 }
 
 TEST_CASE("field_edit_controller_t::commit_field_edit, edit of an unlocked record does not announce locks", "[u][qt]")

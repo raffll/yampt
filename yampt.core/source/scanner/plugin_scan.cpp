@@ -56,72 +56,31 @@ std::vector<std::string> plugin_scan_t::missing_masters(
     const std::vector<std::string> & declared_masters,
     const std::vector<std::string> & loaded_filenames)
 {
-	std::vector<std::string> missing;
-
-	for (const auto & declared : declared_masters)
-	{
-		const bool present =
-		    std::any_of(loaded_filenames.begin(), loaded_filenames.end(), [&declared](const std::string & loaded) {
-			return string_utils::case_insensitive_equal(declared, loaded);
-		});
-
-		if (!present)
-			missing.push_back(declared);
-	}
-
-	return missing;
+	return frmr_resolution::missing_masters(declared_masters, loaded_filenames);
 }
 
-int plugin_scan_t::find_master_loaded_before(int plugin_idx, const std::string & master_filename) const
+frmr_resolution::master_lookup_t plugin_scan_t::master_lookup() const
 {
-	for (int i = 0; i < plugin_idx; ++i)
-	{
-		if (string_utils::case_insensitive_equal(plugin_filename(i), master_filename))
-			return i;
-	}
-
-	return -1;
+	return { [this](int plugin_idx) -> const std::vector<std::string> & { return m_plugins[plugin_idx]->master_files; },
+		     [this](int plugin_idx) { return plugin_filename(plugin_idx); } };
 }
 
 plugin_scan_t::frmr_master_state_t plugin_scan_t::frmr_master_state(int plugin_idx, uint32_t raw_frmr) const
 {
-	const uint32_t local_master = raw_frmr >> 24;
-	if (local_master == 0)
-		return frmr_master_state_t::own;
-
-	const auto & masters = m_plugins[plugin_idx]->master_files;
-	if (local_master > masters.size())
-		return frmr_master_state_t::invalid_master;
-
-	if (find_master_loaded_before(plugin_idx, masters[local_master - 1]) < 0)
-		return frmr_master_state_t::master_not_loaded_before;
-
-	return frmr_master_state_t::master;
+	const auto lookup = master_lookup();
+	return frmr_resolution::master_state({ lookup, plugin_idx }, raw_frmr);
 }
 
 uint64_t plugin_scan_t::resolve_frmr(int plugin_idx, uint32_t raw_frmr) const
 {
-	const uint64_t own_owner = static_cast<uint64_t>(plugin_idx) << 32;
-
-	switch (frmr_master_state(plugin_idx, raw_frmr))
-	{
-	case frmr_master_state_t::own:
-	case frmr_master_state_t::master_not_loaded_before:
-		return own_owner | (raw_frmr & 0x00FFFFFF);
-	case frmr_master_state_t::invalid_master:
-		return own_owner | raw_frmr;
-	case frmr_master_state_t::master:
-		break;
-	}
-
-	const auto & master_filename = m_plugins[plugin_idx]->master_files[(raw_frmr >> 24) - 1];
-	return (static_cast<uint64_t>(find_master_loaded_before(plugin_idx, master_filename)) << 32) |
-	       (raw_frmr & 0x00FFFFFF);
+	const auto lookup = master_lookup();
+	return frmr_resolution::resolve_identity({ lookup, plugin_idx }, raw_frmr);
 }
 
 std::vector<plugin_scan_t::frmr_master_problems_t> plugin_scan_t::count_frmr_master_problems()
 {
 	std::vector<frmr_master_problems_t> problems(m_plugins.size());
+	const auto lookup = master_lookup();
 
 	for (int plugin_idx = 0; plugin_idx < static_cast<int>(m_plugins.size()); ++plugin_idx)
 	{
@@ -131,20 +90,9 @@ std::vector<plugin_scan_t::frmr_master_problems_t> plugin_scan_t::count_frmr_mas
 				continue;
 
 			const auto content = read_record_content(plugin_idx, rec.record_index);
-			sub_record_iter_t iter(content);
-			sub_record_view_t sub_view;
-
-			while (iter.next(sub_view))
-			{
-				if (sub_view.type != "FRMR")
-					continue;
-
-				const auto state = frmr_master_state(plugin_idx, read_frmr_raw_index(sub_view.data, sub_view.size));
-				if (state == frmr_master_state_t::master_not_loaded_before)
-					++problems[plugin_idx].master_not_loaded_before;
-				else if (state == frmr_master_state_t::invalid_master)
-					++problems[plugin_idx].invalid_master;
-			}
+			const auto cell_problems = frmr_resolution::count_master_problems({ lookup, plugin_idx }, content);
+			problems[plugin_idx].master_not_loaded_before += cell_problems.master_not_loaded_before;
+			problems[plugin_idx].invalid_master += cell_problems.invalid_master;
 		}
 	}
 
@@ -153,31 +101,14 @@ std::vector<plugin_scan_t::frmr_master_problems_t> plugin_scan_t::count_frmr_mas
 
 std::string plugin_scan_t::broken_ref_reason(int plugin_idx, uint32_t raw_frmr) const
 {
-	const auto state = frmr_master_state(plugin_idx, raw_frmr);
-	std::string reason;
-	if (state == frmr_master_state_t::master_not_loaded_before)
-		reason = "the placed reference names a master that is not loaded before it";
-	else if (state == frmr_master_state_t::invalid_master)
-		reason = "the placed reference has an invalid master number";
-	else
-		return {};
-	return "reference " + std::to_string(raw_frmr & 0x00FFFFFF) + " of " + plugin_filename(plugin_idx) + ": " + reason +
-	       " (the load order is wrong or a master is missing)";
+	const auto lookup = master_lookup();
+	return frmr_resolution::broken_ref_reason({ lookup, plugin_idx }, raw_frmr);
 }
 
 std::string plugin_scan_t::first_broken_ref_reason(int plugin_idx, const std::string & content) const
 {
-	sub_record_iter_t iter(content);
-	sub_record_view_t sub_view;
-	while (iter.next(sub_view))
-	{
-		if (sub_view.type != "FRMR")
-			continue;
-		auto reason = broken_ref_reason(plugin_idx, read_frmr_raw_index(sub_view.data, sub_view.size));
-		if (!reason.empty())
-			return reason;
-	}
-	return {};
+	const auto lookup = master_lookup();
+	return frmr_resolution::first_broken_ref_reason({ lookup, plugin_idx }, content);
 }
 
 std::string plugin_scan_t::record_broken_reason(const std::string & rec_type, const std::string & record_id)
@@ -208,80 +139,8 @@ std::string plugin_scan_t::record_broken_reason(const std::string & rec_type, co
 
 std::string plugin_scan_t::frmr_owner_file(int plugin_idx, uint32_t raw_frmr) const
 {
-	const uint32_t local_master = raw_frmr >> 24;
-	if (local_master == 0)
-		return plugin_filename(plugin_idx);
-
-	const auto & masters = m_plugins[plugin_idx]->master_files;
-	if (local_master - 1 >= masters.size())
-		return {};
-
-	return masters[local_master - 1];
-}
-
-static bool is_ref_group_end(const std::string & sub_type)
-{
-	return sub_type == "FRMR" || sub_type == "NAM0" || sub_type == "MVRF";
-}
-
-static bool is_ref_number_sub(const std::string & sub_type)
-{
-	return sub_type == "FRMR" || sub_type == "MVRF";
-}
-
-static void write_record_body_size(std::string & content)
-{
-	const auto body_size = domain_types::convert_uint_to_string_byte_array(content.size() - 16);
-	content.replace(4, 4, body_size);
-}
-
-static int find_master_position(const std::vector<std::string> & masters, const std::string & filename)
-{
-	for (size_t i = 0; i < masters.size(); ++i)
-	{
-		if (string_utils::case_insensitive_equal(masters[i], filename))
-			return static_cast<int>(i);
-	}
-
-	return -1;
-}
-
-namespace {
-struct ref_span_t
-{
-	size_t start_offset;
-	size_t frmr_offset;
-	size_t end_offset;
-	uint32_t raw_frmr;
-};
-} // namespace
-
-static std::vector<ref_span_t> collect_ref_spans(const std::string & content)
-{
-	std::vector<ref_span_t> spans;
-	size_t marker_offset = std::string::npos;
-	sub_record_iter_t iter(content);
-	sub_record_view_t view;
-	while (iter.next(view))
-	{
-		if (!spans.empty() && spans.back().end_offset == 0 && is_ref_group_end(view.type))
-			spans.back().end_offset = view.offset;
-
-		if (view.type == "MVRF")
-			marker_offset = view.offset;
-		else if (view.type != "CNDT" && view.type != "FRMR")
-			marker_offset = std::string::npos;
-
-		if (view.type != "FRMR")
-			continue;
-
-		const auto start_offset = marker_offset == std::string::npos ? view.offset : marker_offset;
-		spans.push_back({ start_offset, view.offset, 0, read_frmr_raw_index(view.data, view.size) });
-		marker_offset = std::string::npos;
-	}
-	if (!spans.empty() && spans.back().end_offset == 0)
-		spans.back().end_offset = content.size();
-	return spans;
+	const auto lookup = master_lookup();
+	return frmr_resolution::owner_file({ lookup, plugin_idx }, raw_frmr);
 }
 
 std::string plugin_scan_t::localize_cell_refs_to_active(
@@ -292,54 +151,15 @@ std::string plugin_scan_t::localize_cell_refs_to_active(
 	if (m_active_plugin_idx < 0 || source_plugin == m_active_plugin_idx)
 		return content;
 
-	auto & active_masters = m_plugins[m_active_plugin_idx]->master_files;
-
-	const auto spans = collect_ref_spans(content);
-
-	std::string result = content;
-	for (auto it_span = spans.rbegin(); it_span != spans.rend(); ++it_span)
-	{
-		// A record with a broken reference is blocked before it gets here (record_broken_reason). The master byte of
-		// such a reference names no owner, so it is left as it is.
-		if (!broken_ref_reason(source_plugin, it_span->raw_frmr).empty())
-			continue;
-
-		const auto owner = frmr_owner_file(source_plugin, it_span->raw_frmr);
-		if (is_owner_excluded && is_owner_excluded(owner))
-		{
-			app_logger_t::add_log(
-			    "[debug] cell reference " + std::to_string(it_span->raw_frmr & 0x00FFFFFF) + " of \"" + owner +
-			        "\" left out of the active plugin\n",
-			    true);
-			result.erase(it_span->start_offset, it_span->end_offset - it_span->start_offset);
-			continue;
-		}
-
-		int position = find_master_position(active_masters, owner);
-		if (position < 0)
-		{
-			active_masters.push_back(owner);
-			position = static_cast<int>(active_masters.size()) - 1;
-		}
-
-		const uint32_t localized = (static_cast<uint32_t>(position + 1) << 24) | (it_span->raw_frmr & 0x00FFFFFF);
-		std::memcpy(&result[it_span->frmr_offset + 8], &localized, sizeof(uint32_t));
-
-		if (it_span->start_offset != it_span->frmr_offset)
-			std::memcpy(&result[it_span->start_offset + 8], &localized, sizeof(uint32_t));
-	}
-
-	if (result.size() != content.size())
-		write_record_body_size(result);
-
-	return result;
+	const auto lookup = master_lookup();
+	return cell_ref_localization::localize_refs(
+	    { { lookup, source_plugin }, content, m_plugins[m_active_plugin_idx]->master_files, is_owner_excluded });
 }
 
 patch_result_t plugin_scan_t::patch_sub_record_from_plugin(int source_plugin, const sub_record_copy_t & copy)
 {
 	const auto localized_source = localize_cell_refs_to_active(source_plugin, copy.source_content, {});
-	return merge_patch_ops_t::patch_sub_record(
-	    copy.merge_content, localized_source, copy.sub_type, copy.binary_idx);
+	return merge_patch_ops_t::patch_sub_record(copy.merge_content, localized_source, copy.sub_type, copy.binary_idx);
 }
 
 patch_result_t plugin_scan_t::patch_field_from_plugin(int source_plugin, const field_copy_t & copy)
@@ -358,34 +178,11 @@ patch_result_t plugin_scan_t::patch_field_from_plugin(int source_plugin, const f
 
 std::vector<std::string> plugin_scan_t::active_ref_owner_files() const
 {
-	std::vector<std::string> owners;
 	if (m_active_plugin_idx < 0)
-		return owners;
+		return {};
 
-	for (size_t i = 0; i < m_active_store.count(); ++i)
-	{
-		if (m_active_store.record_type(i) != "CELL")
-			continue;
-
-		const auto & content = m_active_store.record_content(i);
-		sub_record_iter_t iter(content);
-		sub_record_view_t view;
-		while (iter.next(view))
-		{
-			if (!is_ref_number_sub(view.type))
-				continue;
-
-			const uint32_t raw_frmr = read_frmr_raw_index(view.data, view.size);
-			if ((raw_frmr >> 24) == 0)
-				continue;
-
-			const auto owner = frmr_owner_file(m_active_plugin_idx, raw_frmr);
-			if (!owner.empty() && find_master_position(owners, owner) < 0)
-				owners.push_back(owner);
-		}
-	}
-
-	return owners;
+	const auto lookup = master_lookup();
+	return cell_ref_localization::active_ref_owner_files(m_active_store, { lookup, m_active_plugin_idx });
 }
 
 void plugin_scan_t::rebase_active_masters(const std::vector<std::string> & new_masters)
@@ -393,62 +190,8 @@ void plugin_scan_t::rebase_active_masters(const std::vector<std::string> & new_m
 	if (m_active_plugin_idx < 0)
 		return;
 
-	auto & active_masters = m_plugins[m_active_plugin_idx]->master_files;
-
-	std::vector<std::pair<std::string, std::string>> rebased;
-	for (size_t i = 0; i < m_active_store.count(); ++i)
-	{
-		if (m_active_store.record_type(i) != "CELL")
-			continue;
-
-		std::string content = m_active_store.record_content(i);
-		bool changed = false;
-		sub_record_iter_t iter(m_active_store.record_content(i));
-		sub_record_view_t view;
-		while (iter.next(view))
-		{
-			if (!is_ref_number_sub(view.type))
-				continue;
-
-			const uint32_t raw_frmr = read_frmr_raw_index(view.data, view.size);
-			const uint32_t local_master = raw_frmr >> 24;
-			if (local_master == 0)
-				continue;
-
-			if (local_master - 1 >= active_masters.size())
-			{
-				app_logger_t::add_log(
-				    "[error] rebase masters: CELL \"" + m_active_store.record_id(i) + "\" reference " +
-				    std::to_string(raw_frmr & 0x00FFFFFF) + " names master " + std::to_string(local_master) +
-				    " but the active plugin has " + std::to_string(active_masters.size()) + " masters\r\n");
-				continue;
-			}
-
-			const int position = find_master_position(new_masters, active_masters[local_master - 1]);
-			if (position < 0)
-			{
-				app_logger_t::add_log(
-				    "[error] rebase masters: CELL \"" + m_active_store.record_id(i) + "\" reference owner \"" +
-				    active_masters[local_master - 1] + "\" is not in the new master list\r\n");
-				continue;
-			}
-
-			const uint32_t rebased_frmr = (static_cast<uint32_t>(position + 1) << 24) | (raw_frmr & 0x00FFFFFF);
-			if (rebased_frmr == raw_frmr)
-				continue;
-
-			std::memcpy(&content[view.offset + 8], &rebased_frmr, sizeof(uint32_t));
-			changed = true;
-		}
-
-		if (changed)
-			rebased.emplace_back(m_active_store.record_id(i), std::move(content));
-	}
-
-	for (const auto & [record_id, content] : rebased)
-		m_active_store.update_or_add("CELL", record_id, content);
-
-	active_masters = new_masters;
+	cell_ref_localization::rebase_active_masters(
+	    { m_active_store, m_plugins[m_active_plugin_idx]->master_files, new_masters });
 }
 
 void plugin_scan_t::insert_or_update_version(version_descriptor_t desc)
@@ -553,6 +296,7 @@ void plugin_scan_t::run_entry_computation(const conflict_entry_t & entry, const 
 		    "conflict computation failed for " + describe_entry_versions(entry) + ": " + error.what());
 	}
 }
+
 std::string plugin_scan_t::capture_computation_failure(const std::function<void()> & computation)
 {
 	try
@@ -565,6 +309,7 @@ std::string plugin_scan_t::capture_computation_failure(const std::function<void(
 		return std::string("[error] ") + error.what();
 	}
 }
+
 static void run_worker_capturing_failure(std::exception_ptr & failure, const std::function<void()> & worker_body)
 {
 	try
@@ -576,6 +321,7 @@ static void run_worker_capturing_failure(std::exception_ptr & failure, const std
 		failure = std::current_exception();
 	}
 }
+
 static void rethrow_first_failure(const std::vector<std::exception_ptr> & failures)
 {
 	for (const auto & failure : failures)
@@ -584,6 +330,7 @@ static void rethrow_first_failure(const std::vector<std::exception_ptr> & failur
 			std::rethrow_exception(failure);
 	}
 }
+
 void plugin_scan_t::process_entry_range(size_t begin_index, size_t end_index)
 {
 	for (size_t entry_index = begin_index; entry_index < end_index; ++entry_index)
@@ -603,6 +350,7 @@ void plugin_scan_t::process_entry_range(size_t begin_index, size_t end_index)
 		});
 	}
 }
+
 void plugin_scan_t::compute_all_conflicts(const conflict_progress_fn_t & progress_fn)
 {
 	const size_t total_entries = m_entries.size();
@@ -631,8 +379,7 @@ void plugin_scan_t::compute_all_conflicts(const conflict_progress_fn_t & progres
 			workers.emplace_back([this, chunk_start, chunk_end, &failure]
 			{
 				run_worker_capturing_failure(
-				    failure,
-				    [this, chunk_start, chunk_end] { process_entry_range(chunk_start, chunk_end); });
+				    failure, [this, chunk_start, chunk_end] { process_entry_range(chunk_start, chunk_end); });
 			});
 
 			++worker_slot;
@@ -1081,90 +828,10 @@ void plugin_scan_t::copy_record_to_active_raw(
 	m_active_store.update_or_add(rec_type, record_id, content);
 }
 
-void plugin_scan_t::add_active_lock(const merge_lock_t & lock)
-{
-	for (auto & existing : m_merge_locks)
-	{
-		if (existing.same_target(lock))
-		{
-			existing = lock;
-			return;
-		}
-	}
-
-	m_merge_locks.push_back(lock);
-}
-
-void plugin_scan_t::remove_active_lock(const merge_lock_t & lock)
-{
-	auto it = std::remove_if(m_merge_locks.begin(), m_merge_locks.end(), [&](const merge_lock_t & existing) {
-		return existing.same_target(lock);
-	});
-	m_merge_locks.erase(it, m_merge_locks.end());
-}
-
-bool plugin_scan_t::has_active_lock(const merge_lock_t & lock) const
-{
-	for (const auto & existing : m_merge_locks)
-	{
-		if (existing.same_target(lock))
-			return true;
-	}
-
-	return false;
-}
-
-std::vector<merge_lock_t> plugin_scan_t::active_locks_for(const std::string & rec_type, const std::string & record_id)
-    const
-{
-	std::vector<merge_lock_t> result;
-	for (const auto & lock : m_merge_locks)
-	{
-		if (lock.rec_type == rec_type && lock.record_id == record_id)
-			result.push_back(lock);
-	}
-
-	return result;
-}
-
-const std::vector<merge_lock_t> & plugin_scan_t::active_locks() const
-{
-	return m_merge_locks;
-}
-
-void plugin_scan_t::set_active_locks(const std::vector<merge_lock_t> & locks)
-{
-	m_merge_locks = locks;
-}
-
 const std::string * plugin_scan_t::find_active_content(const std::string & rec_type, const std::string & record_id)
     const
 {
 	return m_active_store.find_content(rec_type, record_id);
-}
-
-bool plugin_scan_t::resync_locks_to_active(const std::string & rec_type, const std::string & record_id)
-{
-	const auto * active_content = find_active_content(rec_type, record_id);
-	if (active_content == nullptr)
-		return false;
-
-	bool any_lock_resynced = false;
-
-	for (auto & lock : m_merge_locks)
-	{
-		if (lock.rec_type != rec_type || lock.record_id != record_id)
-			continue;
-
-		lock.frozen_content = *active_content;
-		any_lock_resynced = true;
-
-		if (lock.scope == lock_scope_t::group)
-			lock.group_members =
-			    sub_record_merge_t::group_members_in_range(lock.frozen_content, lock.group_start, lock.group_end);
-	}
-
-	return any_lock_resynced;
 }
 
 void plugin_scan_t::remove_from_active(const std::string & type, const std::string & id)

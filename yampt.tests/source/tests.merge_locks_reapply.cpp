@@ -99,11 +99,12 @@ merge_lock_t make_typed_lock(
 TEST_CASE("merge_locks_reapply::reapply, whole record lock restores the frozen record", "[i]")
 {
 	plugin_scan_t scan;
+	merge_lock_set_t locks;
 	scan.set_active_plugin("Merged Patch.esp");
 	scan.copy_record_to_active_raw("ACTI", "lock_acti", make_acti("lock_acti", "Changed"));
-	scan.set_active_locks({ make_lock(lock_scope_t::whole_record, make_acti("lock_acti", "Frozen")) });
+	locks.replace_all({ make_lock(lock_scope_t::whole_record, make_acti("lock_acti", "Frozen")) });
 
-	merge_locks_reapply::reapply(scan);
+	merge_locks_reapply::reapply(scan, locks);
 
 	REQUIRE(active_content_of(scan) == make_acti("lock_acti", "Frozen"));
 }
@@ -111,11 +112,12 @@ TEST_CASE("merge_locks_reapply::reapply, whole record lock restores the frozen r
 TEST_CASE("merge_locks_reapply::reapply, sub-record lock restores that sub-record only", "[i]")
 {
 	plugin_scan_t scan;
+	merge_lock_set_t locks;
 	scan.set_active_plugin("Merged Patch.esp");
 	scan.copy_record_to_active_raw("ACTI", "lock_acti", make_acti("lock_acti", "Changed"));
-	scan.set_active_locks({ make_lock(lock_scope_t::sub_record, make_acti("lock_acti", "Frozen")) });
+	locks.replace_all({ make_lock(lock_scope_t::sub_record, make_acti("lock_acti", "Frozen")) });
 
-	merge_locks_reapply::reapply(scan);
+	merge_locks_reapply::reapply(scan, locks);
 
 	REQUIRE(active_content_of(scan) == make_acti("lock_acti", "Frozen"));
 }
@@ -123,10 +125,11 @@ TEST_CASE("merge_locks_reapply::reapply, sub-record lock restores that sub-recor
 TEST_CASE("merge_locks_reapply::reapply, sub-record lock without the active record changes nothing", "[i]")
 {
 	plugin_scan_t scan;
+	merge_lock_set_t locks;
 	scan.set_active_plugin("Merged Patch.esp");
-	scan.set_active_locks({ make_lock(lock_scope_t::sub_record, make_acti("lock_acti", "Frozen")) });
+	locks.replace_all({ make_lock(lock_scope_t::sub_record, make_acti("lock_acti", "Frozen")) });
 
-	merge_locks_reapply::reapply(scan);
+	merge_locks_reapply::reapply(scan, locks);
 
 	REQUIRE(scan.find_active_content("ACTI", "lock_acti") == nullptr);
 }
@@ -134,12 +137,12 @@ TEST_CASE("merge_locks_reapply::reapply, sub-record lock without the active reco
 TEST_CASE("merge_locks_reapply::reapply, sub-record lock missing from the frozen record changes nothing", "[i]")
 {
 	plugin_scan_t scan;
+	merge_lock_set_t locks;
 	scan.set_active_plugin("Merged Patch.esp");
 	scan.copy_record_to_active_raw("ACTI", "lock_acti", make_acti("lock_acti", "Changed"));
-	scan.set_active_locks(
-	    { make_lock(lock_scope_t::sub_record, make_record("ACTI", make_sub("NAME", "lock_acti\0"))) });
+	locks.replace_all({ make_lock(lock_scope_t::sub_record, make_record("ACTI", make_sub("NAME", "lock_acti\0"))) });
 
-	merge_locks_reapply::reapply(scan);
+	merge_locks_reapply::reapply(scan, locks);
 
 	REQUIRE(active_content_of(scan) == make_acti("lock_acti", "Changed"));
 }
@@ -166,14 +169,15 @@ TEST_CASE("merge_locks_reapply::capture_content, record not in the active plugin
 TEST_CASE("merge_locks_reapply::reapply, field lock restores that field only", "[i]")
 {
 	plugin_scan_t scan;
+	merge_lock_set_t locks;
 	scan.set_active_plugin("Merged Patch.esp");
 	scan.copy_record_to_active_raw("CELL", "lock_cell", make_cell(5, 10));
 	auto lock = make_typed_lock("CELL", "lock_cell", lock_scope_t::field, make_cell(99, 77));
 	lock.sub_type = "DATA";
 	lock.sub_size = 12;
 	lock.field_index = 1;
-	scan.set_active_locks({ lock });
-	merge_locks_reapply::reapply(scan);
+	locks.replace_all({ lock });
+	merge_locks_reapply::reapply(scan, locks);
 	const auto * content = scan.find_active_content("CELL", "lock_cell");
 	REQUIRE(content != nullptr);
 	REQUIRE(*content == make_cell(99, 10));
@@ -182,6 +186,7 @@ TEST_CASE("merge_locks_reapply::reapply, field lock restores that field only", "
 TEST_CASE("merge_locks_reapply::reapply, bit lock restores that bit only", "[i]")
 {
 	plugin_scan_t scan;
+	merge_lock_set_t locks;
 	scan.set_active_plugin("Merged Patch.esp");
 	scan.copy_record_to_active_raw("BODY", "lock_body", make_body(static_cast<char>(0x02)));
 	auto lock = make_typed_lock("BODY", "lock_body", lock_scope_t::bit, make_body(static_cast<char>(0x01)));
@@ -189,8 +194,8 @@ TEST_CASE("merge_locks_reapply::reapply, bit lock restores that bit only", "[i]"
 	lock.sub_size = 4;
 	lock.field_index = 2;
 	lock.bit_index = 0;
-	scan.set_active_locks({ lock });
-	merge_locks_reapply::reapply(scan);
+	locks.replace_all({ lock });
+	merge_locks_reapply::reapply(scan, locks);
 	const auto * content = scan.find_active_content("BODY", "lock_body");
 	REQUIRE(content != nullptr);
 	REQUIRE(*content == make_body(static_cast<char>(0x03)));
@@ -199,12 +204,13 @@ TEST_CASE("merge_locks_reapply::reapply, bit lock restores that bit only", "[i]"
 TEST_CASE("merge_locks_reapply::reapply, group lock restores the group members", "[i]")
 {
 	plugin_scan_t scan;
+	merge_lock_set_t locks;
 	scan.set_active_plugin("Merged Patch.esp");
 	scan.copy_record_to_active_raw("ARMO", "lock_armo", make_armor("old_male", "old_female"));
 	auto lock = make_typed_lock("ARMO", "lock_armo", lock_scope_t::group, make_armor("new_male", "new_female"));
 	lock.group_members = { { "BNAM", 1 }, { "CNAM", 2 } };
-	scan.set_active_locks({ lock });
-	merge_locks_reapply::reapply(scan);
+	locks.replace_all({ lock });
+	merge_locks_reapply::reapply(scan, locks);
 	const auto * content = scan.find_active_content("ARMO", "lock_armo");
 	REQUIRE(content != nullptr);
 	REQUIRE(*content == make_armor("new_male", "new_female"));
@@ -213,10 +219,11 @@ TEST_CASE("merge_locks_reapply::reapply, group lock restores the group members",
 TEST_CASE("merge_locks_reapply::reapply, group lock without the active record changes nothing", "[i]")
 {
 	plugin_scan_t scan;
+	merge_lock_set_t locks;
 	scan.set_active_plugin("Merged Patch.esp");
 	auto lock = make_typed_lock("ARMO", "lock_armo", lock_scope_t::group, make_armor("new_male", "new_female"));
 	lock.group_members = { { "BNAM", 1 }, { "CNAM", 2 } };
-	scan.set_active_locks({ lock });
-	merge_locks_reapply::reapply(scan);
+	locks.replace_all({ lock });
+	merge_locks_reapply::reapply(scan, locks);
 	REQUIRE(scan.find_active_content("ARMO", "lock_armo") == nullptr);
 }

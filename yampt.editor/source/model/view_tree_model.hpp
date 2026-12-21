@@ -9,6 +9,7 @@
 #include <scanner/conflict_detector.hpp>
 #include <scanner/handler_parser.hpp>
 #include <scanner/merge_exclusions.hpp>
+#include <scanner/merge_lock_set.hpp>
 #include <scanner/merged_patch_exclusion.hpp>
 #include <scanner/plugin_scan.hpp>
 #include <scanner/record_conflict.hpp>
@@ -74,6 +75,7 @@ public:
 	}
 
 	void set_patch_plugins(const std::set<std::string> * patch);
+	void set_merge_locks(const merge_lock_set_t * locks);
 	void set_merge_excludes(const std::string & serialized);
 	void set_conflict_display_scope(const conflict_sub_record_filter::display_scope_t & scope);
 	void set_editable_columns(const editable_column_set_t * editable);
@@ -278,6 +280,7 @@ private:
 	mutable std::vector<view_node_t> m_filtered_rows;
 	mutable bool m_filter_dirty = true;
 	const std::set<std::string> * m_patch_plugins = nullptr;
+	const merge_lock_set_t * m_merge_locks = nullptr;
 	const editable_column_set_t * m_editable_columns = nullptr;
 	plugin_scan_t * m_scan_for_header = nullptr;
 	editor_appearance_t m_appearance;

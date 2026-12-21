@@ -1,8 +1,8 @@
 #include "../view/plugin_workspace_view.hpp"
 #include "state_dump.hpp"
 #include <utility/app_logger.hpp>
-#include <settings_store.hpp>
 #include <filesystem>
+#include <settings_store.hpp>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -72,7 +72,7 @@ QJsonObject context_to_json(
 	const auto locks_path = workspace.automation_active_plugin_controller().merged_patch_locks_path();
 	locks["file"] = QString::fromStdString(locks_path);
 	locks["file_exists"] = !locks_path.empty() && QFile::exists(QString::fromStdString(locks_path));
-	locks["count"] = static_cast<int>(scan.active_locks().size());
+	locks["count"] = static_cast<int>(session.locks().all().size());
 
 	QJsonObject view;
 	view["codepage"] = editor_values.display_codepage;

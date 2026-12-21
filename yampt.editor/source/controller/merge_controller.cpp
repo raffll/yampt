@@ -572,16 +572,16 @@ void merge_controller_t::remove_record_from_active(const std::string & rec_type,
 
 bool merge_controller_t::is_active_locked(const merge_lock_t & lock) const
 {
-	return m_session.scan().has_active_lock(lock);
+	return m_session.locks().has(lock);
 }
 
 void merge_controller_t::relock_after_edit(const std::string & rec_type, const std::string & record_id)
 {
-	const auto existing_locks = m_session.scan().active_locks_for(rec_type, record_id);
+	const auto existing_locks = m_session.locks().locks_for(rec_type, record_id);
 	if (existing_locks.empty())
 		return;
 
-	m_session.scan().resync_locks_to_active(rec_type, record_id);
+	m_session.resync_locks_to_active(rec_type, record_id);
 
 	m_active_plugin.persist_active_locks();
 	m_log("[info] re-locked " + rec_type + ":" + record_id + " to edited value");
@@ -594,9 +594,9 @@ std::string merge_controller_t::capture_locked_content(const merge_lock_t & lock
 
 void merge_controller_t::toggle_active_lock(const merge_lock_t & lock)
 {
-	if (m_session.scan().has_active_lock(lock))
+	if (m_session.locks().has(lock))
 	{
-		m_session.scan().remove_active_lock(lock);
+		m_session.locks().remove(lock);
 		m_log("[info] unlocked " + lock.rec_type + ":" + lock.record_id + " in merged patch");
 	}
 	else
@@ -613,12 +613,12 @@ void merge_controller_t::toggle_active_lock(const merge_lock_t & lock)
 			stored.group_members =
 			    sub_record_merge_t::group_members_in_range(stored.frozen_content, stored.group_start, stored.group_end);
 
-		m_session.scan().add_active_lock(stored);
+		m_session.locks().add(stored);
 		m_log("[info] locked " + lock.rec_type + ":" + lock.record_id + " in merged patch");
 		app_logger_t::add_log(
 		    "[debug] lock scope " + std::to_string(static_cast<int>(stored.scope)) + " sub \"" + stored.sub_type +
 		        "\" field " + std::to_string(stored.field_index) + " bit " + std::to_string(stored.bit_index) + ", " +
-		        std::to_string(m_session.scan().active_locks().size()) + " locks\n",
+		        std::to_string(m_session.locks().all().size()) + " locks\n",
 		    true);
 	}
 
@@ -639,7 +639,7 @@ int merge_controller_t::create_merge_records()
 	app_logger_t::add_log(
 	    "[debug] auto-merge: " + std::to_string(config.exclusions.rules().size()) + " exclusion rules, " +
 	        std::to_string(config.patch_plugins.size()) + " guard patches, " +
-	        std::to_string(m_session.scan().active_locks().size()) + " locks\n",
+	        std::to_string(m_session.locks().all().size()) + " locks\n",
 	    true);
 
 	auto_merge_t merge(m_session.scan());
@@ -648,7 +648,7 @@ int merge_controller_t::create_merge_records()
 		merge.set_progress_callback(m_progress);
 	const auto counters = merge.execute();
 
-	merge_locks_reapply::reapply(m_session.scan());
+	merge_locks_reapply::reapply(m_session.scan(), m_session.locks());
 
 	for (const auto & entry : merge.log_entries())
 		m_log(entry.message);

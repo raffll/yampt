@@ -15,7 +15,7 @@ class nav_tree_view_t : public QWidget
 	Q_OBJECT
 
 public:
-	explicit nav_tree_view_t(plugin_scan_t & scan, QWidget * parent = nullptr);
+	nav_tree_view_t(plugin_scan_t & scan, const merge_lock_set_t & locks, QWidget * parent = nullptr);
 
 	void rebuild();
 	void rebuild_preserving_state();
