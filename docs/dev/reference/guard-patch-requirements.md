@@ -60,8 +60,8 @@ Merged Patch.esp (required)                 no record (the guard's 5 items win)
 
 Planned with the feature: in the record view, grey marks the units where the guard disagrees with what is behind it (rule 1), and purple marks the guard values that win.
 
-## Open questions
+## Decisions
 
-1. With two guard plugins, does the second treat the first guard's result as its `P`?
-2. A plugin after the guard with a value equal to neither `M` nor `G` wins by rule 3. Is that right?
-3. Do deleting or adding a whole record, or a whole list entry, follow the same rules?
+1. Only one guard plugin is allowed. The mark is meant for a patch such as Patch for Purists that settles conflicts between the plugins before it; the UI and the manual say so, and marking a second plugin replaces the first.
+2. Plugins after the guard merge by the normal 3-way rules (rule 3).
+3. Removals and additions count as changes. Rules 1 and 2 apply to the presence of a whole record or a list entry as to a value: a record or entry that a plugin before the guard deleted and the guard has is restored; a list entry that a plugin before the guard added and the guard's list does not have is removed, because the guard's absence is its change (in game the guard's later record drops it too). A record the guard does not define merges normally (rule 4).
