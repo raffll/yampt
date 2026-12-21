@@ -12,6 +12,7 @@ constexpr std::string_view independent_bit = "independent_bit";
 constexpr std::string_view independent_header_bit = "independent_header_bit";
 constexpr std::string_view trailing_null = "trailing_null";
 constexpr std::string_view empty_value = "empty_value";
+constexpr std::string_view empty_sub_record = "empty_sub_record";
 constexpr std::string_view size_change = "size_change";
 constexpr std::string_view leveled_item = "leveled_item";
 constexpr std::string_view leveled_occurrence = "leveled_occurrence";

@@ -17,6 +17,7 @@ const std::vector<std::string_view> & all_generic_levels()
 		merge_matrix_levels::independent_header_bit,
 		merge_matrix_levels::trailing_null,
 		merge_matrix_levels::empty_value,
+		merge_matrix_levels::empty_sub_record,
 	};
 	return levels;
 }

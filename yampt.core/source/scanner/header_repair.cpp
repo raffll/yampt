@@ -42,9 +42,6 @@ static std::vector<sub_record_location_t> find_all_sub_records(
 		const auto sub_type = content.substr(scan_pos, 4);
 		const auto sub_size = domain_types::convert_string_byte_array_to_uint(content.substr(scan_pos + 4, 4));
 
-		if (sub_size == 0)
-			break;
-
 		if (scan_pos + sub_record_header_size + sub_size > content.size())
 			break;
 
@@ -58,7 +55,7 @@ static std::vector<sub_record_location_t> find_all_sub_records(
 			locations.push_back(location);
 		}
 
-		scan_pos += sub_record_header_size + sub_size;
+		scan_pos += sub_record_header_size + sub_size + uncounted_null_length(content, scan_pos);
 	}
 
 	return locations;
@@ -89,9 +86,6 @@ static std::vector<mast_data_pair_t> find_mast_data_pairs(const std::string & co
 	{
 		const auto sub_type = content.substr(scan_pos, 4);
 		const auto sub_size = domain_types::convert_string_byte_array_to_uint(content.substr(scan_pos + 4, 4));
-
-		if (sub_size == 0)
-			break;
 
 		if (scan_pos + sub_record_header_size + sub_size > content.size())
 			break;
@@ -125,7 +119,7 @@ static std::vector<mast_data_pair_t> find_mast_data_pairs(const std::string & co
 			pairs.push_back(pair);
 		}
 
-		scan_pos += sub_record_header_size + sub_size;
+		scan_pos += sub_record_header_size + sub_size + uncounted_null_length(content, scan_pos);
 	}
 
 	return pairs;

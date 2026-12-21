@@ -36,7 +36,7 @@ void run_mechanism(const merge_matrix_list_runner::mechanism_t & mechanism)
 	std::cout << "[matrix] list mechanism cases=" << mechanism_total << '\n';
 	REQUIRE(mechanism_total > 0);
 }
-constexpr std::array<std::string_view, 10> generic_levels = {
+constexpr std::array<std::string_view, 11> generic_levels = {
 	merge_matrix_levels::field,
 	merge_matrix_levels::byte_splice,
 	merge_matrix_levels::bit,
@@ -47,6 +47,7 @@ constexpr std::array<std::string_view, 10> generic_levels = {
 	merge_matrix_levels::independent_header_bit,
 	merge_matrix_levels::trailing_null,
 	merge_matrix_levels::empty_value,
+	merge_matrix_levels::empty_sub_record,
 };
 void run_generic_levels_for(const std::string & record_type)
 {

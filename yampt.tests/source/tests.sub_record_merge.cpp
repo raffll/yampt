@@ -3410,17 +3410,17 @@ TEST_CASE("sub_record_merge_t::merge, removal then later intermediate changes va
 }
 static std::string make_npc_with_declared_empty_npdt()
 {
-	const std::string declared_empty_npdt = std::string("NPDT") + std::string(4, '\0') + std::string(1, '\x09');
+	const std::string declared_empty_npdt = std::string("NPDT") + std::string(4, '\0');
 	return make_record("NPC_", make_sub("NAME", make_string("npc_id")) + declared_empty_npdt);
 }
-TEST_CASE("sub_record_merge_t::parse_sub_records, declared size zero is read as one byte", "[u]")
+TEST_CASE("sub_record_merge_t::parse_sub_records, declared size zero is read as an empty value", "[u]")
 {
 	const auto subs = sub_record_merge_t::parse_sub_records(make_npc_with_declared_empty_npdt());
 	REQUIRE(subs.size() == 2);
 	CHECK(subs[1].type == "NPDT");
-	CHECK(subs[1].data == std::string(1, '\x09'));
+	CHECK(subs[1].data.empty());
 }
-TEST_CASE("sub_record_merge_t::merge, NPC NPDT declared size zero in intermediate counts as a value", "[u]")
+TEST_CASE("sub_record_merge_t::merge, NPC NPDT declared size zero in intermediate is an empty value that the field merge ignores", "[u]")
 {
 	const auto name_sub = make_sub("NAME", make_string("npc_id"));
 const auto stats = make_record("NPC_", name_sub + make_sub("NPDT", std::string(52, '\x07')));
@@ -3430,6 +3430,5 @@ const auto stats = make_record("NPC_", name_sub + make_sub("NPDT", std::string(5
 	input.record_id = "npc_id";
 	input.version_contents = { stats, shrunk, stats };
 	const auto result = sub_record_merge_t::merge(input);
-	REQUIRE(result.changed);
-	CHECK(result.content == make_record("NPC_", name_sub + make_sub("NPDT", std::string(1, '\x09'))));
+	CHECK_FALSE(result.changed);
 }

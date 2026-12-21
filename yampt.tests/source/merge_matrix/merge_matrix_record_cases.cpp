@@ -20,6 +20,8 @@ const char * const independence_bits_label = "I8";
 const char * const trailing_null_label = "I5";
 const char * const empty_label = "I9";
 constexpr size_t minimum_null_version_count = 3;
+constexpr size_t unsigned_size_length = 4;
+constexpr size_t record_header_length = 16;
 struct layout_position_t
 {
 	size_t version;
@@ -185,6 +187,44 @@ value_case_t make_null_case(const merge_unit_t & unit, const pattern_t & pattern
 	value_case.checks.push_back(std::move(check));
 	return value_case;
 }
+struct empty_layout_t
+{
+	std::string_view name;
+	bool uncounted_null_byte;
+};
+
+constexpr std::array<empty_layout_t, 2> empty_layouts { { { "size_0_only", false }, { "size_0_and_null_byte", true } } };
+
+void insert_uncounted_null_byte(std::string & content, const std::string & sub_type)
+{
+	const auto header = sub_type + std::string(unsigned_size_length, '\0');
+	const auto position = content.find(header, record_header_length);
+	if (position != std::string::npos)
+		content.insert(position + header.size(), 1, '\0');
+}
+
+std::string empty_sub_record_version(const merge_unit_t & unit, int symbol, const empty_layout_t & layout)
+{
+	if (symbol != merge_matrix_patterns::empty_symbol)
+		return merge_matrix_record_builder::build_version(unit, symbol);
+	auto content = merge_matrix_record_builder::build_with_payloads({ unit, { { unit.sub_type, std::string() } } });
+	if (layout.uncounted_null_byte)
+		insert_uncounted_null_byte(content, unit.sub_type);
+	return content;
+}
+
+value_case_t make_empty_sub_record_case(const merge_unit_t & unit, const pattern_t & pattern, const empty_layout_t & layout)
+{
+	auto value_case = empty_case(unit, merge_matrix_levels::empty_sub_record);
+	for (const auto symbol : pattern)
+		value_case.contents.push_back(empty_sub_record_version(unit, symbol, layout));
+	auto check = unit_check(unit, pattern);
+	check.detail = "layout=" + std::string(layout.name);
+	check.invariant_label = empty_label;
+	value_case.checks.push_back(std::move(check));
+	return value_case;
+}
+
 std::map<std::string, std::vector<merge_unit_t>> variable_size_groups(const std::string & record_type)
 {
 	std::map<std::string, std::vector<merge_unit_t>> groups;
@@ -306,6 +346,27 @@ case_list_t empty_value_cases(const std::string & record_type)
 	}
 	return cases;
 }
+case_list_t empty_sub_record_cases(const std::string & record_type)
+{
+	case_list_t cases;
+	for (const auto & unit : merge_matrix_unit_list::list_units(record_type))
+	{
+		if (!merge_matrix_field_units::supports_empty_value(unit))
+			continue;
+
+		for (size_t version_count = smallest_version_count; version_count <= largest_version_count; ++version_count)
+		{
+			const auto patterns = merge_matrix_patterns::enumerate_empty_patterns(version_count);
+			for (const auto & pattern : merge_matrix_required_sub_records::allowed_patterns(unit, patterns))
+			{
+				for (const auto & layout : empty_layouts)
+					cases.push_back(make_empty_sub_record_case(unit, pattern, layout));
+			}
+		}
+	}
+	return cases;
+}
+
 case_list_t trailing_null_cases(const std::string & record_type)
 {
 	case_list_t cases;

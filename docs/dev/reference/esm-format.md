@@ -19,6 +19,7 @@ Source: Dave Humphrey's ESM format documentation.
 4 bytes: long Size           — size excluding 8-byte header
 ? bytes: data                — format depends on sub-record type
 ```
+A sub-record can have Size 0 (an empty value; MultiMark.esp has them). OpenMW (`ESMReader::getHStringView`) reads it as empty and, when the next byte is 0, skips that one byte, which the sizes do not count. yampt reads, tiles, scans, merges and writes the same way: size 0 is empty data, the uncounted 0 byte after it is skipped on reading, and writing never adds it. A size-0 sub-record followed directly by the next sub-header is the normal form.
 
 ## CELL Record (type 36)
 

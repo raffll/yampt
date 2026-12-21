@@ -3,6 +3,7 @@
 #include <decoder/sub_record_iter.hpp>
 #include <io/binary_file_io.hpp>
 #include <io/esm_reader.hpp>
+#include <scanner/header_repair.hpp>
 #include <scanner/sub_record_merge.hpp>
 #include <filesystem>
 
@@ -59,120 +60,135 @@ const std::string header_record = make_record("TES3", make_sub_record("HEDR", st
 
 } // namespace
 
-TEST_CASE("sub_record_iter_t::next, size 0 followed by uncounted null byte reads one null byte", "[u]")
+TEST_CASE("sub_record_iter_t::next, size 0 followed by uncounted null byte reads an empty value", "[u]")
 {
 const auto content = make_record("TEST", body_with_empty_sub_record(uncounted_null_byte));
 sub_record_iter_t iter(content);
 sub_record_view_t view;
-
 REQUIRE(iter.next(view));
 REQUIRE(view.type == "NAME");
 REQUIRE(iter.next(view));
 REQUIRE(view.type == "DESC");
-REQUIRE(view.size == 1);
-REQUIRE(std::string(view.data, view.size) == uncounted_null_byte);
+REQUIRE(view.size == 0);
 REQUIRE(iter.next(view));
 REQUIRE(view.type == "XXXX");
 REQUIRE(std::string(view.data, view.size) == "ok");
 REQUIRE_FALSE(iter.next(view));
 }
-
-TEST_CASE("sub_record_iter_t::next, size 0 without extra byte swallows next header byte", "[u]")
+TEST_CASE("sub_record_iter_t::next, size 0 without extra byte reads an empty value and keeps the next header", "[u]")
 {
 const auto content = make_record("TEST", body_with_empty_sub_record(""));
+const auto types = collect_types(content);
+REQUIRE(types == std::vector<std::string> { "NAME", "DESC", "XXXX" });
 sub_record_iter_t iter(content);
 sub_record_view_t view;
-
 REQUIRE(iter.next(view));
 REQUIRE(iter.next(view));
-REQUIRE(view.type == "DESC");
-REQUIRE(view.size == 1);
-REQUIRE(std::string(view.data, view.size) == "X");
-
-const auto types = collect_types(content);
-REQUIRE(std::find(types.begin(), types.end(), "XXXX") == types.end());
+REQUIRE(view.size == 0);
 }
-
-TEST_CASE("sub_record_merge_t::parse_sub_records, size 0 without extra byte loses the next sub-record", "[u]")
+TEST_CASE("sub_record_iter_t::next, size 0 as the last sub-record with and without extra byte", "[u]")
 {
-const auto content = make_record("TEST", body_with_empty_sub_record(""));
-const auto sequence = sub_record_merge_t::parse_sub_records(content);
-
-REQUIRE(sequence.size() == 2);
-REQUIRE(sequence.at(1).type == "DESC");
-REQUIRE(sequence.at(1).data == "X");
+const auto without_byte = make_record("TEST", make_sub_record("NAME", "abcd") + make_zero_size_sub_record("DESC"));
+const auto with_byte = without_byte + uncounted_null_byte;
+REQUIRE(collect_types(without_byte) == std::vector<std::string> { "NAME", "DESC" });
+REQUIRE(collect_types(with_byte) == std::vector<std::string> { "NAME", "DESC" });
 }
-
-TEST_CASE("sub_record_merge_t::reconstruct_record, size 0 with uncounted null byte is written with size 1", "[u]")
+TEST_CASE("sub_record_merge_t::parse_sub_records, size 0 keeps every sub-record in both forms", "[u]")
+{
+for (const auto & after_empty : { std::string(), uncounted_null_byte })
+{
+const auto content = make_record("TEST", body_with_empty_sub_record(after_empty));
+const auto sequence = sub_record_merge_t::parse_sub_records(content);
+REQUIRE(sequence.size() == 3);
+REQUIRE(sequence.at(1).type == "DESC");
+REQUIRE(sequence.at(1).data.empty());
+REQUIRE(sequence.at(2).data == "ok");
+}
+}
+TEST_CASE("sub_record_merge_t::reconstruct_record, size 0 with uncounted null byte is written with size 0", "[u]")
 {
 const auto content = make_record("TEST", body_with_empty_sub_record(uncounted_null_byte));
 const auto sequence = sub_record_merge_t::parse_sub_records(content);
 const auto rebuilt = sub_record_merge_t::reconstruct_record(content, sequence);
-
-const auto expected_body = make_sub_record("NAME", "abcd") + make_sub_record("DESC", uncounted_null_byte) +
-                           make_sub_record("XXXX", "ok");
-REQUIRE(rebuilt == make_record("TEST", expected_body));
-REQUIRE(rebuilt != content);
+REQUIRE(rebuilt == make_record("TEST", body_with_empty_sub_record("")));
 }
-
-TEST_CASE("sub_record_merge_t::reconstruct_record, size 0 without extra byte drops the next sub-record", "[u]")
+TEST_CASE("sub_record_merge_t::reconstruct_record, size 0 without extra byte round-trips", "[u]")
 {
 const auto content = make_record("TEST", body_with_empty_sub_record(""));
 const auto sequence = sub_record_merge_t::parse_sub_records(content);
-const auto rebuilt = sub_record_merge_t::reconstruct_record(content, sequence);
-
-const auto expected_body = make_sub_record("NAME", "abcd") + make_sub_record("DESC", "X");
-REQUIRE(rebuilt == make_record("TEST", expected_body));
+REQUIRE(sub_record_merge_t::reconstruct_record(content, sequence) == content);
 }
-
-TEST_CASE("esm_reader_t::set_value, sub-record after a size 0 sub-record is not found", "[i]")
+TEST_CASE("sub_record_merge_t::serialize_sub_record, empty data is written as size 0", "[u]")
 {
-const auto record = make_record("TEST", body_with_empty_sub_record(""));
-auto reader = load_records({ header_record, record }, "yampt_test_zero_size_find.esm");
-REQUIRE(reader.is_loaded());
-REQUIRE(reader.get_records().size() == 2);
-
-reader.select_record(1);
-reader.set_value("NAME");
-REQUIRE(reader.get_value().exist);
-reader.set_value("XXXX");
-REQUIRE_FALSE(reader.get_value().exist);
+REQUIRE(sub_record_merge_t::serialize_sub_record({ "DESC", "" }) == make_zero_size_sub_record("DESC"));
 }
-
-TEST_CASE("esm_reader_t::split_file, record with size 0 and uncounted null byte stops loading", "[i]")
+TEST_CASE("esm_reader_t::set_value, sub-record after a size 0 sub-record is found in both forms", "[i]")
+{
+const auto without_byte = make_record("TEST", body_with_empty_sub_record(""));
+const auto with_byte = make_record("TEST", body_with_empty_sub_record(uncounted_null_byte));
+auto reader = load_records({ header_record, without_byte, with_byte }, "yampt_test_zero_size_find.esm");
+REQUIRE(reader.is_loaded());
+REQUIRE(reader.get_records().size() == 3);
+for (size_t index = 1; index < 3; ++index)
+{
+reader.select_record(index);
+reader.set_value("XXXX");
+REQUIRE(reader.get_value().exist);
+REQUIRE(reader.get_value().content == "ok");
+}
+}
+TEST_CASE("esm_reader_t::set_next_value, steps over a size 0 sub-record with uncounted null byte", "[i]")
+{
+const auto record = make_record("TEST", body_with_empty_sub_record(uncounted_null_byte));
+auto reader = load_records({ header_record, record }, "yampt_test_zero_size_next.esm");
+REQUIRE(reader.is_loaded());
+reader.select_record(1);
+reader.set_value("DESC");
+REQUIRE(reader.get_value().exist);
+reader.set_next_value("XXXX");
+REQUIRE(reader.get_value().exist);
+REQUIRE(reader.get_value().content == "ok");
+}
+TEST_CASE("esm_reader_t::split_file, record with size 0 and uncounted null byte keeps every record", "[i]")
 {
 const auto with_extra_byte = make_record("TEST", body_with_empty_sub_record(uncounted_null_byte));
 const auto following = make_record("NEXT", make_sub_record("NAME", "abcd"));
 const auto reader = load_records({ header_record, with_extra_byte, following }, "yampt_test_zero_size_tiling.esm");
-
 REQUIRE(reader.is_loaded());
-REQUIRE(reader.get_records().size() == 1);
+REQUIRE(reader.get_records().size() == 3);
 }
-
 TEST_CASE("binary_file_io::write_file, load and save keeps size 0 sub-record bytes without extra byte", "[i]")
 {
 const auto without_extra_byte = make_record("TEST", body_with_empty_sub_record(""));
 const auto reader = load_records({ header_record, without_extra_byte }, "yampt_test_zero_size_save.esm");
 REQUIRE(reader.is_loaded());
-
 const auto saved_path = (test_temp::dir() / "yampt_test_zero_size_saved.esm").string();
 REQUIRE(binary_file_io::write_file(reader.get_records(), saved_path));
 const auto saved = binary_file_io::read_file(saved_path);
 std::filesystem::remove(saved_path);
-
 REQUIRE(saved == header_record + without_extra_byte);
 }
-
-TEST_CASE("binary_file_io::write_file, load and save drops a record with size 0 and uncounted null byte", "[i]")
+TEST_CASE("binary_file_io::write_file, load and save keeps a record with size 0 and uncounted null byte and the records after it", "[i]")
 {
 const auto with_extra_byte = make_record("TEST", body_with_empty_sub_record(uncounted_null_byte));
-const auto reader = load_records({ header_record, with_extra_byte }, "yampt_test_zero_size_drop.esm");
+const auto following = make_record("NEXT", make_sub_record("NAME", "abcd"));
+const auto reader = load_records({ header_record, with_extra_byte, following }, "yampt_test_zero_size_drop.esm");
 REQUIRE(reader.is_loaded());
-
 const auto saved_path = (test_temp::dir() / "yampt_test_zero_size_dropped.esm").string();
 REQUIRE(binary_file_io::write_file(reader.get_records(), saved_path));
 const auto saved = binary_file_io::read_file(saved_path);
 std::filesystem::remove(saved_path);
-
-REQUIRE(saved == header_record);
+REQUIRE(saved == header_record + with_extra_byte + following);
+}
+TEST_CASE("header_repair_t::update_record_count, finds HEDR after a size 0 sub-record in both forms", "[u]")
+{
+const auto hedr = make_sub_record("HEDR", std::string(300, '\0'));
+for (const auto & after_empty : { std::string(), uncounted_null_byte })
+{
+const auto header = make_record("TES3", make_zero_size_sub_record("DESC") + after_empty + hedr);
+const auto updated = header_repair_t::update_record_count(header, 7);
+REQUIRE(updated.has_value());
+const auto count_offset = header.size() - 300 + 296;
+REQUIRE(domain_types::convert_string_byte_array_to_uint(updated->substr(count_offset, 4)) == 7);
+}
 }
