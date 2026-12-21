@@ -4,9 +4,11 @@
 #include <algorithm>
 #include <cstring>
 #include <set>
+#include <string_view>
 namespace merge_matrix_unit_list {
 namespace {
 constexpr size_t text_schema_size = 0;
+constexpr std::string_view armor_part_index_sub_type = "INDX";
 bool schema_applies(const sub_record_schema_t & schema, const merge_unit_t & unit)
 {
 	if (schema.sub_type != unit.sub_type)
@@ -16,13 +18,17 @@ bool schema_applies(const sub_record_schema_t & schema, const merge_unit_t & uni
 std::set<size_t> schema_sizes(const std::string & record_type, const std::string & sub_type)
 {
 	const merge_unit_t probe { record_type, sub_type, payload_kind_t::text, text_schema_size };
-	std::set<size_t> sizes;
+	std::set<size_t> specific_sizes;
+	std::set<size_t> wildcard_sizes;
 	for (const auto & schema : all_schemas())
 	{
-		if (schema_applies(schema, probe))
-			sizes.insert(schema.expected_size);
+		if (!schema_applies(schema, probe))
+			continue;
+
+		const bool is_wildcard = std::strcmp(schema.parent_type, "*") == 0;
+		(is_wildcard ? wildcard_sizes : specific_sizes).insert(schema.expected_size);
 	}
-	return sizes;
+	return specific_sizes.empty() ? wildcard_sizes : specific_sizes;
 }
 const keyed_list_spec_t * keyed_spec_of(const std::string & record_type, const std::string & sub_type)
 {
@@ -38,6 +44,11 @@ const keyed_list_spec_t * keyed_spec_of(const std::string & record_type, const s
 bool is_keyed_sub_type(const std::string & record_type, const std::string & sub_type)
 {
 	return keyed_spec_of(record_type, sub_type) != nullptr || is_keyed_list_sub_type(record_type, sub_type);
+}
+bool is_armor_part_unit(const std::string & record_type, const std::string & sub_type)
+{
+	const bool armor_parts = merge_strategy_for(record_type) == merge_strategy_t::armor_parts;
+	return armor_parts && (sub_type == armor_part_index_sub_type || is_armor_part_sub_type(record_type, sub_type));
 }
 size_t single_fixed_field_size(const std::string & record_type, const std::string & sub_type)
 {
@@ -73,7 +84,8 @@ std::vector<merge_unit_t> list_units(const std::string & record_type)
 	std::vector<merge_unit_t> units;
 	for (const auto & sub_record : record_composition(record_type))
 	{
-		if (sub_record.sub_type == record_id_type || is_keyed_sub_type(record_type, sub_record.sub_type))
+		const std::string sub_type = sub_record.sub_type;
+		if (sub_type == record_id_type || is_keyed_sub_type(record_type, sub_type) || is_armor_part_unit(record_type, sub_type))
 			continue;
 		const auto sub_units = units_of_sub_type(record_type, sub_record.sub_type);
 		units.insert(units.end(), sub_units.begin(), sub_units.end());

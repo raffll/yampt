@@ -20,13 +20,21 @@ struct value_check_t
 	std::string invariant_label;
 	bool winner_only = false;
 	compare_mode_t mode = compare_mode_t::exact;
+	std::vector<std::string> solo_contents;
 };
+enum class merge_seam_t
+{
+	sub_record_merge,
+	leveled_list_merge
+};
+
 struct value_case_t
 {
 	std::string record_type;
 	std::string level;
 	std::vector<std::string> contents;
 	std::vector<value_check_t> checks;
+	merge_seam_t seam = merge_seam_t::sub_record_merge;
 };
 constexpr const char * stability = "I7";
 std::optional<std::string> sub_record_value(const std::string & content, const std::string & sub_type);

@@ -279,6 +279,15 @@
     <ClCompile Include="source\merge_matrix\merge_matrix_phase3_runner.cpp" />
     <ClCompile Include="source\merge_matrix\merge_matrix_record_cases.cpp" />
     <ClCompile Include="source\merge_matrix\merge_matrix_value_case.cpp" />
+    <ClCompile Include="source\merge_matrix\merge_matrix_armor_cases.cpp" />
+    <ClCompile Include="source\merge_matrix\merge_matrix_enam_cases.cpp" />
+    <ClCompile Include="source\merge_matrix\merge_matrix_faction_cases.cpp" />
+    <ClCompile Include="source\merge_matrix\merge_matrix_keyed_cases.cpp" />
+    <ClCompile Include="source\merge_matrix\merge_matrix_leveled_cases.cpp" />
+    <ClCompile Include="source\merge_matrix\merge_matrix_list_runner.cpp" />
+    <ClCompile Include="source\merge_matrix\merge_matrix_list_support.cpp" />
+    <ClCompile Include="source\tests.merge_matrix_lists.cpp" />
+    <ClCompile Include="source\tests.merge_matrix_list_fixtures.cpp" />
     <ClCompile Include="source\tests.merge_matrix_phase3.cpp" />
     <ClCompile Include="source\tests.merge_matrix_fixtures.cpp" />
     <ClCompile Include="source\tests.merge_equals_winner.cpp" />

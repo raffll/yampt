@@ -9,6 +9,7 @@ namespace {
 constexpr size_t minimum_versions_for_merge = 3;
 constexpr size_t letter_stride = 2;
 const std::string enam_sub_type = "ENAM";
+const std::string armor_part_index_sub_type = "INDX";
 const std::string & content_after_merge(const case_run_t & run)
 {
 	return run.result.changed ? run.result.content : run.winner_content;
@@ -91,11 +92,24 @@ std::vector<invariant_failure_t> check_changed_flag(const case_run_t & run)
 std::vector<std::string> ordered_sub_record_types(const std::string & content, const std::string & record_type)
 {
 	const bool effects_rewritten_as_group = sub_record_merge_t::is_enam_record_type(record_type);
+	const auto * reaction_pair = reaction_pair_for(record_type);
 	std::vector<std::string> types;
 	for (const auto & sub_record : sub_record_merge_t::parse_sub_records(content))
 	{
 		if (effects_rewritten_as_group && sub_record.type == enam_sub_type)
 			continue;
+
+		const bool is_reaction = reaction_pair && (sub_record.type == reaction_pair->key_sub_type ||
+		                                           sub_record.type == reaction_pair->value_sub_type);
+		if (is_reaction)
+			continue;
+
+		const bool is_armor_part = merge_strategy_for(record_type) == merge_strategy_t::armor_parts &&
+		                           (sub_record.type == armor_part_index_sub_type ||
+		                            is_armor_part_sub_type(record_type, sub_record.type));
+		if (is_armor_part)
+			continue;
+
 		types.push_back(sub_record.type);
 	}
 	return types;
