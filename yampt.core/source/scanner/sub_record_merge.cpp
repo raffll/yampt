@@ -792,8 +792,9 @@ void sub_record_merge_t::merge_matched_entry(const matched_entry_t & entries, co
 			                              inter_data.data(), winner_data.data(),       entries.output_entry.data.data(),
 			                              first_data.size() };
 
+		const auto claimed_data = entries.output_entry.data;
 		entries.output_entry.data = merge_fields_three_way(input);
-		apply_paired_rules(entries.output_entry.data, first_data, entries.inter_entry, winner_data, rec_type);
+		apply_paired_rules(entries.output_entry.data, first_data, entries.inter_entry, claimed_data, rec_type);
 
 		return;
 	}

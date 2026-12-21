@@ -1,7 +1,6 @@
 #include "merge_matrix/merge_matrix_known_failures.hpp"
 namespace merge_matrix_known_failures {
 namespace {
-constexpr std::string_view paired_fields_reference = "paired min/max fields overwritten by a lower intermediate";
 constexpr std::string_view enam_removal_reference = "ENAM slot removal by an intermediate is ignored";
 constexpr std::string_view npdt_removal_reference = "NPDT removal by an intermediate is ignored";
 constexpr std::string_view npdt_addition_reference = "NPDT addition by an intermediate is dropped when the winner lacks it";
@@ -13,7 +12,6 @@ constexpr std::string_view cell_water_reference = "CELL water group (INTV/WHGT) 
 const std::vector<known_failure_t> & known_failures()
 {
 	static const std::vector<known_failure_t> entries = {
-		{ "WEAP", "WPDT", 32, "4.6", "B,v,w,B", "I3", paired_fields_reference },
 		{ "ALCH", "ENAM", 24, "P3.6", "B,-,B", "I3", enam_removal_reference },
 		{ "ALCH", "ENAM", 24, "P4.9", "B,B,-,B", "I3", enam_removal_reference },
 		{ "ALCH", "ENAM", 24, "extra", "B,v,-,B", "I3", enam_removal_reference },
@@ -65,7 +63,6 @@ const std::vector<known_failure_t> & known_failures()
 		{ "NPC_", "NPDT", 52, "extra", "-,v,-,v", "I4", npdt_changed_reference },
 		{ "NPC_", "NPDT", 52, "extra", "-,-,v,v", "I4", npdt_changed_reference },
 		{ "NPC_", "NPDT", 52, "extra", "-,-,v,w", "I4", npdt_changed_reference },
-		{ "CREA", "NPDT", 96, "4.6", "B,v,w,B", "I3", paired_fields_reference },
 		{ "ENCH", "ENAM", 24, "P3.6", "B,-,B", "I3", enam_removal_reference },
 		{ "ENCH", "ENAM", 24, "P4.9", "B,B,-,B", "I3", enam_removal_reference },
 		{ "ENCH", "ENAM", 24, "extra", "B,v,-,B", "I3", enam_removal_reference },
@@ -76,20 +73,6 @@ const std::vector<known_failure_t> & known_failures()
 		{ "SPEL", "ENAM", 24, "extra", "B,v,-,B", "I3", enam_removal_reference },
 		{ "SPEL", "ENAM", 24, "P4.8", "B,-,B,B", "I3", enam_removal_reference },
 		{ "SPEL", "ENAM", 24, "extra", "B,-,-,B", "I3", enam_removal_reference },
-		{ "CREA", "NPDT", 96, "4.6", "B,v,w,B", "I6", paired_fields_reference, merge_matrix_levels::independent_field, "field=Attack 3 Min+Attack 3 Max rotation=7" },
-		{ "CREA", "NPDT", 96, "4.6", "B,v,w,B", "I6", paired_fields_reference, merge_matrix_levels::independent_field, "field=Attack 2 Min+Attack 2 Max rotation=8" },
-		{ "CREA", "NPDT", 96, "4.6", "B,v,w,B", "I6", paired_fields_reference, merge_matrix_levels::independent_field, "field=Attack 1 Min+Attack 1 Max rotation=9" },
-		{ "WEAP", "WPDT", 32, "4.6", "B,v,w,B", "I6", paired_fields_reference, merge_matrix_levels::independent_field, "field=Thrust Min+Thrust Max rotation=2" },
-		{ "WEAP", "WPDT", 32, "4.6", "B,v,w,B", "I6", paired_fields_reference, merge_matrix_levels::independent_field, "field=Slash Min+Slash Max rotation=3" },
-		{ "WEAP", "WPDT", 32, "4.6", "B,v,w,B", "I6", paired_fields_reference, merge_matrix_levels::independent_field, "field=Chop Min+Chop Max rotation=4" },
-		{ "CREA", "NPDT", 96, "4.6", "B,v,w,B", "I3", paired_fields_reference, merge_matrix_levels::byte_splice, "field=Attack 1 Min+Attack 1 Max" },
-		{ "CREA", "NPDT", 96, "4.6", "B,v,w,B", "I3", paired_fields_reference, merge_matrix_levels::byte_splice, "field=Attack 2 Min+Attack 2 Max" },
-		{ "CREA", "NPDT", 96, "4.6", "B,v,w,B", "I3", paired_fields_reference, merge_matrix_levels::byte_splice, "field=Attack 3 Min+Attack 3 Max" },
-		{ "WEAP", "WPDT", 32, "4.6", "B,v,w,B", "I3", paired_fields_reference, merge_matrix_levels::byte_splice, "field=Chop Min+Chop Max" },
-		{ "WEAP", "WPDT", 32, "4.6", "B,v,w,B", "I3", paired_fields_reference, merge_matrix_levels::byte_splice, "field=Slash Min+Slash Max" },
-		{ "WEAP", "WPDT", 32, "4.6", "B,v,w,B", "I3", paired_fields_reference, merge_matrix_levels::byte_splice, "field=Thrust Min+Thrust Max" },
-		{ "CREA", "NPDT", 96, "4.6", "B,v,w,B", "I6", paired_fields_reference, merge_matrix_levels::independent_sub_record, "sub_record=NPDT rotation=14" },
-		{ "WEAP", "WPDT", 32, "4.6", "B,v,w,B", "I6", paired_fields_reference, merge_matrix_levels::independent_sub_record, "sub_record=WPDT rotation=16" },
 		{ "NPC_", "NPDT", 52, "3.2", "B,B,v", "I4", npdt_changed_reference, merge_matrix_levels::size_change, "sizes=52,52,12" },
 		{ "NPC_", "NPDT", 52, "3.2", "B,B,v", "I7", npdt_changed_reference, merge_matrix_levels::size_change, "sizes=52,52,12" },
 		{ "NPC_", "NPDT", 52, "3.2", "B,B,v", "I4", npdt_changed_reference, merge_matrix_levels::size_change, "sizes=12,12,52" },
@@ -190,12 +173,6 @@ const std::vector<known_failure_t> & known_failures()
 		{ "NPC_", "NPDT", 52, "4.9", "B,v,w,y", "I7", npdt_changed_reference, merge_matrix_levels::size_change, "sizes=12,12,52,52" },
 		{ "NPC_", "NPDT", 52, "4.9", "B,v,w,y", "I4", npdt_changed_reference, merge_matrix_levels::size_change, "sizes=12,52,52,52" },
 		{ "NPC_", "NPDT", 52, "4.9", "B,v,w,y", "I7", npdt_changed_reference, merge_matrix_levels::size_change, "sizes=12,52,52,52" },
-		{ "CREA", "NPDT", 96, "4.6", "B,v,w,B", "I3", paired_fields_reference, merge_matrix_levels::field, "field=Attack 1 Min+Attack 1 Max" },
-		{ "CREA", "NPDT", 96, "4.6", "B,v,w,B", "I3", paired_fields_reference, merge_matrix_levels::field, "field=Attack 2 Min+Attack 2 Max" },
-		{ "CREA", "NPDT", 96, "4.6", "B,v,w,B", "I3", paired_fields_reference, merge_matrix_levels::field, "field=Attack 3 Min+Attack 3 Max" },
-		{ "WEAP", "WPDT", 32, "4.6", "B,v,w,B", "I3", paired_fields_reference, merge_matrix_levels::field, "field=Chop Min+Chop Max" },
-		{ "WEAP", "WPDT", 32, "4.6", "B,v,w,B", "I3", paired_fields_reference, merge_matrix_levels::field, "field=Slash Min+Slash Max" },
-		{ "WEAP", "WPDT", 32, "4.6", "B,v,w,B", "I3", paired_fields_reference, merge_matrix_levels::field, "field=Thrust Min+Thrust Max" },
 		{ "CONT", "NPCO", 36, "3.1", "B,B,B", "I1", npco_duplicate_reference, merge_matrix_levels::keyed_duplicate, "key=key_duplicate twice tested key absent" },
 		{ "CONT", "NPCO", 36, "3.1", "B,B,B", "I1", npco_duplicate_reference, merge_matrix_levels::keyed_duplicate, "key=key_duplicate twice tested key present" },
 		{ "CONT", "NPCO", 36, "4.1", "B,B,B,B", "I1", npco_duplicate_reference, merge_matrix_levels::keyed_duplicate, "key=key_duplicate twice tested key absent" },
