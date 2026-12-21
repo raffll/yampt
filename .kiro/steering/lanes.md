@@ -12,24 +12,27 @@ Applies when working in a lane: a workflow that runs in its own worktree under `
 ## Per Item
 
 1. Failing test first at the lowest layer that sees it, then the fix, then docs per `documentation.md`, then remove the TODO entry.
-2. Debug build; the full `yampt.tests.exe` with no tag filter and `run_dump_state_tests.py`, 0 failed; compare the listed and run case counts. `check_test_names.py` passes.
+2. Debug and Release builds in the worktree; in both, the full worktree `x64\<Config>\yampt.tests.exe` with no tag filter (absolute path) and `run_dump_state_tests.py` run from the worktree, 0 failed; compare the listed and run case counts. `check_test_names.py`, `check_test_sources_listed.py`, `check_vcxproj_filters.py`, `check_changelog_format.py` pass.
 3. Commit in the lane branch. The lane task authorizes commits there. `check_staged_changes.ps1` must pass; never set `YAMPT_ALLOW_DELETIONS`, never `--no-verify`.
+4. Review. All testing happens before landing, on the lane branch.
 
 ## Landing
 
-Only one lane lands at a time, so a fast-forward never fails and the suites run once per landing.
+The orchestrator lands lanes; a lane never merges into work-editor, pushes, or removes its worktree.
 
-- Take the lock before the rebase: `New-Item -ItemType File -Path C:\OMEN\Morrowind\yampt\.agents\tasks\landing.lock -Value "<lane> <ISO time>"`. It fails when the file exists: another lane is landing. Wait (poll `Test-Path` with one `Start-Sleep -Seconds 60` per call) and retry. Never delete or overwrite another lane's lock; if it is older than 3 hours, ask with `send_message` severity `warning`.
-- Release the lock after the push, and also when you stop the landing for a conflict, a failure or a question: `Remove-Item -LiteralPath C:\OMEN\Morrowind\yampt\.agents\tasks\landing.lock` (only when it holds your lane name).
+- A lane's last step for an item is "ready to land": the item's commits are on `lane/<lane>`, the Per Item tests passed on that commit, and the review approved it. Report it with `send_message` (the branch, the ready commit sha, the test counts) and end the step.
+- Never rebase a lane branch and never merge work-editor into it. A lane with more items does not wait: it continues on its own branch, and the orchestrator lands only the reported ready sha.
 
-1. `git -C <worktree> rebase work-editor`.
-2. Conflicts in `CHANGELOG.md`, `TODO.md` or docs (`docs/**/*.md`, README, manuals) where both sides add separate entries or sections: keep both, no text lost (CHANGELOG entries in tag order within the right section), and mention it in the landing note. Any other conflict: stop and report with `send_message` severity `warning`.
-3. After the rebase, rebuild Debug and rerun the suites. Before the lane's final landing, also build Release and run the suites in Release.
-4. `git -C C:\OMEN\Morrowind\yampt merge --ff-only lane/<lane>`, then `git -C C:\OMEN\Morrowind\yampt push origin work-editor`, then release the lock. If the fast-forward still fails, someone moved work-editor without the lock: release the lock and report with `send_message` severity `warning`.
+The orchestrator, one landing at a time, in the main checkout `C:\OMEN\Morrowind\yampt` (clean, on work-editor):
+
+1. `git merge --no-edit <ready sha>` (a fast-forward when work-editor has not moved, otherwise one merge commit).
+2. Conflicts in `CHANGELOG.md`, `TODO.md` or docs, and adjacent added lines in `.vcxproj` / `.vcxproj.filters`: keep both sides, no text lost, then commit. Any other conflict: `git merge --abort` and send it back to the lane or ask the user.
+3. Push origin work-editor and tell the lane.
+4. No build or test after the merge; work-editor is verified separately, only when the user asks.
 
 ## End of Lane
 
-Check the worktree for links (`Get-ChildItem -Recurse -Force -Attributes ReparsePoint`). If any is found, stop and report; do not delete. Otherwise `git -C C:\OMEN\Morrowind\yampt worktree remove --force .worktrees\<lane>` and `git -C C:\OMEN\Morrowind\yampt branch -d lane/<lane>`.
+The orchestrator removes the worktree after the lane's last landing: check for links (`Get-ChildItem -Recurse -Force -Attributes ReparsePoint`; if any, stop and report), then `git worktree remove --force .worktrees\<lane>` and `git branch -d lane/<lane>`.
 
 ## Long Commands and Waiting
 
