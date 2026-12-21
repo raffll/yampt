@@ -1,6 +1,7 @@
 #include "merge_matrix/merge_matrix_known_failures.hpp"
 #include "merge_matrix/merge_matrix_patterns.hpp"
 #include "merge_matrix/merge_matrix_report.hpp"
+#include "merge_matrix/merge_matrix_required_sub_records.hpp"
 #include "merge_matrix/merge_matrix_runner.hpp"
 #include "merge_matrix/merge_matrix_truth_rows.hpp"
 #include <catch2/catch_all.hpp>
@@ -84,6 +85,40 @@ TEST_CASE("sub_record_merge_t::merge, truth table matrix, unit lists come from t
 	CHECK_FALSE(has_sub_type("NPC_", "NPCO"));
 	CHECK_FALSE(has_sub_type("NPC_", "NPCS"));
 	CHECK_FALSE(has_sub_type("DOOR", "NAME"));
+}
+namespace {
+merge_matrix_unit_list::merge_unit_t unit_of(const std::string & record_type, const std::string & sub_type)
+{
+	return { record_type, sub_type, merge_matrix_unit_list::payload_kind_t::bytes, 0 };
+}
+} // namespace
+TEST_CASE("sub_record_merge_t::merge, truth table matrix, required table names the OpenMW loader lines", "[u][matrix]")
+{
+	std::set<std::string> keys;
+	for (const auto & entry : merge_matrix_required_sub_records::required_entries())
+	{
+		INFO(std::string(entry.record_type) + " " + std::string(entry.sub_type));
+		CHECK(entry.openmw_file.starts_with("load"));
+		CHECK(entry.openmw_line > 0);
+		CHECK(keys.insert(std::string(entry.record_type) + "/" + std::string(entry.sub_type)).second);
+	}
+	CHECK(keys.contains("NPC_/NPDT"));
+	CHECK(keys.contains("CREA/NPDT"));
+	CHECK(keys.contains("NPC_/NAME"));
+	CHECK(keys.contains("CELL/DATA"));
+}
+TEST_CASE("sub_record_merge_t::merge, truth table matrix, required sub-record is never absent in a pattern", "[u][matrix]")
+{
+	const auto npdt = unit_of("NPC_", "NPDT");
+	const auto optional_unit = unit_of("DOOR", "SNAM");
+	CHECK(merge_matrix_required_sub_records::is_required(npdt));
+	CHECK_FALSE(merge_matrix_required_sub_records::is_required(optional_unit));
+	CHECK_FALSE(merge_matrix_required_sub_records::pattern_allowed(npdt, { 0, -1, 0 }));
+	CHECK(merge_matrix_required_sub_records::pattern_allowed(npdt, { 0, 1, 0 }));
+	CHECK(merge_matrix_required_sub_records::pattern_allowed(optional_unit, { 0, -1, 0 }));
+	CHECK(merge_matrix_required_sub_records::allowed_patterns(npdt, enumerate_patterns(3, true)).size() == 5);
+	CHECK(merge_matrix_required_sub_records::allowed_patterns(optional_unit, enumerate_patterns(3, true)).size() == 15);
+	CHECK(merge_matrix_required_sub_records::allowed_patterns(npdt, enumerate_patterns(4, true)).size() == 15);
 }
 TEST_CASE("sub_record_merge_t::merge, truth table matrix, known failure list is well formed", "[u][matrix]")
 {

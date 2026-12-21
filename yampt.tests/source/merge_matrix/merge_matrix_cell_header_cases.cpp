@@ -3,6 +3,7 @@
 #include "merge_matrix/merge_matrix_levels.hpp"
 #include "merge_matrix/merge_matrix_list_support.hpp"
 #include "merge_matrix/merge_matrix_patterns.hpp"
+#include "merge_matrix/merge_matrix_required_sub_records.hpp"
 namespace merge_matrix_cell_header_cases {
 using merge_matrix_cell_builder::cell_version_t;
 using merge_matrix_cell_runner::cell_case_t;
@@ -129,13 +130,19 @@ cell_case_t independent_case(size_t version_count, size_t rotation)
 {
 	const auto units = independent_units();
 	const auto patterns = merge_matrix_patterns::enumerate_patterns(version_count, true);
+	std::vector<pattern_t> unit_patterns;
+	for (size_t index = 0; index < units.size(); ++index)
+	{
+		const auto allowed = merge_matrix_required_sub_records::allowed_patterns(units[index], patterns);
+		unit_patterns.push_back(allowed[(index + rotation) % allowed.size()]);
+	}
 	cell_case_t cell_case;
 	cell_case.level = std::string(merge_matrix_levels::cell_header_independent);
 	for (size_t version = 0; version < version_count; ++version)
 	{
 		cell_version_t cell_version;
 		for (size_t index = 0; index < units.size(); ++index)
-			cell_version.header[units[index].sub_type] = payload_for(units[index], patterns[(index + rotation) % patterns.size()][version]);
+			cell_version.header[units[index].sub_type] = payload_for(units[index], unit_patterns[index][version]);
 
 		add_version(cell_case, cell_version);
 	}
@@ -166,7 +173,8 @@ case_list_t sub_record_cases()
 	{
 		for (size_t version_count = smallest_version_count; version_count <= largest_version_count; ++version_count)
 		{
-			for (const auto & pattern : merge_matrix_patterns::enumerate_patterns(version_count, true))
+			const auto patterns = merge_matrix_patterns::enumerate_patterns(version_count, true);
+			for (const auto & pattern : merge_matrix_required_sub_records::allowed_patterns(unit, patterns))
 				cases.push_back(pattern_case(unit, pattern));
 		}
 	}

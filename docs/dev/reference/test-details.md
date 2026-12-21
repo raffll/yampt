@@ -49,6 +49,75 @@ Unit tests in `yampt.tests/source/tests.merge_matrix.cpp` with helpers in `yampt
 - A failing case prints one line: `[matrix] WEAP WPDT size=32 row=4.6 pattern=B,v,w,B invariant=I3 expected=w got=v`. `row` is the truth-table row (`extra` when the table has none), `-` in the pattern is an absent sub-record.
 - At most 200 lines are printed; set `YAMPT_MATRIX_ALL=1` to print all of them. The ENAM entries of ALCH, ENCH and SPEL are ignored by the I10 order check because the ENAM phase rewrites them as a group at the record end, and a test pins that ENAM is the last sub-record of those types. The summary line reads `[matrix] total=... failed=... known=... stale=... unexpected=...`.
 - A failure is accepted only when `merge_matrix_known_failures.cpp` lists it (record type, sub-type, payload size, row, pattern, invariant, and the `TODO.md` item that tracks the bug; one entry per failing case, no wildcards). Every entry needs the user's approval. A listed failure that passes is stale and fails the test: remove the entry.
+- A record cannot exist without its required sub-records (OpenMW fails with `Missing NPDT subrecord` for NPC_ and CREA unless the record is deleted). `merge_matrix_required_sub_records.cpp` lists, per record type, every sub-record whose absence makes an `esm.fail("Missing ...")` in the loaders of `components/esm3/load*.cpp`, with the loader file and the line of the `fail` call (NAME is the record id and never a unit; its rows document the loader). The generators never make a required sub-record absent in any version: patterns with absence are skipped for those units in the main runner, the independence, empty-value and CELL header cases, while value patterns stay. Add a record type or sub-record to the table when a loader gains a `Missing` check.
+  | Record | Sub-record | OpenMW loader line                 |
+  |--------|------------|------------------------------------|
+  | ACTI   | NAME       | components/esm3/loadacti.cpp:43    |
+  | ALCH   | NAME       | components/esm3/loadalch.cpp:64    |
+  | ALCH   | ALDT       | components/esm3/loadalch.cpp:66    |
+  | APPA   | NAME       | components/esm3/loadappa.cpp:59    |
+  | APPA   | AADT       | components/esm3/loadappa.cpp:61    |
+  | ARMO   | NAME       | components/esm3/loadarmo.cpp:95    |
+  | ARMO   | AODT       | components/esm3/loadarmo.cpp:97    |
+  | BODY   | NAME       | components/esm3/loadbody.cpp:53    |
+  | BODY   | BYDT       | components/esm3/loadbody.cpp:55    |
+  | BOOK   | NAME       | components/esm3/loadbook.cpp:111   |
+  | BOOK   | BKDT       | components/esm3/loadbook.cpp:113   |
+  | BSGN   | NAME       | components/esm3/loadbsgn.cpp:48    |
+  | CELL   | DATA       | components/esm3/loadcell.cpp:124   |
+  | CLAS   | NAME       | components/esm3/loadclas.cpp:140   |
+  | CLAS   | CLDT       | components/esm3/loadclas.cpp:142   |
+  | CLOT   | NAME       | components/esm3/loadclot.cpp:67    |
+  | CLOT   | CTDT       | components/esm3/loadclot.cpp:69    |
+  | CONT   | NAME       | components/esm3/loadcont.cpp:85    |
+  | CONT   | CNDT       | components/esm3/loadcont.cpp:87    |
+  | CONT   | FLAG       | components/esm3/loadcont.cpp:89    |
+  | CREA   | NAME       | components/esm3/loadcrea.cpp:195   |
+  | CREA   | FLAG       | components/esm3/loadcrea.cpp:199   |
+  | CREA   | NPDT       | components/esm3/loadcrea.cpp:197   |
+  | DOOR   | NAME       | components/esm3/loaddoor.cpp:49    |
+  | ENCH   | NAME       | components/esm3/loadench.cpp:51    |
+  | ENCH   | ENDT       | components/esm3/loadench.cpp:53    |
+  | FACT   | NAME       | components/esm3/loadfact.cpp:158   |
+  | FACT   | FADT       | components/esm3/loadfact.cpp:160   |
+  | INGR   | NAME       | components/esm3/loadingr.cpp:129   |
+  | INGR   | IRDT       | components/esm3/loadingr.cpp:131   |
+  | LAND   | INTV       | components/esm3/loadland.cpp:89    |
+  | LEVC   | NAME       | components/esm3/loadlevlist.cpp:75 |
+  | LEVI   | NAME       | components/esm3/loadlevlist.cpp:75 |
+  | LIGH   | NAME       | components/esm3/loadligh.cpp:62    |
+  | LIGH   | LHDT       | components/esm3/loadligh.cpp:64    |
+  | LOCK   | NAME       | components/esm3/loadlock.cpp:59    |
+  | LOCK   | LKDT       | components/esm3/loadlock.cpp:61    |
+  | LTEX   | NAME       | components/esm3/loadltex.cpp:43    |
+  | LTEX   | INTV       | components/esm3/loadltex.cpp:45    |
+  | MISC   | NAME       | components/esm3/loadmisc.cpp:59    |
+  | MISC   | MCDT       | components/esm3/loadmisc.cpp:61    |
+  | NPC_   | NAME       | components/esm3/loadnpc.cpp:233    |
+  | NPC_   | FLAG       | components/esm3/loadnpc.cpp:237    |
+  | NPC_   | NPDT       | components/esm3/loadnpc.cpp:235    |
+  | PGRD   | DATA       | components/esm3/loadpgrd.cpp:141   |
+  | PROB   | NAME       | components/esm3/loadprob.cpp:59    |
+  | PROB   | PBDT       | components/esm3/loadprob.cpp:61    |
+  | RACE   | NAME       | components/esm3/loadrace.cpp:174   |
+  | RACE   | RADT       | components/esm3/loadrace.cpp:176   |
+  | REGN   | NAME       | components/esm3/loadregn.cpp:124   |
+  | REPA   | NAME       | components/esm3/loadrepa.cpp:59    |
+  | REPA   | RIDT       | components/esm3/loadrepa.cpp:61    |
+  | SCPT   | SCHD       | components/esm3/loadscpt.cpp:159   |
+  | SKIL   | INDX       | components/esm3/loadskil.cpp:107   |
+  | SKIL   | SKDT       | components/esm3/loadskil.cpp:111   |
+  | SNDG   | NAME       | components/esm3/loadsndg.cpp:46    |
+  | SNDG   | DATA       | components/esm3/loadsndg.cpp:48    |
+  | SOUN   | NAME       | components/esm3/loadsoun.cpp:50    |
+  | SOUN   | DATA       | components/esm3/loadsoun.cpp:52    |
+  | SPEL   | NAME       | components/esm3/loadspel.cpp:55    |
+  | SPEL   | SPDT       | components/esm3/loadspel.cpp:57    |
+  | SSCR   | NAME       | components/esm3/loadsscr.cpp:39    |
+  | SSCR   | DATA       | components/esm3/loadsscr.cpp:41    |
+  | STAT   | NAME       | components/esm3/loadstat.cpp:39    |
+  | WEAP   | NAME       | components/esm3/loadweap.cpp:180   |
+  | WEAP   | WPDT       | components/esm3/loadweap.cpp:182   |
 - Phase 1 covers DOOR, MISC, WEAP, ALCH and NPC_. Phase 2 covers the other generic-path types: ACTI, APPA, BODY, BOOK, BSGN, CLAS, CONT, CREA, ENCH, GLOB, GMST, INGR, LIGH, LOCK, LTEX, MGEF, PROB, RACE, REPA, SKIL, SNDG, SOUN, SPEL, SSCR and STAT. LAND, PGRD and SCPT are merge-excluded and only assert the flag. Keyed lists (NPCO, NPCS) are bystanders. Run one type with `x64\Debug\yampt.tests.exe "sub_record_merge_t::merge\, truth table matrix\, WEAP"` (the comma needs the backslash).
 - A sub-record whose rule is `skip_merge` (LTEX INTV) is checked as winner-only: the result must equal the winner value in every pattern (reported as I2). A schema without a fixed size but with one fixed-width field (GLOB FNAM, one byte) gets a payload of that width, because the merge reads the field at its real width.
 - Phase 3 is in `tests.merge_matrix_phase3.cpp`, one `TEST_CASE` per level, each running all 30 generic-path types. A case at these levels prints `level=<level> detail=<field, bit or layout>` in its failure line, and a known-failure entry names the same level and detail. Levels:

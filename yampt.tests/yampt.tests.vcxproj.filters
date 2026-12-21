@@ -75,6 +75,7 @@
     <ClCompile Include="source\merge_matrix\merge_matrix_invariants.cpp" />
     <ClCompile Include="source\merge_matrix\merge_matrix_known_failures.cpp" />
     <ClCompile Include="source\merge_matrix\merge_matrix_patterns.cpp" />
+    <ClCompile Include="source\merge_matrix\merge_matrix_required_sub_records.cpp" />
     <ClCompile Include="source\merge_matrix\merge_matrix_record_builder.cpp" />
     <ClCompile Include="source\merge_matrix\merge_matrix_report.cpp" />
     <ClCompile Include="source\merge_matrix\merge_matrix_runner.cpp" />

@@ -4,6 +4,7 @@
 #include "merge_matrix/merge_matrix_list_support.hpp"
 #include "merge_matrix/merge_matrix_patterns.hpp"
 #include "merge_matrix/merge_matrix_record_builder.hpp"
+#include "merge_matrix/merge_matrix_required_sub_records.hpp"
 #include <algorithm>
 namespace merge_matrix_cell_group_cases {
 using merge_matrix_cell_builder::cell_version_t;
@@ -336,7 +337,9 @@ case_list_t group_and_header_cases()
 	for (size_t version_count = smallest_version_count; version_count <= largest_version_count; ++version_count)
 	{
 		const auto count = sequence_count(owner_alphabets(), version_count);
-		for (const auto & pattern : merge_matrix_patterns::enumerate_patterns(version_count, true))
+		const auto patterns = merge_matrix_patterns::enumerate_patterns(version_count, true);
+		const auto data_unit = merge_matrix_cell_builder::header_unit("DATA");
+		for (const auto & pattern : merge_matrix_required_sub_records::allowed_patterns(data_unit, patterns))
 		{
 			for (size_t sequence = 0; sequence < count; ++sequence)
 				cases.push_back(group_and_header_case(pattern, sequence));

@@ -1,8 +1,6 @@
 #include "merge_matrix/merge_matrix_known_failures.hpp"
 namespace merge_matrix_known_failures {
 namespace {
-constexpr std::string_view npdt_removal_reference = "NPDT removal by an intermediate is ignored";
-constexpr std::string_view npdt_addition_reference = "NPDT addition by an intermediate is dropped when the winner lacks it";
 constexpr std::string_view npdt_changed_reference = "NPDT changed is reported when the result equals the winner";
 constexpr std::string_view leveled_removal_reference = "leveled list removal by a lower version beats a later change";
 constexpr std::string_view npco_duplicate_reference = "NPCO entries with the same item id are collapsed to the first count";
@@ -11,52 +9,6 @@ constexpr std::string_view cell_water_reference = "CELL water group (INTV/WHGT) 
 const std::vector<known_failure_t> & known_failures()
 {
 	static const std::vector<known_failure_t> entries = {
-		{ "NPC_", "NPDT", 12, "P3.6", "B,-,B", "I3", npdt_removal_reference },
-		{ "NPC_", "NPDT", 12, "P4.9", "B,B,-,B", "I3", npdt_removal_reference },
-		{ "NPC_", "NPDT", 12, "extra", "B,v,-,B", "I3", npdt_removal_reference },
-		{ "NPC_", "NPDT", 12, "P4.8", "B,-,B,B", "I3", npdt_removal_reference },
-		{ "NPC_", "NPDT", 12, "extra", "B,-,-,B", "I3", npdt_removal_reference },
-		{ "NPC_", "NPDT", 52, "P3.6", "B,-,B", "I3", npdt_removal_reference },
-		{ "NPC_", "NPDT", 52, "P4.9", "B,B,-,B", "I3", npdt_removal_reference },
-		{ "NPC_", "NPDT", 52, "extra", "B,v,-,B", "I3", npdt_removal_reference },
-		{ "NPC_", "NPDT", 52, "P4.8", "B,-,B,B", "I3", npdt_removal_reference },
-		{ "NPC_", "NPDT", 52, "extra", "B,-,-,B", "I3", npdt_removal_reference },
-		{ "NPC_", "NPDT", 12, "P3.2", "-,v,-", "I3", npdt_addition_reference },
-		{ "NPC_", "NPDT", 12, "P4.2", "-,v,-,-", "I3", npdt_addition_reference },
-		{ "NPC_", "NPDT", 12, "P4.3", "-,-,v,-", "I3", npdt_addition_reference },
-		{ "NPC_", "NPDT", 12, "P4.5", "-,v,w,-", "I3", npdt_addition_reference },
-		{ "NPC_", "NPDT", 12, "extra", "-,v,v,-", "I3", npdt_addition_reference },
-		{ "NPC_", "NPDT", 52, "P3.2", "-,v,-", "I3", npdt_addition_reference },
-		{ "NPC_", "NPDT", 52, "P4.2", "-,v,-,-", "I3", npdt_addition_reference },
-		{ "NPC_", "NPDT", 52, "P4.3", "-,-,v,-", "I3", npdt_addition_reference },
-		{ "NPC_", "NPDT", 52, "P4.5", "-,v,w,-", "I3", npdt_addition_reference },
-		{ "NPC_", "NPDT", 52, "extra", "-,v,v,-", "I3", npdt_addition_reference },
-		{ "NPC_", "NPDT", 12, "P3.3", "-,-,v", "I4", npdt_changed_reference },
-		{ "NPC_", "NPDT", 12, "P3.4", "-,v,v", "I4", npdt_changed_reference },
-		{ "NPC_", "NPDT", 12, "P3.5", "-,v,w", "I4", npdt_changed_reference },
-		{ "NPC_", "NPDT", 12, "P4.4", "-,-,-,v", "I4", npdt_changed_reference },
-		{ "NPC_", "NPDT", 12, "P4.6", "-,v,-,w", "I4", npdt_changed_reference },
-		{ "NPC_", "NPDT", 12, "extra", "-,v,v,v", "I4", npdt_changed_reference },
-		{ "NPC_", "NPDT", 12, "extra", "-,v,v,w", "I4", npdt_changed_reference },
-		{ "NPC_", "NPDT", 12, "extra", "-,v,w,v", "I4", npdt_changed_reference },
-		{ "NPC_", "NPDT", 12, "extra", "-,v,w,w", "I4", npdt_changed_reference },
-		{ "NPC_", "NPDT", 12, "extra", "-,v,w,y", "I4", npdt_changed_reference },
-		{ "NPC_", "NPDT", 12, "extra", "-,v,-,v", "I4", npdt_changed_reference },
-		{ "NPC_", "NPDT", 12, "extra", "-,-,v,v", "I4", npdt_changed_reference },
-		{ "NPC_", "NPDT", 12, "extra", "-,-,v,w", "I4", npdt_changed_reference },
-		{ "NPC_", "NPDT", 52, "P3.3", "-,-,v", "I4", npdt_changed_reference },
-		{ "NPC_", "NPDT", 52, "P3.4", "-,v,v", "I4", npdt_changed_reference },
-		{ "NPC_", "NPDT", 52, "P3.5", "-,v,w", "I4", npdt_changed_reference },
-		{ "NPC_", "NPDT", 52, "P4.4", "-,-,-,v", "I4", npdt_changed_reference },
-		{ "NPC_", "NPDT", 52, "P4.6", "-,v,-,w", "I4", npdt_changed_reference },
-		{ "NPC_", "NPDT", 52, "extra", "-,v,v,v", "I4", npdt_changed_reference },
-		{ "NPC_", "NPDT", 52, "extra", "-,v,v,w", "I4", npdt_changed_reference },
-		{ "NPC_", "NPDT", 52, "extra", "-,v,w,v", "I4", npdt_changed_reference },
-		{ "NPC_", "NPDT", 52, "extra", "-,v,w,w", "I4", npdt_changed_reference },
-		{ "NPC_", "NPDT", 52, "extra", "-,v,w,y", "I4", npdt_changed_reference },
-		{ "NPC_", "NPDT", 52, "extra", "-,v,-,v", "I4", npdt_changed_reference },
-		{ "NPC_", "NPDT", 52, "extra", "-,-,v,v", "I4", npdt_changed_reference },
-		{ "NPC_", "NPDT", 52, "extra", "-,-,v,w", "I4", npdt_changed_reference },
 		{ "NPC_", "NPDT", 52, "3.2", "B,B,v", "I4", npdt_changed_reference, merge_matrix_levels::size_change, "sizes=52,52,12" },
 		{ "NPC_", "NPDT", 52, "3.2", "B,B,v", "I7", npdt_changed_reference, merge_matrix_levels::size_change, "sizes=52,52,12" },
 		{ "NPC_", "NPDT", 52, "3.2", "B,B,v", "I4", npdt_changed_reference, merge_matrix_levels::size_change, "sizes=12,12,52" },
@@ -218,7 +170,7 @@ const std::vector<known_failure_t> & known_failures()
 		{ "CELL", "INTV+WHGT", 4, "4.9", "B,v,w,y", "I6", cell_water_reference, merge_matrix_levels::cell_header_independent, "water group rotation=16" },
 		{ "CELL", "INTV+WHGT", 4, "4.9", "B,v,w,y", "I6", cell_water_reference, merge_matrix_levels::cell_header_independent, "water group rotation=17" },
 		{ "CELL", "INTV+WHGT", 4, "4.12", "B,v,v,w", "I6", cell_water_reference, merge_matrix_levels::cell_header_independent, "water group rotation=22" },
-		{ "CELL", "(record)", 0, "extra", "B,v,-,w", "I7", cell_water_reference, merge_matrix_levels::cell_header_independent, "case first check sub_record=DATA rotation=25" },
+		{ "CELL", "(record)", 0, "4.12", "B,v,v,w", "I7", cell_water_reference, merge_matrix_levels::cell_header_independent, "case first check sub_record=DATA rotation=25" },
 		{ "CELL", "INTV+WHGT", 4, "4.7", "B,B,v,w", "I6", cell_water_reference, merge_matrix_levels::cell_header_independent, "water group rotation=28" },
 		{ "CELL", "INTV+WHGT", 4, "4.7", "B,B,v,w", "I6", cell_water_reference, merge_matrix_levels::cell_header_independent, "water group rotation=29" },
 		{ "CELL", "(record)", 0, "4.4", "B,v,B,B", "I7", cell_water_reference, merge_matrix_levels::cell_header_water, "case first check water group states=intv,whgt,intv,none" },

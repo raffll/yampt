@@ -1,5 +1,6 @@
 #include "merge_matrix/merge_matrix_runner.hpp"
 #include "merge_matrix/merge_matrix_record_builder.hpp"
+#include "merge_matrix/merge_matrix_required_sub_records.hpp"
 #include "merge_matrix/merge_matrix_truth_rows.hpp"
 #include <scanner/sub_record_merge.hpp>
 namespace merge_matrix_runner {
@@ -52,7 +53,12 @@ matrix_outcome_t run_record_type(const std::string & record_type)
 	for (const auto & unit : merge_matrix_unit_list::list_units(record_type))
 	{
 		for (const auto & pattern : patterns)
+		{
+			if (!merge_matrix_required_sub_records::pattern_allowed(unit, pattern))
+				continue;
+
 			run_pattern(unit, pattern, outcome);
+		}
 	}
 	return outcome;
 }

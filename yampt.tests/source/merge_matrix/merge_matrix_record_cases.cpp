@@ -2,6 +2,7 @@
 #include "merge_matrix/merge_matrix_field_units.hpp"
 #include "merge_matrix/merge_matrix_levels.hpp"
 #include "merge_matrix/merge_matrix_record_builder.hpp"
+#include "merge_matrix/merge_matrix_required_sub_records.hpp"
 #include <algorithm>
 #include <array>
 #include <map>
@@ -140,7 +141,10 @@ value_case_t make_independent_unit_case(const std::vector<merge_unit_t> & units,
 	const auto patterns = merge_matrix_patterns::enumerate_patterns(version_count, true);
 	std::vector<pattern_t> unit_patterns;
 	for (size_t index = 0; index < units.size(); ++index)
-		unit_patterns.push_back(patterns[(index + rotation) % patterns.size()]);
+	{
+		const auto allowed = merge_matrix_required_sub_records::allowed_patterns(units[index], patterns);
+		unit_patterns.push_back(allowed[(index + rotation) % allowed.size()]);
+	}
 
 	auto value_case = empty_case(units.front(), merge_matrix_levels::independent_sub_record);
 	for (size_t version = 0; version < version_count; ++version)
@@ -292,7 +296,8 @@ case_list_t empty_value_cases(const std::string & record_type)
 
 		for (size_t version_count = smallest_version_count; version_count <= largest_version_count; ++version_count)
 		{
-			for (const auto & pattern : merge_matrix_patterns::enumerate_empty_patterns(version_count))
+			const auto patterns = merge_matrix_patterns::enumerate_empty_patterns(version_count);
+			for (const auto & pattern : merge_matrix_required_sub_records::allowed_patterns(unit, patterns))
 			{
 				cases.push_back(make_unit_pattern_case(unit, pattern, merge_matrix_levels::empty_value));
 				cases.back().checks.front().invariant_label = empty_label;
