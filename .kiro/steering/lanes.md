@@ -36,10 +36,10 @@ The orchestrator removes the worktree after the lane's last landing: check for l
 
 ## Long Commands and Waiting
 
-Every tool call costs tokens: never poll with repeated short calls. A shell call may run up to 30 minutes; a call that reaches its timeout is killed together with its command.
+Every tool call costs tokens: check a running job at most once a minute. A shell call may run up to 30 minutes; a call that reaches its timeout is killed together with its command.
 
 - Start every build, test suite or check with `py C:\OMEN\Morrowind\yampt\scripts\background-runner\run_detached.py --tag <lane>_<step> -- <cmd>`, so it survives a killed call.
-- Then wait with one blocking call (`timeout` 1740000 ms) that loops on the machine until `%TEMP%\<tag>.done.json` exists, for example `while (-not (Test-Path $done)) { Start-Sleep -Seconds 15 }`, and then prints the result and the log tail. If that call times out, the job is still running: make one more wait call.
+- Then wait with one call per minute: each call runs `Start-Sleep -Seconds 60` and then checks `%TEMP%\<tag>.done.json` (print the result and the log tail when it exists). Repeat until it exists; never check more often than once a minute.
 - Short commands (git, file reads, quick scripts) run directly.
 - Never use a web request or `Start-Process` with a URL as a way to wait: it opens browser windows on the user's desktop. No network calls unless the task needs them.
 
