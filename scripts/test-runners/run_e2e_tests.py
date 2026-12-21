@@ -28,15 +28,18 @@ output_tail_lines = 30
 SUITES = [
     ("yeditor", "run_yeditor_scenarios.py", ["--regression"]),
     ("yeditor", "run_qa_work_editor_cases.py", []),
+    ("yeditor", "run_yeditor_open_edit_copy_test.py", []),
+    ("yeditor", "run_yeditor_merge_exclude_lock_test.py", []),
+    ("yeditor", "run_yeditor_filter_and_files_test.py", []),
     ("ytranslator", "run_qa_translator_cases.py", []),
     ("ytranslator", "run_translator_retired_model_test.py", []),
     ("ytranslator", "run_translator_spell_menu_test.py", []),
     ("ytranslator", "run_translator_workspace_search_test.py", []),
 ]
 LIBRARIES = {
-    "e2e_workbench.py", "qa_plugin_reader.py", "report_ui_steps.py", "scenario_runner.py", "snapshot_build_output.py",
+    "common_script.py", "e2e_workbench.py", "qa_plugin_reader.py", "report_ui_steps.py", "scenario_runner.py", "snapshot_build_output.py",
     "summarize_ui_tree.py", "synthetic_plugins.py", "translator_actions.py",
-    "ui_driver.py", "yeditor_actions.py",
+    "ui_driver.py", "yeditor_actions.py", "yeditor_common_actions.py", "yeditor_fixture.py",
 }
 EXPLORATION_TOOLS = {"make_merged_patch_per_build.py", "make_mo2_sandbox.py", "run_exclusion_scenarios.py"}
 app_exe_names = {"yeditor": "yEditor.exe", "ytranslator": "yTranslator.exe"}
