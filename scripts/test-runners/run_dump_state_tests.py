@@ -622,7 +622,9 @@ def session_uses_the_settings_file(ctx):
     require("main_splitter=" in saved, "the session was not saved back to the settings file")
 
 
-# CASES-GO-HERE
+import dump_state_matrix_cases  # noqa: E402
+
+dump_state_matrix_cases.install(sys.modules[__name__])
 
 
 # ---------------------------------------------------------------------------------------------------------------
