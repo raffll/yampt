@@ -12,6 +12,8 @@ struct known_failure_t
 	std::string_view pattern_text;
 	std::string_view invariant;
 	std::string_view todo_reference;
+	std::string_view level = merge_matrix_levels::sub_record;
+	std::string_view detail;
 };
 const std::vector<known_failure_t> & known_failures();
 bool matches_failure(const known_failure_t & known, const merge_matrix_runner::matrix_failure_t & failure);

@@ -6,11 +6,18 @@ using merge_matrix_known_failures::known_failure_t;
 using merge_matrix_runner::matrix_failure_t;
 namespace {
 const char * const print_all_variable = "YAMPT_MATRIX_ALL";
+struct scope_t
+{
+	const std::string & record_type;
+	const std::string & level;
+};
 std::string format_stale_line(const known_failure_t & known)
 {
 	return "[matrix] stale known failure, remove this entry: " + std::string(known.record_type) + " " +
 	       std::string(known.sub_type) + " size=" + std::to_string(known.payload_size) +
-	       " row=" + std::string(known.row_id) + " invariant=" + std::string(known.invariant);
+	       " level=" + std::string(known.level) + " detail=" + std::string(known.detail) +
+	       " row=" + std::string(known.row_id) + " pattern=" + std::string(known.pattern_text) +
+	       " invariant=" + std::string(known.invariant);
 }
 bool is_known(const matrix_failure_t & failure, std::vector<size_t> & match_counts)
 {
@@ -25,12 +32,13 @@ bool is_known(const matrix_failure_t & failure, std::vector<size_t> & match_coun
 	}
 	return found;
 }
-void add_stale_lines(matrix_report_t & report, const std::vector<size_t> & match_counts, const std::string & record_type)
+void add_stale_lines(matrix_report_t & report, const std::vector<size_t> & match_counts, const scope_t & scope)
 {
 	const auto & known_list = merge_matrix_known_failures::known_failures();
 	for (size_t known_index = 0; known_index < known_list.size(); ++known_index)
 	{
-		if (known_list[known_index].record_type != record_type || match_counts[known_index] != 0)
+		const auto & known = known_list[known_index];
+		if (known.record_type != scope.record_type || known.level != scope.level || match_counts[known_index] != 0)
 			continue;
 		++report.stale;
 		report.lines.push_back(format_stale_line(known_list[known_index]));
@@ -45,7 +53,9 @@ void trim_to_cap(matrix_report_t & report)
 } // namespace
 std::string format_failure_line(const matrix_failure_t & failure)
 {
-	return "[matrix] " + merge_matrix_unit_list::describe_unit(failure.unit) + " row=" + failure.row_id +
+	const bool is_sub_record_level = failure.level == merge_matrix_levels::sub_record;
+	const auto level_text = is_sub_record_level ? std::string() : " level=" + failure.level + " detail=" + failure.detail;
+	return "[matrix] " + merge_matrix_unit_list::describe_unit(failure.unit) + level_text + " row=" + failure.row_id +
 	       " pattern=" + failure.pattern_text + " invariant=" + failure.failure.invariant +
 	       " expected=" + failure.failure.expected + " got=" + failure.failure.actual;
 }
@@ -71,7 +81,7 @@ matrix_report_t build_report(const merge_matrix_runner::matrix_outcome_t & outco
 		++report.unexpected;
 		report.lines.push_back(format_failure_line(failure));
 	}
-	add_stale_lines(report, match_counts, record_type);
+	add_stale_lines(report, match_counts, { record_type, outcome.level });
 	trim_to_cap(report);
 	return report;
 }
