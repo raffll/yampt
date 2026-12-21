@@ -1,4 +1,5 @@
 """Build a merged patch from an MO2 profile with one yEditor build and save a copy.
+Exploration tool: needs the real corpus; not part of the end-to-end suite (scripts/test-runners/run_e2e_tests.py).
 
 Run it once per build (for example a baseline commit and the current one), then
 compare the copies with scripts/plugin-inspection/compare_merged_patches.py. Each build should run

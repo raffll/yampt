@@ -1,14 +1,18 @@
-"""Run the automatable work-editor QA cases against the real yEditor window.
+"""Run the automatable work-editor QA cases against the real yEditor window (part of the end-to-end suite).
 Each case builds its own small synthetic plugin set (same builders as run_dump_state_tests.py) in its own folder
 under the work root, writes the merge rules into the snapshot's yEditor.ini, drives the real window with ui_driver
 (Open Folder, Create Merged Patch, context menus) and reads the saved Merged Patch.esp. Record-view cells and
 conflict flags come from `yEditor.exe --dump-state` over the same plugin folder (same models as the window).
-The work root is kept for inspection: <work>\\app (snapshot of the build), <work>\\cases\\<case>\\plugins,
-<work>\\cases\\<case>\\result.json. Nothing outside the work root and %TEMP%\\yEditor.log is written.
+Runs on any machine at any time: the script copies the build to a temporary work folder (<work>\\app) with a temporary
+yEditor.ini, builds every plugin on the fly, and removes the work folder at the end unless --keep or --work is given.
+The user's yEditor.ini is never read or written; no real game file, MO2 install, network or key is used. Case files are
+in <work>\\cases\\<case>\\plugins. Nothing outside the work folder and %TEMP%\\yEditor.log is written. The OpenMW
+esmtool check of two cases runs only when the environment variable YAMPT_ESMTOOL names an esmtool.exe, otherwise it
+reports "skipped" (no case asserts on it).
 Usage:
-  py scripts/yeditor-e2e-tests/snapshot_build_output.py --dest <work>\\app          (once per build)
-  py scripts/yeditor-e2e-tests/run_qa_work_editor_cases.py [--only B1,B2] [--list] [--work DIR]
-Results: <work>\\results.json, one line per QA case on stdout. Long runs: use scripts/background-runner.
+  py scripts/yeditor-e2e-tests/run_qa_work_editor_cases.py [--only B1,B2] [--list] [--config Release] [--keep] [--work DIR]
+Results: <work>\\results.json, one line per QA case on stdout. Exit code 0 when every case passes. Long runs: use
+scripts/background-runner.
 """
 import argparse
 import json
@@ -24,11 +28,11 @@ sys.path.insert(0, script_dir)
 sys.path.insert(0, os.path.join(repo_root, "scripts", "test-runners"))
 import qa_plugin_reader as esp  # noqa: E402
 import run_dump_state_tests as dump  # noqa: E402
+from e2e_workbench import workbench_t  # noqa: E402
 from yeditor_actions import step_error_t, yeditor_app_t  # noqa: E402
 
-default_work = os.path.join(repo_root, ".agents", "tasks", "yampt-work-editor-run", "e2e")
 yeditor_log = os.path.join(os.environ.get("TEMP", "."), "yEditor.log")
-esmtool_path = r"C:\OMEN\Morrowind\MO2 profiles\POTI\.OpenMW\esmtool.exe"
+esmtool_path = os.environ.get("YAMPT_ESMTOOL", "")
 patch_name = dump.MERGED
 persistent_flag = 0x400
 fog_fix_density = 0.01
@@ -48,13 +52,14 @@ def expect_equal(actual, wanted, what):
         raise qa_failure_t(f"{what}: expected {wanted!r}, got {actual!r}")
 
 
-class workbench_t:
-    def __init__(self, work_dir):
-        self.work_dir = work_dir
-        self.app_dir = os.path.join(work_dir, "app")
-        self.exe_path = os.path.join(self.app_dir, "yEditor.exe")
-        self.cases_dir = os.path.join(work_dir, "cases")
-        self.app = yeditor_app_t(self.exe_path, work_dir)
+class qa_bench_t:
+    def __init__(self, bench):
+        self.work_dir = bench.work_dir
+        self.app_dir = bench.app_dir
+        self.exe_path = bench.exe_path("yEditor.exe")
+        self.cases_dir = os.path.join(bench.work_dir, "cases")
+        os.makedirs(self.cases_dir, exist_ok=True)
+        self.app = yeditor_app_t(self.exe_path, bench.work_dir)
 
     def scenario(self, name):
         folder = os.path.join(self.cases_dir, name)
@@ -335,8 +340,8 @@ def plugin_set_groundcover(bench, name):
 
 
 def run_esmtool(patch_path):
-    if not os.path.exists(esmtool_path):
-        return {"status": "skipped", "reason": "esmtool.exe not found"}
+    if not esmtool_path or not os.path.exists(esmtool_path):
+        return {"status": "skipped", "reason": "YAMPT_ESMTOOL not set or esmtool.exe not found"}
     done = subprocess.run([esmtool_path, "dump", patch_path], capture_output=True, text=True, timeout=120)
     output = done.stdout + done.stderr
     return {"status": "ok" if done.returncode == 0 and "nknown" not in output else "fail", "exit": done.returncode,
@@ -545,19 +550,7 @@ def run_case(bench, name, function):
         bench.app.stop_snapshot_instances()
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--only")
-    parser.add_argument("--list", action="store_true")
-    parser.add_argument("--work", default=default_work)
-    arguments = parser.parse_args()
-    sys.stdout.reconfigure(errors="replace")
-    if arguments.list:
-        print("\n".join(cases))
-        return 0
-    wanted = {part.strip() for part in arguments.only.split(",")} if arguments.only else None
-    bench = workbench_t(arguments.work)
-    os.makedirs(bench.cases_dir, exist_ok=True)
+def run_selected_cases(bench, wanted):
     results = {}
     for name, function in cases.items():
         if wanted and not wanted & set(name.split(",")):
@@ -565,7 +558,7 @@ def main():
         outcome = run_case(bench, name, function)
         results[name] = outcome
         print(f"{name}: {outcome['result']} {outcome.get('reason', '')}", flush=True)
-    results_path = os.path.join(arguments.work, "results.json")
+    results_path = os.path.join(bench.work_dir, "results.json")
     merged = {}
     if os.path.exists(results_path):
         with open(results_path, encoding="utf-8") as handle:
@@ -574,6 +567,25 @@ def main():
     with open(results_path, "w", encoding="utf-8") as handle:
         json.dump(merged, handle, indent=1, ensure_ascii=False, default=str)
     return 1 if any(outcome["result"] != "pass" for outcome in results.values()) else 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--only")
+    parser.add_argument("--list", action="store_true")
+    parser.add_argument("--config", default="Release")
+    parser.add_argument("--keep", action="store_true")
+    parser.add_argument("--work")
+    arguments = parser.parse_args()
+    sys.stdout.reconfigure(errors="replace")
+    if arguments.list:
+        print("\n".join(cases))
+        return 0
+    wanted = {part.strip() for part in arguments.only.split(",")} if arguments.only else None
+    shared = workbench_t(arguments.config, arguments.keep)
+    shared.requested_dir = arguments.work
+    with shared:
+        return run_selected_cases(qa_bench_t(shared), wanted)
 
 
 if __name__ == "__main__":

@@ -10,7 +10,7 @@ Use the lowest layer that can see the behavior. This file is the single home for
 | Component `[i]` | Classes with files: scan, merge, models | `yampt.tests` | Synthetic, in the temp folder |
 | App integration | Real `yEditor.exe` via `--dump-state`: settings, load, merge and view together | `scripts\test-runners\run_dump_state_tests.py` | Synthetic, a test ini, the temp folder |
 | Pipeline integration | CLI dictionary pipeline | `scripts\test-runners\run_cli_pipeline_tests.ps1` | Real game files, translation engine |
-| End to end | Real window and menus, driven by the UI driver: widget wiring and what the user sees | `scripts\yeditor-e2e-tests` (`ui_driver.py`) | Synthetic plugins and a test ini, or a read-only sandbox |
+| End to end | Real window and menus, driven by the UI driver: widget wiring and what the user sees | `scripts\yeditor-e2e-tests` (`ui_driver.py`) | Synthetic plugins, dictionaries and a temporary test ini; runnable at any time |
 | Manual QA | What no test sees: the game, the look | `docs\dev\QA-*.md` | Real data |
 
 ## Rules
@@ -31,8 +31,9 @@ Use the lowest layer that can see the behavior. This file is the single home for
 ```
 x64\<Config>\yampt.tests.exe
 python scripts\test-runners\run_dump_state_tests.py [--config Release]
+py scripts\test-runners\run_e2e_tests.py [--app yeditor|ytranslator] [--config Release]
 ```
-`<Config>` is `Debug` or `Release`. The first runs the unit and component tests (Catch2, self-contained); the script runs the app integration tests.
+`<Config>` is `Debug` or `Release`. The first runs the unit and component tests (Catch2, self-contained); the second script runs the app integration tests. The third runs the end-to-end suite on the real windows (`docs/dev/reference/test-details.md`); it is never in the pre-commit set.
 
 ## Test Before Fix
 

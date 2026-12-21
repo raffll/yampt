@@ -1,12 +1,17 @@
-"""Run work-editor QA cases A1-A10 and F3 against the real yTranslator window.
+"""Run work-editor QA cases A1-A10 and F3 against the real yTranslator window (part of the end-to-end suite).
+Runs on any machine at any time: the script copies the build to a temporary work folder (<work>\\app) with a temporary
+yTranslator.ini, and removes the work folder at the end unless --keep. The user's yTranslator.ini is never read or
+written; no real game file, network or key is used.
 Setup written by this script into <work>\\translator: a small synthetic dictionary (topics quest, ancestor, tomb; one
 response that mentions all three; item names; two cells that contain item names) and a yTranslator.ini in <work>\\app
 whose only workspace folder is <work>\\translator\\workspace. The underline of a topic is checked by comparing
 screenshots of the Original panel (an underlined topic changes pixels, an equal image means no underline) and by the
-Annotations tab text. Results: <work>\\translator\\results.json.
+Annotations tab text. Row and editor click points and the Original panel rectangle come from UI Automation rectangles
+of the live window (translator_actions.py), so the result does not depend on resolution or window size.
+Results: <work>\\translator\\results.json.
 Usage:
-  py scripts/yeditor-e2e-tests/run_qa_translator_cases.py [--work DIR]
-Needs <work>\\app (snapshot_build_output.py). Only one UI driven app may run at a time.
+  py scripts/yeditor-e2e-tests/run_qa_translator_cases.py [--config Release] [--keep]
+Needs x64/<config>/yTranslator.exe built. Only one UI driven app may run at a time. Exit code 0 when every case passes.
 """
 import argparse
 import json
@@ -19,18 +24,13 @@ import traceback
 from PIL import ImageGrab, ImageChops
 
 script_dir = os.path.dirname(os.path.abspath(__file__))
-repo_root = os.path.dirname(os.path.dirname(script_dir))
 sys.path.insert(0, script_dir)
 import ui_driver  # noqa: E402
+from e2e_workbench import workbench_t  # noqa: E402
+from translator_actions import original_panel_box, row_point, translation_editor_point  # noqa: E402
 from yeditor_actions import poll, step_error_t  # noqa: E402
 
-default_work = os.path.join(repo_root, ".agents", "tasks", "yampt-work-editor-run", "e2e")
 main_window = r"^yTranslator"
-row_height = 30
-first_row_y = 173
-key_column_x = 600
-translation_editor_point = (1300, 750)
-original_panel_box = (487, 602, 838, 934)
 row_order = ["cell_one", "cell_two", "quest", "ancestor", "tomb", "item_dagger", "item_same", "info_one"]
 
 dictionary_text = {
@@ -98,8 +98,8 @@ class translator_app_t:
         return None
 
     def click_row(self, key, extend=False):
-        point = (key_column_x, first_row_y + row_height * row_order.index(key))
         window = self.window()
+        point = row_point(window, row_order.index(key))
         window.set_focus()
         if extend:
             window.click_input(coords=point, pressed="shift")
@@ -114,7 +114,7 @@ class translator_app_t:
     def type_translation(self, text):
         window = self.window()
         window.set_focus()
-        window.click_input(coords=translation_editor_point)
+        window.click_input(coords=translation_editor_point(window))
         time.sleep(0.3)
         self.press("^a" + text)
 
@@ -133,7 +133,7 @@ class translator_app_t:
         time.sleep(0.4)
         rect = window.rectangle()
         image = ImageGrab.grab(bbox=(rect.left, rect.top, rect.right, rect.bottom), all_screens=True)
-        return image.crop(original_panel_box).convert("RGB")
+        return image.crop(original_panel_box(window)).convert("RGB")
 
     def annotation_names(self):
         names = []
@@ -272,15 +272,21 @@ def run_f3(app, work_dir):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--work", default=default_work)
+    parser.add_argument("--config", default="Release")
+    parser.add_argument("--keep", action="store_true")
     arguments = parser.parse_args()
     sys.stdout.reconfigure(errors="replace")
-    app = translator_app_t(arguments.work)
+    with workbench_t(arguments.config, arguments.keep) as bench:
+        return run_cases(bench.work_dir)
+
+
+def run_cases(work_dir):
+    app = translator_app_t(work_dir)
     results = {}
     for name, function in (("A1-A10", run_a), ("F3", run_f3)):
-        write_fixture(arguments.work)
+        write_fixture(work_dir)
         try:
-            results[name] = {"result": "pass", "detail": function(app, arguments.work)}
+            results[name] = {"result": "pass", "detail": function(app, work_dir)}
         except qa_failure_t as failure:
             results[name] = {"result": "fail", "reason": str(failure)}
         except Exception as error:
@@ -288,7 +294,7 @@ def main():
         finally:
             app.stop()
         print(name, results[name]["result"], results[name].get("reason", ""), flush=True)
-    with open(os.path.join(arguments.work, "translator", "results.json"), "w", encoding="utf-8") as handle:
+    with open(os.path.join(work_dir, "translator", "results.json"), "w", encoding="utf-8") as handle:
         json.dump(results, handle, indent=1, ensure_ascii=False, default=str)
     return 0 if all(entry["result"] == "pass" for entry in results.values()) else 1
 

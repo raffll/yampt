@@ -23,12 +23,11 @@ sys.path.insert(0, script_dir)
 import snapshot_build_output  # noqa: E402
 import ui_driver  # noqa: E402
 from pywinauto import keyboard  # noqa: E402
+from translator_actions import row_point  # noqa: E402
 from yeditor_actions import poll  # noqa: E402
 main_window = r"^yTranslator"
 dictionary_names = ["spell_menu_first.json", "spell_menu_second.json"]
 add_label = "Add to dictionary"
-header_bottom_offset = 30
-row_height = 30
 first_word_offset = (15, 10)
 rows = [("item_one", "Silver Dagger", "helo world"), ("item_two", "Plain Ring", "zzzq")]
 class check_failure_t(Exception):
@@ -77,12 +76,7 @@ def select_dictionary_row(dictionary_name):
     sidebar_item(dictionary_name).click_input()
     time.sleep(2.0)
     app_window = window()
-    table = [control for control in app_window.descendants(control_type="Table")
-             if control.element_info.class_name == "record_table_view_t"][0]
-    rectangle = table.rectangle()
-    point_y = rectangle.top - app_window.rectangle().top + header_bottom_offset + row_height // 2
-    point_x = rectangle.left - app_window.rectangle().left + 200
-    app_window.click_input(coords=(point_x, point_y))
+    app_window.click_input(coords=row_point(app_window, 0))
     time.sleep(1.0)
 def translation_editor(expected_text):
     def find():

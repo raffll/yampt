@@ -1,4 +1,4 @@
-"""High-level yEditor driver for end-to-end scenarios (used by run_yeditor_scenarios.py).
+"""High-level yEditor driver for end-to-end scenarios (library, used by the end-to-end scripts).
 
 Wraps ui_driver.py into user-level actions (open a folder, open a record, edit or lock a
 cell, create the merged patch, apply Advanced Filters) so scenarios read like the steps a
@@ -31,6 +31,7 @@ filter_dialog = r"^Advanced Filters$"
 nav_tree_marker = "nav_tree_view_t"
 record_view_marker = "record_view_t"
 preview_marker = "preview_view_t"
+header_control_types = ("HeaderItem", "Header")
 
 
 class step_error_t(Exception):
@@ -103,6 +104,14 @@ class yeditor_app_t:
             lines = [line.rstrip("\n") for line in handle if not reader_noise.search(line)]
         return lines[-line_count:]
 
+    @staticmethod
+    def log_lines():
+        """Every line of %TEMP%\\yEditor.log since the last start (the app truncates the file on start)."""
+        log_path = os.path.join(os.environ.get("TEMP", "."), "yEditor.log")
+        if not os.path.exists(log_path):
+            return []
+        with open(log_path, "r", encoding="utf-8", errors="replace") as handle:
+            return [line.rstrip("\n") for line in handle]
     def is_running(self):
         snapshot_folder = os.path.dirname(self.exe_path).replace("'", "''")
         script = (f"@(Get-Process yEditor -ErrorAction SilentlyContinue | "
@@ -187,8 +196,9 @@ class yeditor_app_t:
         row = poll(f"record row '{row_label}'",
                    lambda: self.find_tree_item(record_view_marker, rf"^{re.escape(row_label)}$"), 15)
         compiled = re.compile(column_regex)
-        headers = [element for element in self.window().descendants(control_type="HeaderItem")
-                   if record_view_marker in (element.element_info.automation_id or "")
+        headers = [element for element in self.window().descendants()
+                   if element.element_info.control_type in header_control_types
+                   and record_view_marker in (element.element_info.automation_id or "")
                    and compiled.search(element.element_info.name or "")]
         if not headers:
             raise step_error_t(f"no record-view column matching /{column_regex}/")

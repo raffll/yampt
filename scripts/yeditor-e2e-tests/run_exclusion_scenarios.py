@@ -1,4 +1,5 @@
 """yEditor end-to-end test of every merged-patch exclusion mode on real corpus plugins.
+Exploration tool: needs the real corpus; not part of the end-to-end suite (scripts/test-runners/run_e2e_tests.py).
 Modes (merge_exclusions_t, settings key merge/excludes in yEditor.ini, one rule per line):
   file:<plugin file>      skip a plugin in the merge and in the patch master list
   id:<regex>              skip records whose id matches (case-insensitive regex search)

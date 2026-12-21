@@ -1,4 +1,5 @@
 """Create a throwaway MO2 instance that READS the real mods but WRITES elsewhere.
+Exploration tool: needs the real corpus; not part of the end-to-end suite (scripts/test-runners/run_e2e_tests.py).
 
 The sandbox gets:
   ModOrganizer.ini           copied (game path resolution)
