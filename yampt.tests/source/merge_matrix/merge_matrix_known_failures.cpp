@@ -3,6 +3,7 @@ namespace merge_matrix_known_failures {
 namespace {
 constexpr std::string_view leveled_removal_reference = "leveled list removal by a lower version beats a later change";
 constexpr std::string_view cell_water_reference = "CELL water group (INTV/WHGT) not merged as a unit";
+constexpr std::string_view appended_sub_record_reference = "a sub-record an intermediate adds that the winner lacks is appended at the end of the record";
 } // namespace
 const std::vector<known_failure_t> & known_failures()
 {
@@ -71,6 +72,34 @@ const std::vector<known_failure_t> & known_failures()
 		{ "CELL", "(record)", 0, "4.4", "B,v,B,B", "I7", cell_water_reference, merge_matrix_levels::cell_header_water, "case first check water group states=intv,whgt2,intv,intv" },
 		{ "CELL", "(record)", 0, "4.4", "B,v,B,B", "I7", cell_water_reference, merge_matrix_levels::cell_header_water, "case first check water group states=whgt,intv,whgt,whgt" },
 		{ "CELL", "(record)", 0, "4.4", "B,v,B,B", "I7", cell_water_reference, merge_matrix_levels::cell_header_water, "case first check water group states=whgt2,intv,whgt2,whgt2" },
+		{ "INFO", "NAME", 0, "P3.2", "-,v,-", "I11", appended_sub_record_reference, merge_matrix_levels::sub_record, "" },
+		{ "INFO", "NAME", 0, "extra", "-,v,v,-", "I11", appended_sub_record_reference, merge_matrix_levels::sub_record, "" },
+		{ "INFO", "NAME", 0, "P4.5", "-,v,w,-", "I11", appended_sub_record_reference, merge_matrix_levels::sub_record, "" },
+		{ "INFO", "NAME", 0, "P4.2", "-,v,-,-", "I11", appended_sub_record_reference, merge_matrix_levels::sub_record, "" },
+		{ "INFO", "NAME", 0, "P4.3", "-,-,v,-", "I11", appended_sub_record_reference, merge_matrix_levels::sub_record, "" },
+		{ "INFO", "PNAM", 0, "P3.7", "B,B,-", "I11", appended_sub_record_reference, merge_matrix_levels::independent_sub_record, "sub_record=PNAM rotation=2" },
+		{ "INFO", "PNAM", 0, "extra", "B,-,B,-", "I11", appended_sub_record_reference, merge_matrix_levels::independent_sub_record, "sub_record=PNAM rotation=29" },
+		{ "INFO", "PNAM", 0, "extra", "B,-,v,-", "I11", appended_sub_record_reference, merge_matrix_levels::independent_sub_record, "sub_record=PNAM rotation=33" },
+		{ "INFO", "PNAM", 0, "P4.7", "B,-,-,-", "I11", appended_sub_record_reference, merge_matrix_levels::independent_sub_record, "sub_record=PNAM rotation=36" },
+		{ "INFO", "PNAM", 0, "extra", "-,v,v,-", "I11", appended_sub_record_reference, merge_matrix_levels::independent_sub_record, "sub_record=PNAM rotation=39" },
+		{ "INFO", "NAME", 0, "extra", "-,e,-", "I11", appended_sub_record_reference, merge_matrix_levels::empty_value, "sub_record=NAME" },
+		{ "INFO", "NAME", 0, "extra", "-,v,e,-", "I11", appended_sub_record_reference, merge_matrix_levels::empty_value, "sub_record=NAME" },
+		{ "INFO", "NAME", 0, "extra", "-,-,e,-", "I11", appended_sub_record_reference, merge_matrix_levels::empty_value, "sub_record=NAME" },
+		{ "INFO", "NAME", 0, "extra", "-,e,v,-", "I11", appended_sub_record_reference, merge_matrix_levels::empty_value, "sub_record=NAME" },
+		{ "INFO", "NAME", 0, "extra", "-,e,-,-", "I11", appended_sub_record_reference, merge_matrix_levels::empty_value, "sub_record=NAME" },
+		{ "INFO", "NAME", 0, "extra", "-,e,e,-", "I11", appended_sub_record_reference, merge_matrix_levels::empty_value, "sub_record=NAME" },
+		{ "INFO", "NAME", 0, "extra", "-,e,-", "I11", appended_sub_record_reference, merge_matrix_levels::empty_sub_record, "layout=size_0_only" },
+		{ "INFO", "NAME", 0, "extra", "-,e,-", "I11", appended_sub_record_reference, merge_matrix_levels::empty_sub_record, "layout=size_0_and_null_byte" },
+		{ "INFO", "NAME", 0, "extra", "-,v,e,-", "I11", appended_sub_record_reference, merge_matrix_levels::empty_sub_record, "layout=size_0_only" },
+		{ "INFO", "NAME", 0, "extra", "-,v,e,-", "I11", appended_sub_record_reference, merge_matrix_levels::empty_sub_record, "layout=size_0_and_null_byte" },
+		{ "INFO", "NAME", 0, "extra", "-,-,e,-", "I11", appended_sub_record_reference, merge_matrix_levels::empty_sub_record, "layout=size_0_only" },
+		{ "INFO", "NAME", 0, "extra", "-,-,e,-", "I11", appended_sub_record_reference, merge_matrix_levels::empty_sub_record, "layout=size_0_and_null_byte" },
+		{ "INFO", "NAME", 0, "extra", "-,e,v,-", "I11", appended_sub_record_reference, merge_matrix_levels::empty_sub_record, "layout=size_0_only" },
+		{ "INFO", "NAME", 0, "extra", "-,e,v,-", "I11", appended_sub_record_reference, merge_matrix_levels::empty_sub_record, "layout=size_0_and_null_byte" },
+		{ "INFO", "NAME", 0, "extra", "-,e,-,-", "I11", appended_sub_record_reference, merge_matrix_levels::empty_sub_record, "layout=size_0_only" },
+		{ "INFO", "NAME", 0, "extra", "-,e,-,-", "I11", appended_sub_record_reference, merge_matrix_levels::empty_sub_record, "layout=size_0_and_null_byte" },
+		{ "INFO", "NAME", 0, "extra", "-,e,e,-", "I11", appended_sub_record_reference, merge_matrix_levels::empty_sub_record, "layout=size_0_only" },
+		{ "INFO", "NAME", 0, "extra", "-,e,e,-", "I11", appended_sub_record_reference, merge_matrix_levels::empty_sub_record, "layout=size_0_and_null_byte" },
 	};
 	return entries;
 }

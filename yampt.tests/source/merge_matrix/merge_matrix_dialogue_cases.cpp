@@ -13,6 +13,7 @@ constexpr size_t word_size = 4;
 const std::string condition_sub_type = "SCVR";
 const std::string integer_sub_type = "INTV";
 const std::string float_sub_type = "FLTV";
+const std::string response_sub_type = "NAME";
 struct condition_t
 {
 	std::string text;
@@ -30,6 +31,17 @@ const std::vector<condition_list_t> & condition_states()
 	};
 	return states;
 }
+std::string insert_after_response(const std::string & content, const sub_record_sequence_t & conditions)
+{
+	sub_record_sequence_t output;
+	for (const auto & entry : sub_record_merge_t::parse_sub_records(content))
+	{
+		output.push_back(entry);
+		if (entry.type == response_sub_type)
+			output.insert(output.end(), conditions.begin(), conditions.end());
+	}
+	return sub_record_merge_t::reconstruct_record(content, output);
+}
 std::string build_info(const std::string & record_type, const condition_list_t & conditions)
 {
 	const auto unit = merge_matrix_list_support::list_unit(record_type, condition_sub_type, 0);
@@ -42,7 +54,7 @@ std::string build_info(const std::string & record_type, const condition_list_t &
 		entries.push_back({ condition_sub_type, merge_matrix_list_support::make_text(condition.text) });
 		entries.push_back({ condition.value_sub_type, merge_matrix_list_support::little_endian(condition.value, word_size) });
 	}
-	return merge_matrix_list_support::append_sub_records(merge_matrix_record_builder::build_with_payloads(request), entries);
+	return insert_after_response(merge_matrix_record_builder::build_with_payloads(request), entries);
 }
 std::optional<std::string> conditions_of(const std::string & content)
 {
@@ -98,9 +110,7 @@ merge_matrix_value_case::value_case_t condition_case(const std::string & record_
 		                                                       pattern_of(state_indices),
 		                                                       conditions_of,
 		                                                       "" };
-	auto check = merge_matrix_list_support::make_check(check_request);
-	check.winner_only = true;
-	request.checks.push_back(check);
+	request.checks.push_back(merge_matrix_list_support::make_check(check_request));
 	return merge_matrix_list_support::make_case(request);
 }
 } // namespace

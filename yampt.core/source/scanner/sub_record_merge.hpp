@@ -155,6 +155,10 @@ private:
 	    const std::vector<std::string> & versions,
 	    const sub_record_sequence_t & output);
 
+	static sub_record_sequence_t merge_condition_list_phase(
+	    const merge_input_t & input,
+	    const sub_record_sequence_t & output);
+
 	static sub_record_sequence_t merge_keyed_list_phase(
 	    const merge_input_t & input,
 	    const sub_record_sequence_t & first_subs,

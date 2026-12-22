@@ -231,6 +231,7 @@
     <ClCompile Include="source\scanner\cell_ref_localization.cpp" />
     <ClCompile Include="source\scanner\frmr_resolution.cpp" />
     <ClCompile Include="source\scanner\sub_record_merge.cpp" />
+    <ClCompile Include="source\scanner\condition_list_merge.cpp" />
     <ClCompile Include="source\scanner\leveled_list_merge.cpp" />
     <ClCompile Include="source\scanner\merge_reason.cpp" />
     <ClCompile Include="source\scanner\record_text_equality.cpp" />
@@ -319,6 +320,7 @@
     <ClInclude Include="source\scanner\frmr_resolution.hpp" />
 
     <ClInclude Include="source\scanner\sub_record_merge.hpp" />
+    <ClInclude Include="source\scanner\condition_list_merge.hpp" />
     <ClInclude Include="source\scanner\leveled_list_merge.hpp" />
     <ClInclude Include="source\scanner\merge_reason.hpp" />
     <ClInclude Include="source\scanner\record_text_equality.hpp" />

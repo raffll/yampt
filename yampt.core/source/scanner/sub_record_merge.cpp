@@ -6,6 +6,7 @@
 #include "../utility/record_behavior.hpp"
 #include "../utility/string_utils.hpp"
 #include "../utility/version_range.hpp"
+#include "condition_list_merge.hpp"
 #include "record_text_equality.hpp"
 #include <algorithm>
 #include <cstring>
@@ -1689,6 +1690,9 @@ merge_result_t sub_record_merge_t::merge_generic(const merge_input_t & input)
 	if (is_enam_record_type(input.rec_type))
 		output = merge_enam_phase(versions, output);
 
+	if (has_condition_list(input.rec_type))
+		output = merge_condition_list_phase(input, output);
+
 	size_t keyed_list_spec_count = 0;
 	const auto * keyed_list_specs = keyed_list_specs_for(input.rec_type, keyed_list_spec_count);
 	for (size_t spec_idx = 0; spec_idx < keyed_list_spec_count; ++spec_idx)
@@ -1742,6 +1746,21 @@ sub_record_sequence_t sub_record_merge_t::merge_enam_phase(
 		return output;
 
 	return replace_enam_entries(output, selected_effects);
+}
+
+sub_record_sequence_t sub_record_merge_t::merge_condition_list_phase(
+    const merge_input_t & input,
+    const sub_record_sequence_t & output)
+{
+	std::vector<condition_list_merge::condition_list_t> version_lists;
+	for (const auto & content : input.version_contents)
+		version_lists.push_back(condition_list_merge::collect_conditions(parse_sub_records(content), input.rec_type));
+
+	const auto & selected_list = condition_list_merge::select_condition_list(version_lists);
+	if (condition_list_merge::condition_lists_equal({ selected_list, version_lists.back() }))
+		return output;
+
+	return condition_list_merge::replace_conditions(output, selected_list);
 }
 
 sub_record_sequence_t sub_record_merge_t::merge_keyed_list_phase(

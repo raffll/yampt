@@ -127,6 +127,9 @@ struct record_behavior_t
 	const char * leveled_level_sub_type = nullptr;
 	const char * const * keyed_list_sub_types = nullptr;
 	size_t keyed_list_sub_type_count = 0;
+	const char * const * condition_list_sub_types = nullptr;
+	size_t condition_list_sub_type_count = 0;
+	const char * condition_list_text_sub_type = nullptr;
 	const keyed_list_spec_t * keyed_list_specs = nullptr;
 	size_t keyed_list_spec_count = 0;
 	const reaction_pair_t * reaction_pair = nullptr;
@@ -160,6 +163,9 @@ field_pair_role_t find_field_pair_role(
 bool is_repeatable_sub_record(const std::string & record_type, const std::string & sub_type);
 
 bool is_keyed_list_sub_type(const std::string & record_type, const std::string & sub_type);
+bool has_condition_list(const std::string & record_type);
+bool is_condition_list_sub_type(const std::string & record_type, const std::string & sub_type);
+bool is_condition_list_text_sub_type(const std::string & record_type, const std::string & sub_type);
 const keyed_list_spec_t * keyed_list_specs_for(const std::string & record_type, size_t & spec_count);
 const reaction_pair_t * reaction_pair_for(const std::string & record_type);
 const size_linked_bit_rule_t * size_linked_bit_rule_for(const std::string & record_type);

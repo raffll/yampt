@@ -113,10 +113,12 @@ static constexpr sub_record_rule_t race_sub_rules[] = {
 	{ "RADT", 140, element_wise_merge },
 };
 
+static constexpr const char * info_condition_list_sub_types[] = { "SCVR", "INTV", "FLTV" };
+
 static constexpr sub_record_rule_t info_sub_rules[] = {
 	{ "PNAM", 0, skip_merge },
 	{ "NNAM", 0, skip_merge },
-	// Conditions are one unit, taken from the winner: SCVR and its INTV/FLTV comparison value.
+	// Conditions are one unit resolved by the condition list phase, not per sub-record.
 	{ "SCVR", 0, skip_merge },
 	{ "INTV", 0, skip_merge },
 	{ "FLTV", 0, skip_merge },
@@ -212,6 +214,9 @@ static constexpr record_behavior_t behavior_table[] = {
 	  .decode_mode = decode_mode_t::info,
 	  .sub_rules = info_sub_rules,
 	  .sub_rule_count = std::size(info_sub_rules),
+	  .condition_list_sub_types = info_condition_list_sub_types,
+	  .condition_list_sub_type_count = std::size(info_condition_list_sub_types),
+	  .condition_list_text_sub_type = "SCVR",
 	  .record_id_sub_type = "INAM" },
 };
 
@@ -240,6 +245,28 @@ bool is_keyed_list_sub_type(const std::string & record_type, const std::string &
 	}
 
 	return false;
+}
+
+bool has_condition_list(const std::string & record_type)
+{
+	return find_record_behavior(record_type)->condition_list_sub_type_count > 0;
+}
+
+bool is_condition_list_sub_type(const std::string & record_type, const std::string & sub_type)
+{
+	const auto * behavior = find_record_behavior(record_type);
+	for (size_t i = 0; i < behavior->condition_list_sub_type_count; ++i)
+	{
+		if (sub_type == behavior->condition_list_sub_types[i])
+			return true;
+	}
+	return false;
+}
+
+bool is_condition_list_text_sub_type(const std::string & record_type, const std::string & sub_type)
+{
+	const auto * behavior = find_record_behavior(record_type);
+	return behavior->condition_list_text_sub_type != nullptr && sub_type == behavior->condition_list_text_sub_type;
 }
 
 const keyed_list_spec_t * keyed_list_specs_for(const std::string & record_type, size_t & spec_count)

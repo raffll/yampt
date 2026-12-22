@@ -10,6 +10,8 @@ constexpr size_t minimum_versions_for_merge = 3;
 constexpr size_t letter_stride = 2;
 const std::string enam_sub_type = "ENAM";
 const std::string armor_part_index_sub_type = "INDX";
+const std::string response_sub_type = "NAME";
+const std::string result_script_sub_type = "BNAM";
 const std::string & content_after_merge(const case_run_t & run)
 {
 	return run.result.changed ? run.result.content : run.winner_content;
@@ -59,6 +61,8 @@ std::vector<invariant_failure_t> check_two_versions(const case_run_t & run)
 bool is_winner_only_unit(const merge_matrix_unit_list::merge_unit_t & unit)
 {
 	const auto * rule = find_sub_record_rule(find_record_behavior(unit.record_type), unit.sub_type, unit.payload_size);
+	if (is_condition_list_sub_type(unit.record_type, unit.sub_type))
+		return false;
 	return rule && has_flag(rule->flags, sub_rule_flag_t::skip_merge);
 }
 
@@ -97,6 +101,9 @@ std::vector<std::string> ordered_sub_record_types(const std::string & content, c
 	for (const auto & sub_record : sub_record_merge_t::parse_sub_records(content))
 	{
 		if (effects_rewritten_as_group && sub_record.type == enam_sub_type)
+			continue;
+
+		if (is_condition_list_sub_type(record_type, sub_record.type))
 			continue;
 
 		const bool is_reaction = reaction_pair && (sub_record.type == reaction_pair->key_sub_type ||
@@ -144,7 +151,68 @@ void append_failures(std::vector<invariant_failure_t> & target, const std::vecto
 {
 	target.insert(target.end(), source.begin(), source.end());
 }
+struct position_span_t
+{
+	size_t first_position;
+	size_t last_position;
+};
+bool placed_between_anchors(const sub_record_sequence_t & sub_records, const position_span_t & block)
+{
+	for (size_t position = 0; position < sub_records.size(); ++position)
+	{
+		const auto & sub_type = sub_records[position].type;
+		if (sub_type == response_sub_type && position > block.first_position)
+			return false;
+
+		if (sub_type == result_script_sub_type && position < block.last_position)
+			return false;
+	}
+	return true;
+}
+bool values_follow_conditions(const std::string & record_type, const sub_record_sequence_t & sub_records)
+{
+	for (size_t position = 0; position < sub_records.size(); ++position)
+	{
+		if (!is_condition_list_text_sub_type(record_type, sub_records[position].type))
+			continue;
+
+		const size_t next_position = position + 1;
+		if (next_position == sub_records.size())
+			return false;
+
+		const auto & next_type = sub_records[next_position].type;
+		if (!is_condition_list_sub_type(record_type, next_type) || is_condition_list_text_sub_type(record_type, next_type))
+			return false;
+	}
+	return true;
+}
 } // namespace
+std::vector<invariant_failure_t> check_condition_block(const std::string & record_type, const std::string & content)
+{
+	if (!has_condition_list(record_type))
+		return {};
+
+	const auto sub_records = sub_record_merge_t::parse_sub_records(content);
+	std::vector<size_t> positions;
+	for (size_t position = 0; position < sub_records.size(); ++position)
+	{
+		if (is_condition_list_sub_type(record_type, sub_records[position].type))
+			positions.push_back(position);
+	}
+	if (positions.empty())
+		return {};
+
+	if (positions.back() - positions.front() + 1 != positions.size())
+		return { { condition_block, "one contiguous block", "split" } };
+
+	if (!placed_between_anchors(sub_records, { positions.front(), positions.back() }))
+		return { { condition_block, "after NAME and before BNAM", "misplaced" } };
+
+	if (!values_follow_conditions(record_type, sub_records))
+		return { { condition_block, "value after each SCVR", "missing value" } };
+
+	return {};
+}
 int expected_symbol(const merge_matrix_patterns::pattern_t & pattern)
 {
 	for (size_t version = pattern.size() - 1; version > 0; --version)
@@ -156,9 +224,12 @@ int expected_symbol(const merge_matrix_patterns::pattern_t & pattern)
 }
 std::vector<invariant_failure_t> check_invariants(const case_run_t & run)
 {
+	auto failures = check_condition_block(run.unit.record_type, content_after_merge(run));
 	if (run.pattern.size() < minimum_versions_for_merge)
-		return check_two_versions(run);
-	std::vector<invariant_failure_t> failures;
+	{
+		append_failures(failures, check_two_versions(run));
+		return failures;
+	}
 	append_failures(failures, check_unit_value(run));
 	append_failures(failures, check_changed_flag(run));
 	append_failures(failures, check_output_order(run));

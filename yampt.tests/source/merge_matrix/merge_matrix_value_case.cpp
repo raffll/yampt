@@ -236,7 +236,10 @@ void run_value_case(const value_case_t & value_case, merge_matrix_runner::matrix
 	const auto result = merge_through_seam(value_case, make_input(value_case));
 	const case_outcome_t case_outcome { value_case, result };
 	++outcome.total_cases;
-	record_failures({ case_outcome, value_case.checks.front(), outcome }, case_level_failures(case_outcome));
+	const failure_sink_t case_sink { case_outcome, value_case.checks.front(), outcome };
+	record_failures(case_sink, case_level_failures(case_outcome));
+	record_failures(case_sink,
+	                merge_matrix_invariants::check_condition_block(value_case.record_type, content_after_merge(case_outcome)));
 	if (value_case.contents.size() < minimum_versions_for_merge(value_case.seam))
 		return;
 

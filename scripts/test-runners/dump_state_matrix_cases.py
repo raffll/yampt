@@ -167,7 +167,7 @@ def matrix_dialogue(ctx):
     host.equal(host.merged_value(info, "NAME - Response"), ctx.exp("Hi there"), "3.3 INFO text from the intermediate")
     condition = host.only_row(info, "SCVR - Script Variable")
     host.equal(host.cell(info, condition, "yit_a.esp"), "0200", "the intermediate changed the condition")
-    host.equal(merged_cell(info, condition), ctx.exp("0100"), "the winner's condition is kept (skip_merge)")
+    host.equal(merged_cell(info, condition), ctx.exp("0200"), "the intermediate's conditions stand under an unchanged winner")
 
 def world_bodies():
     flags = [1, 5, 1, None]
