@@ -1,5 +1,6 @@
 #include "merge_matrix/merge_matrix_invariants.hpp"
 #include "merge_matrix/merge_matrix_runner.hpp"
+#include "sub_record_order/sub_record_order_cases.hpp"
 #include <catch2/catch_all.hpp>
 #include <algorithm>
 #include <iostream>
@@ -8,7 +9,6 @@
 
 namespace {
 using merge_matrix_invariants::case_run_t;
-constexpr size_t unit_line_cap = 2;
 constexpr size_t size_field_bytes = 4;
 constexpr size_t record_header_padding = 8;
 const std::vector<std::string> matrix_record_types = { "DOOR", "MISC", "WEAP", "ALCH", "NPC_", "ACTI", "APPA", "BODY",
@@ -54,25 +54,6 @@ std::string describe_failure(const merge_matrix_runner::matrix_failure_t & failu
 	       " " + failure.failure.actual;
 }
 
-void print_group(const std::string & group, const std::set<std::string> & lines)
-{
-	std::map<std::string, size_t> counts;
-	for (const auto & line : lines)
-		++counts[line.substr(0, line.find(' '))];
-	std::map<std::string, size_t> printed_per_unit;
-	std::cout << "group " << group << ": distinct=" << lines.size() << '\n';
-	for (const auto & [record_type, count] : counts)
-		std::cout << "  " << record_type << "=" << count;
-	std::cout << '\n';
-	for (const auto & line : lines)
-	{
-		const auto unit_end = line.find(' ', line.find(' ') + 1);
-		if (++printed_per_unit[line.substr(0, unit_end)] > unit_line_cap)
-			continue;
-
-		std::cout << "  " << line << '\n';
-	}
-}
 } // namespace
 
 TEST_CASE("sub_record_merge_t::merge, matrix invariant I12 accepts a merge in table order", "[u][matrix]")
@@ -140,8 +121,7 @@ TEST_CASE("sub_record_merge_t::merge, order coverage I12 failures grouped by bug
 			groups[failure.failure.expected].insert(describe_failure(failure));
 		}
 	}
-	for (const auto & [group, lines] : groups)
-		print_group(group, lines);
+	sub_record_order_cases::print_failure_groups(groups);
 	std::cout << "I12: cases=" << total_cases << ", failures=" << total_failures << ", groups=" << groups.size()
 	          << '\n';
 }
