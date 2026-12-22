@@ -3315,7 +3315,7 @@ static std::string make_info_with_conditions(
 	return make_record("INFO", subs);
 }
 
-TEST_CASE("sub_record_merge_t::merge, INFO conditions come from the winner as one unit", "[u]")
+TEST_CASE("sub_record_merge_t::merge, INFO conditions changed by an intermediate come as one unit", "[u]")
 {
 	const auto first = make_info_with_conditions("Hello", { { "04JX4BM_Rumors", 50 }, { "1Cs0XNoLore", 0 } });
 	const auto inter =
@@ -3329,7 +3329,8 @@ TEST_CASE("sub_record_merge_t::merge, INFO conditions come from the winner as on
 
 	const auto result = sub_record_merge_t::merge(input);
 
-	CHECK_FALSE(result.changed);
+	REQUIRE(result.changed);
+	CHECK(result.content == inter);
 }
 
 TEST_CASE("sub_record_merge_t::merge, INFO winner conditions kept when other fields merge", "[u]")
