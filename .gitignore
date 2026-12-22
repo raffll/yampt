@@ -1,20 +1,9 @@
+# Visual Studio and build output
 *.user
-*.log
-*.ini
-x64/
 .vs/
-packages/
+x64/
 /build/
-models/
-# external/ holds local-only third-party content (models, 7za.exe, CTranslate2
-# build output). Ignore everything except the tracked git submodules.
-external/*
-!external/CTranslate2
-!external/dictionaries
-# CTranslate2 build artifacts live inside its submodule tree; never track them.
-external/CTranslate2/build/
-/scripts/translation-model/finetune_tmp
-/vcpkg_installed
+packages/
 /enc_temp_folder
 
 # CMake build artifacts
@@ -22,22 +11,37 @@ CMakeCache.txt
 CMakeFiles/
 cmake_install.cmake
 
-# Hunspell dictionaries are sourced from the external/dictionaries submodule
-# and copied at build time; never track loose dictionary files here.
+# Local runtime files: logs, settings, downloaded translation models
+*.log
+*.ini
+models/
+
+# Third-party content. external/ holds local-only content (models, 7za.exe,
+# CTranslate2 build output); only the tracked git submodules are kept.
+external/*
+!external/CTranslate2
+!external/dictionaries
+external/CTranslate2/build/
+/vcpkg_installed
+
+# Hunspell dictionaries come from the external/dictionaries submodule and are
+# copied at build time; never track loose dictionary files here.
 docs/user/dictionaries/*.aff
 docs/user/dictionaries/*.dic
-/tmp_analysis
-/bugs
+
+# Pipeline integration test output and fine-tune scratch space
 /tests
+/scripts/translation-model/finetune_tmp
+
+# Python bytecode from scripts/
+__pycache__/
+
+# Agent workspace: task notes, reports and lane worktrees
 .agents/
 /.worktrees
 
 # Local, machine-specific Kiro permission settings (grants blanket allow; never commit)
 /.kiro/settings/
-/kiro-settings-allow-all.json
 
-# Python bytecode from scripts/
-__pycache__/
-
-# local API keys for the live provider test
+# Local API keys for the live provider test
 /.env
