@@ -14,10 +14,17 @@ struct lua_scan_result_t
 	std::vector<std::string> warnings;
 };
 
+struct lua_scan_request_t
+{
+	std::vector<std::string> data_paths;
+	std::vector<std::string> mod_names;
+	std::vector<std::string> load_order;
+};
+
 class lua_scanner_t
 {
 public:
-	lua_scan_result_t scan(const std::vector<std::string> & data_paths, const std::vector<std::string> & mod_names);
+	lua_scan_result_t scan(const lua_scan_request_t & request);
 	void cancel();
 	bool is_cancelled() const;
 

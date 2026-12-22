@@ -14,7 +14,7 @@ class lua_scan_worker_t : public QThread
 public:
 	explicit lua_scan_worker_t(QObject * parent = nullptr);
 
-	void start_scan(const std::vector<std::string> & data_paths, const std::vector<std::string> & mod_names);
+	void start_scan(const lua_scan_request_t & request);
 	void cancel_scan();
 
 signals:
@@ -26,6 +26,5 @@ protected:
 
 private:
 	lua_scanner_t m_scanner;
-	std::vector<std::string> m_data_paths;
-	std::vector<std::string> m_mod_names;
+	lua_scan_request_t m_request;
 };

@@ -239,7 +239,7 @@ When loading via Open MO2 Profile, cleaned plugins are written to the MO2 overwr
 
 ## Lua Handler Conflicts
 
-After plugins are loaded, the application scans all `.omwscripts` files in the data paths for OpenMW Lua handler registrations. It identifies cases where multiple mods register handlers on the same interface method (e.g. two mods both adding an `ItemUsage.addHandlerForType` for the same item type).
+After plugins are loaded, the application scans the `.omwscripts` files in the data paths that are part of the load order for OpenMW Lua handler registrations. An `.omwscripts` file that is not listed in the load order is not scanned, because OpenMW does not load it either. It identifies cases where multiple mods register handlers on the same interface method (e.g. two mods both adding an `ItemUsage.addHandlerForType` for the same item type).
 
 The navigation panel has two tabs: **Plugins** (the ESP/ESM record tree) and **Lua** (handler registrations). After a scan completes, the Lua tab shows registrations grouped by mod name, in a two-column tree: the first column gives each handler's interface and method, the second its type argument. The tree starts collapsed, showing only the mod names, so you can expand just the mods you want to inspect.
 

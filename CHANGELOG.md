@@ -61,6 +61,7 @@
 - [FIX] Plugins that contain an empty sub-record (a sub-record with no data) no longer lose sub-records or records. Before, the sub-record after an empty one could be misread or dropped when plugins were merged, and a plugin that stores a zero byte after an empty sub-record, as MultiMark.esp does, stopped loading at that record, so saving it dropped that record and every record after it. Empty sub-records are now read the way OpenMW reads them, kept when loading, saving and merging, and written back as empty
 - [FIX] The merged patch no longer collapses two stacks of the same item in a container, creature or NPC inventory to the first stack's count. Stacks of one item keep their own counts, a plugin's change to one stack is merged per stack, and an inventory that no plugin touched is no longer written as changed. Inventories still add the items of every plugin
 - [FIX] The merged patch no longer writes an NPC record that only differs from the winning plugin in the size of its stats when plugins mix short (12 byte) and full (52 byte) stats. The record was reported as changed although the merged stats equal those of the winning plugin, so it was written to the patch needlessly.
+- [FIX] The Lua handler scan no longer reads `.omwscripts` files that are not in the load order. OpenMW loads only the scripts listed as content files, but yEditor scanned every `.omwscripts` file in the data folders, so a disabled script file could still show Lua conflicts
 
 ## [0.1321] - 2026-11-30
 

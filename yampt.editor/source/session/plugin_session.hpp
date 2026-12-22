@@ -60,6 +60,7 @@ public:
 
 	const std::vector<std::string> & lua_data_paths() const;
 	const std::vector<std::string> & lua_mod_names() const;
+	const std::vector<std::string> & lua_load_order() const;
 
 signals:
 	void plugins_loaded();
@@ -114,4 +115,5 @@ private:
 	std::string m_load_base_path;
 	std::vector<std::string> m_lua_data_paths;
 	std::vector<std::string> m_lua_mod_names;
+	std::vector<std::string> m_lua_load_order;
 };

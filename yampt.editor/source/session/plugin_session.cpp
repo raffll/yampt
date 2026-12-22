@@ -3,6 +3,7 @@
 #include "merged_patch_name.hpp"
 #include <io/folder_plugin_order.hpp>
 #include <io/profile_reader.hpp>
+#include <utility/string_utils.hpp>
 #include <algorithm>
 #include <QCoreApplication>
 #include <QDir>
@@ -69,6 +70,7 @@ void plugin_session_t::unload_all()
 	m_patch_builder->clear();
 	m_load_source = load_source_t::none;
 	m_load_base_path.clear();
+	m_lua_load_order.clear();
 	m_lua_data_paths.clear();
 	m_lua_mod_names.clear();
 	emit plugins_unloaded();
@@ -172,6 +174,11 @@ const std::string & plugin_session_t::load_base_path() const
 const std::vector<std::string> & plugin_session_t::lua_data_paths() const
 {
 	return m_lua_data_paths;
+}
+
+const std::vector<std::string> & plugin_session_t::lua_load_order() const
+{
+	return m_lua_load_order;
 }
 
 const std::vector<std::string> & plugin_session_t::lua_mod_names() const
@@ -410,6 +417,9 @@ void plugin_session_t::load_plugins_internal(const std::vector<std::string> & pa
 	reset_scan();
 	m_patch_builder->clear();
 
+	m_lua_load_order.clear();
+	for (const auto & path : paths)
+		m_lua_load_order.emplace_back(string_utils::extract_filename(path));
 	const int total_steps = static_cast<int>(paths.size());
 	int completed_steps = 0;
 	emit load_progress(completed_steps, total_steps);

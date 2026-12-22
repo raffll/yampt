@@ -1138,7 +1138,7 @@ void plugin_workspace_view_t::start_lua_scan()
 
 	log_message("[info] starting lua handler scan...");
 	m_status_label->setText(tr("Scanning Lua handlers..."));
-	m_lua_scan_worker->start_scan(data_paths, mod_names);
+	m_lua_scan_worker->start_scan({ data_paths, mod_names, m_session->lua_load_order() });
 }
 
 void plugin_workspace_view_t::on_lua_scan_complete(const lua_scan_result_t & result)
