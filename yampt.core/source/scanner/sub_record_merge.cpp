@@ -1594,7 +1594,7 @@ variable_size_merge_result_t sub_record_merge_t::merge_variable_size_phase(
 			const auto values = collect_sub_type_occurrence(input.version_contents, sub_type, occurrence);
 			const auto merged = resolve_variable_size_value(input.rec_type, sub_type, values);
 
-			if (merged.size() != values.front().size())
+			if (merged.size() != values.back().size())
 				phase_result.merged_size_differing = true;
 
 			const auto output_index = find_by_type_and_occurrence(phase_result.output, sub_type, occurrence);

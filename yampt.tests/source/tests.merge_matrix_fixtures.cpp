@@ -128,6 +128,20 @@ TEST_CASE("sub_record_merge_t::merge, NPC_ NPDT 12 byte intermediate wins over a
 	const auto merged = merged_payload(full_unit, { base, short_payload, base });
 	CHECK(merged == short_payload);
 }
+TEST_CASE("sub_record_merge_t::merge, NPC_ NPDT 12 byte winner over 52 byte base is not reported as changed", "[u][matrix]")
+{
+	const auto full_unit = find_unit("NPC_", "NPDT", 52);
+	const auto short_unit = find_unit("NPC_", "NPDT", 12);
+	const auto base = merge_matrix_record_builder::base_payload(full_unit);
+	const auto short_payload = merge_matrix_record_builder::unit_payload(short_unit, 1);
+	merge_input_t input;
+	input.rec_type = full_unit.record_type;
+	input.record_id = "matrix_record";
+	input.version_contents = { record_with_payload(full_unit, base), record_with_payload(full_unit, base),
+		record_with_payload(short_unit, short_payload) };
+	const auto result = sub_record_merge_t::merge(input);
+	CHECK_FALSE(result.changed);
+}
 TEST_CASE("sub_record_merge_t::merge, BOOK blocked flag survives when every version carries it", "[u][matrix]")
 {
 	const auto blocked = record_header_flags::blocked;
