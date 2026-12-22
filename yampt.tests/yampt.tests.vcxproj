@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|Win32">
@@ -182,6 +182,7 @@
     <ClInclude Include="..\yampt.translator\source\editor\byte_limit_validator.hpp" />
     <ClInclude Include="source\test_temp.hpp" />
     <ClInclude Include="source\app_process.hpp" />
+    <ClInclude Include="source\live_targets.hpp" />
     <ClInclude Include="source\translator_dump_scenario.hpp" />
     <ClInclude Include="..\yampt.translator\source\editor\find_replace.hpp" />
     <ClInclude Include="..\yampt.translator\source\model\row_source.hpp" />
@@ -374,6 +375,9 @@
     <ClCompile Include="source\tests.web_translator_config.cpp" />
     <ClCompile Include="source\tests.web_translator_requests.cpp" />
     <ClCompile Include="source\tests.web_translator_live.cpp" />
+    <ClCompile Include="source\tests.local_model_live.cpp" />
+    <ClCompile Include="source\tests.live_targets.cpp" />
+    <ClCompile Include="source\live_targets.cpp" />
     <ClCompile Include="source\fake_http_server.cpp" />
     <ClCompile Include="source\tests.model_list_utils.cpp" />
     <ClCompile Include="source\tests.deepl_host_utils.cpp" />
