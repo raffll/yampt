@@ -955,7 +955,8 @@ TEST_CASE("sub_record_merge_t::merge, NPDT 12 52a 52b conflicting field last-cha
 
 	auto result = sub_record_merge_t::merge(input);
 
-	REQUIRE(result.changed);
+	REQUIRE_FALSE(result.changed);
+	REQUIRE(result.content == input.version_contents.back());
 	REQUIRE(npdt_size(result.content) == 52);
 
 	const auto pos = result.content.find("NPDT");
