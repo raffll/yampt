@@ -112,9 +112,16 @@
     <ClCompile Include="source\merge_matrix\merge_matrix_cell_group_cases.cpp" />
     <ClCompile Include="source\merge_matrix\merge_matrix_cell_header_cases.cpp" />
     <ClCompile Include="source\merge_matrix\merge_matrix_cell_runner.cpp" />
+    <ClCompile Include="source\merge_matrix\merge_matrix_deleted_cases.cpp" />
+    <ClCompile Include="source\merge_matrix\merge_matrix_deleted_known_failures.cpp" />
+    <ClCompile Include="source\merge_matrix\merge_matrix_deleted_known_failures_part_1.cpp" />
+    <ClCompile Include="source\merge_matrix\merge_matrix_deleted_known_failures_part_2.cpp" />
+    <ClCompile Include="source\merge_matrix\merge_matrix_deleted_known_failures_part_3.cpp" />
+    <ClCompile Include="source\merge_matrix\merge_matrix_deleted_known_failures_part_4.cpp" />
     <ClCompile Include="source\merge_matrix\merge_matrix_dialogue_cases.cpp" />
     <ClCompile Include="source\merge_matrix\merge_matrix_region_cases.cpp" />
     <ClCompile Include="source\tests.merge_matrix_cell_fixtures.cpp" />
+    <ClCompile Include="source\tests.merge_matrix_deleted_records.cpp" />
     <ClCompile Include="source\tests.merge_matrix_phase5.cpp" />
     <ClCompile Include="source\tests.record_header_flags.cpp" />
     <ClCompile Include="source\tests.version_range.cpp" />

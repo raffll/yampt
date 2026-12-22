@@ -50,4 +50,5 @@ constexpr std::string_view cell_group_and_header = "cell_group_and_header";
 constexpr std::string_view dialogue_conditions = "dialogue_conditions";
 constexpr std::string_view region_weather_size = "region_weather_size";
 constexpr std::string_view region_sound_occurrence = "region_sound_occurrence";
+constexpr std::string_view deleted_record = "deleted_record";
 } // namespace merge_matrix_levels

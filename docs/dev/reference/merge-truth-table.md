@@ -180,6 +180,19 @@ Separately from the merge, conflict **status/coloring** can ignore absent column
 
 This only affects how the conflict is displayed; it does not change the merge result, which always follows the merge table above (including treating absence as add/remove). A record type without `skip_non_existent` compares absent columns as the literal sentinel, so an add/remove shows as a difference.
 
+## Deleted Records
+
+A version of a record that is its id sub-record plus a `DELE` sub-record is a deleted record. A deleted record is one presence unit: the version is either a normal record or a deleted record, and the whole record content is the value that the table compares. The table's single rule applies unchanged with "deleted" as one more value. A group lists only the plugins that contain the record, so a plugin that lacks the record changes nothing (absence is not deletion).
+
+- An intermediate deletes and the winner equals Base: the deletion stands, and the merged patch writes a deleted record (id sub-record plus `DELE`).
+- The winner deletes: the winner wins, nothing is written.
+- An intermediate deletes and the winner changes the record: the later change wins, nothing is written.
+- Plugin 1 changes a field and a later plugin 2 deletes while the winner equals Base: the deleted record is written.
+- A record added by a plugin and deleted by a later one is deleted (nothing is written when the deleter is the winner). The first plugin that contains the record is the Base of the group.
+- A deleted version's fields are never merged with other versions' fields. A deleted version that carries extra sub-records is a value of its own, and the result is always exactly one version's record.
+- CELL references keep their own rule (`frmr-references.md`).
+
+The test matrix covers these rules with the level `deleted_record`: every sequence of 2 to 4 versions whose first version is a normal record and whose later versions are the Base value, two different changed values, a bare deleted record or a deleted record with an extra sub-record. Each case names its rule in the detail text.
 ## Where this is implemented
 
 - Predicate: `intermediate_claims_bit` / `intermediate_claims_span` in `sub_record_merge.cpp`.

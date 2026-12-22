@@ -1,4 +1,5 @@
 #include "merge_matrix/merge_matrix_known_failures.hpp"
+#include "merge_matrix/merge_matrix_deleted_known_failures.hpp"
 namespace merge_matrix_known_failures {
 namespace {
 constexpr std::string_view leveled_removal_reference = "leveled list removal by a lower version beats a later change";
@@ -6,7 +7,9 @@ constexpr std::string_view appended_sub_record_reference = "a sub-record an inte
 } // namespace
 const std::vector<known_failure_t> & known_failures()
 {
-	static const std::vector<known_failure_t> entries = {
+	static const auto entries = []
+	{
+	std::vector<known_failure_t> list = {
 		{ "LEVC", "INTV", 2, "P3.9", "B,-,v", "I2", leveled_removal_reference, merge_matrix_levels::leveled_item, "item=item_under_test" },
 		{ "LEVC", "INTV", 2, "extra", "B,B,-,v", "I2", leveled_removal_reference, merge_matrix_levels::leveled_item, "item=item_under_test" },
 		{ "LEVC", "INTV", 2, "extra", "B,v,-,v", "I2", leveled_removal_reference, merge_matrix_levels::leveled_item, "item=item_under_test" },
@@ -74,6 +77,9 @@ const std::vector<known_failure_t> & known_failures()
 		{ "INFO", "NAME", 0, "extra", "-,e,e,-", "I11", appended_sub_record_reference, merge_matrix_levels::empty_sub_record, "layout=size_0_only" },
 		{ "INFO", "NAME", 0, "extra", "-,e,e,-", "I11", appended_sub_record_reference, merge_matrix_levels::empty_sub_record, "layout=size_0_and_null_byte" },
 	};
+	merge_matrix_deleted_known_failures::append_all(list);
+	return list;
+	}();
 	return entries;
 }
 bool matches_failure(const known_failure_t & known, const merge_matrix_runner::matrix_failure_t & failure)
