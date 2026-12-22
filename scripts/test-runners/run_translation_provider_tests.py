@@ -128,6 +128,8 @@ def run_target(target, config, dry_run):
     report_path = os.path.join(tempfile.gettempdir(), f"yampt_live_{target.identifier}_report.xml")
     started = time.time()
     report_arguments = ["-r", "console", "-r", f"xml::{report_path}"]
+    if os.path.exists(report_path):
+        os.remove(report_path)
     exit_code, output = run_child(command + report_arguments, environment)
     secrets = translation_targets.secret_values(env_values)
     masked = translation_targets.mask(output, secrets)
