@@ -285,6 +285,17 @@
     <ClCompile Include="source\merge_matrix\merge_matrix_case_support.cpp" />
     <ClCompile Include="source\merge_matrix\merge_matrix_field_cases.cpp" />
     <ClCompile Include="source\merge_matrix\merge_matrix_field_units.cpp" />
+    <ClCompile Include="source\merge_matrix\merge_matrix_guard_cases.cpp" />
+    <ClCompile Include="source\merge_matrix\merge_matrix_guard_examples.cpp" />
+    <ClCompile Include="source\merge_matrix\merge_matrix_guard_known_failures.cpp" />
+    <ClCompile Include="source\merge_matrix\merge_matrix_guard_known_failures_part_1.cpp" />
+    <ClCompile Include="source\merge_matrix\merge_matrix_guard_known_failures_part_2.cpp" />
+    <ClCompile Include="source\merge_matrix\merge_matrix_guard_known_failures_part_3.cpp" />
+    <ClCompile Include="source\merge_matrix\merge_matrix_guard_known_failures_part_4.cpp" />
+    <ClCompile Include="source\merge_matrix\merge_matrix_guard_known_failures_part_5.cpp" />
+    <ClCompile Include="source\merge_matrix\merge_matrix_guard_oracle.cpp" />
+    <ClCompile Include="source\merge_matrix\merge_matrix_guard_scenario.cpp" />
+    <ClCompile Include="source\tests.merge_matrix_guard.cpp" />
     <ClCompile Include="source\merge_matrix\merge_matrix_phase3_runner.cpp" />
     <ClCompile Include="source\merge_matrix\merge_matrix_record_cases.cpp" />
     <ClCompile Include="source\merge_matrix\merge_matrix_value_case.cpp" />

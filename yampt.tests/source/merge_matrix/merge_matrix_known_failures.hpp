@@ -3,6 +3,7 @@
 #include <string_view>
 #include <vector>
 namespace merge_matrix_known_failures {
+constexpr std::string_view leveled_removal_reference = "leveled list removal by a lower version beats a later change";
 struct known_failure_t
 {
 	std::string_view record_type;

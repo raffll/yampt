@@ -1,8 +1,8 @@
 #include "merge_matrix/merge_matrix_known_failures.hpp"
 #include "merge_matrix/merge_matrix_deleted_known_failures.hpp"
+#include "merge_matrix/merge_matrix_guard_known_failures.hpp"
 namespace merge_matrix_known_failures {
 namespace {
-constexpr std::string_view leveled_removal_reference = "leveled list removal by a lower version beats a later change";
 constexpr std::string_view appended_sub_record_reference = "a sub-record an intermediate adds that the winner lacks is appended at the end of the record";
 } // namespace
 const std::vector<known_failure_t> & known_failures()
@@ -78,6 +78,7 @@ const std::vector<known_failure_t> & known_failures()
 		{ "INFO", "NAME", 0, "extra", "-,e,e,-", "I11", appended_sub_record_reference, merge_matrix_levels::empty_sub_record, "layout=size_0_and_null_byte" },
 	};
 	merge_matrix_deleted_known_failures::append_all(list);
+	merge_matrix_guard_known_failures::append_all(list);
 	return list;
 	}();
 	return entries;
