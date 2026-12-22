@@ -1692,13 +1692,13 @@ members.push_back(entry);
 }
 return members;
 }
-static bool same_sub_records(const sub_record_sequence_t & left, const sub_record_sequence_t & right)
+static bool same_sub_records(const sub_record_sequence_t & first_sequence, const sub_record_sequence_t & second_sequence)
 {
-if (left.size() != right.size())
+if (first_sequence.size() != second_sequence.size())
 return false;
-for (size_t index = 0; index < left.size(); ++index)
+for (size_t index = 0; index < first_sequence.size(); ++index)
 {
-if (left[index].type != right[index].type || left[index].data != right[index].data)
+if (first_sequence[index].type != second_sequence[index].type || first_sequence[index].data != second_sequence[index].data)
 return false;
 }
 return true;
@@ -1720,12 +1720,12 @@ for (const auto & version : input.effective_versions)
 group_versions.push_back(members_of_group(input, version));
 const auto & first_group = group_versions.front();
 const auto & winner_group = group_versions.back();
+const bool winner_holds_member = !members_of_group(input, input.raw_winner).empty();
 for (size_t version_idx = group_versions.size() - 1; version_idx > 0; --version_idx)
 {
 if (same_sub_records(group_versions[version_idx], first_group))
 continue;
 
-const bool winner_holds_member = !members_of_group(input, input.raw_winner).empty();
 if (winner_holds_member && adds_member_kind(group_versions[version_idx], winner_group))
 return winner_group;
 
@@ -1750,14 +1750,14 @@ output.erase(
     output.end());
 output.insert(output.begin() + static_cast<std::ptrdiff_t>(insert_index), resolved.begin(), resolved.end());
 }
-static void apply_multi_member_carry_groups(
-    sub_record_sequence_t & output,
-    const std::vector<sub_record_sequence_t> & effective_versions,
-    const sub_record_sequence_t & raw_winner,
-    const record_behavior_t * behavior)
+static void apply_multi_member_carry_groups(sub_record_sequence_t & output, const carry_group_input_t & input)
 {
-for (const auto group_name : multi_member_carry_groups(behavior))
-apply_carry_group(output, { effective_versions, raw_winner, behavior, group_name });
+for (const auto group_name : multi_member_carry_groups(input.behavior))
+{
+auto group_input = input;
+group_input.group_name = group_name;
+apply_carry_group(output, group_input);
+}
 }
 merge_result_t sub_record_merge_t::merge_generic(const merge_input_t & input)
 {
@@ -1772,9 +1772,11 @@ merge_result_t sub_record_merge_t::merge_generic(const merge_input_t & input)
 	const auto * behavior = find_record_behavior(input.rec_type);
 
 	std::vector<sub_record_sequence_t> effective_versions;
+	sub_record_sequence_t raw_winner;
 	for (const auto & content : versions)
 	{
 		auto subs = filter_for_merge(parse_sub_records(content), behavior);
+		raw_winner = subs;
 		if (!effective_versions.empty())
 			subs = fill_carried_sub_records(subs, effective_versions.back(), behavior);
 
@@ -1787,8 +1789,7 @@ merge_result_t sub_record_merge_t::merge_generic(const merge_input_t & input)
 
 	for (const auto version_idx : version_range::intermediate_indices_descending(versions.size()))
 		apply_intermediate(output, first_subs, effective_versions[version_idx], winner_subs, input.rec_type);
-	const auto raw_winner = filter_for_merge(parse_sub_records(winner_content), behavior);
-	apply_multi_member_carry_groups(output, effective_versions, raw_winner, behavior);
+	apply_multi_member_carry_groups(output, { effective_versions, raw_winner, behavior, {} });
 
 	const auto variable_size_result = merge_variable_size_phase(input, winner_subs, output);
 	output = variable_size_result.output;
