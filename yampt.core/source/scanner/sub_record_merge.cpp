@@ -1651,6 +1651,114 @@ static sub_record_sequence_t apply_size_linked_bit(
 	return result;
 }
 
+static std::vector<std::string_view> multi_member_carry_groups(const record_behavior_t * behavior)
+{
+std::map<std::string_view, std::set<std::string_view>> members_by_group;
+for (size_t rule_idx = 0; behavior && rule_idx < behavior->sub_rule_count; ++rule_idx)
+{
+const auto & rule = behavior->sub_rules[rule_idx];
+if (!rule.carry_group || !has_flag(rule.flags, sub_rule_flag_t::carry_over))
+continue;
+
+members_by_group[rule.carry_group].insert(rule.sub_type);
+}
+std::vector<std::string_view> groups;
+for (const auto & [group_name, member_types] : members_by_group)
+{
+if (member_types.size() > 1)
+groups.push_back(group_name);
+}
+return groups;
+}
+struct carry_group_input_t
+{
+const std::vector<sub_record_sequence_t> & effective_versions;
+const sub_record_sequence_t & raw_winner;
+const record_behavior_t * behavior;
+std::string_view group_name;
+};
+static bool is_member_of_group(const carry_group_input_t & input, const sub_record_entry_t & entry)
+{
+const auto * entry_group = carry_group_of(input.behavior, entry);
+return entry_group && std::string_view(entry_group) == input.group_name;
+}
+static sub_record_sequence_t members_of_group(const carry_group_input_t & input, const sub_record_sequence_t & sequence)
+{
+sub_record_sequence_t members;
+for (const auto & entry : sequence)
+{
+if (is_member_of_group(input, entry))
+members.push_back(entry);
+}
+return members;
+}
+static bool same_sub_records(const sub_record_sequence_t & left, const sub_record_sequence_t & right)
+{
+if (left.size() != right.size())
+return false;
+for (size_t index = 0; index < left.size(); ++index)
+{
+if (left[index].type != right[index].type || left[index].data != right[index].data)
+return false;
+}
+return true;
+}
+static bool adds_member_kind(const sub_record_sequence_t & candidate, const sub_record_sequence_t & winner)
+{
+for (const auto & entry : candidate)
+{
+const auto same_kind = [&entry](const sub_record_entry_t & other) { return other.type == entry.type; };
+if (std::none_of(winner.begin(), winner.end(), same_kind))
+return true;
+}
+return false;
+}
+static sub_record_sequence_t resolved_carry_group(const carry_group_input_t & input)
+{
+std::vector<sub_record_sequence_t> group_versions;
+for (const auto & version : input.effective_versions)
+group_versions.push_back(members_of_group(input, version));
+const auto & first_group = group_versions.front();
+const auto & winner_group = group_versions.back();
+for (size_t version_idx = group_versions.size() - 1; version_idx > 0; --version_idx)
+{
+if (same_sub_records(group_versions[version_idx], first_group))
+continue;
+
+const bool winner_holds_member = !members_of_group(input, input.raw_winner).empty();
+if (winner_holds_member && adds_member_kind(group_versions[version_idx], winner_group))
+return winner_group;
+
+return group_versions[version_idx];
+}
+return first_group;
+}
+static void apply_carry_group(sub_record_sequence_t & output, const carry_group_input_t & input)
+{
+const auto resolved = resolved_carry_group(input);
+if (same_sub_records(members_of_group(input, output), resolved))
+return;
+
+const auto first_member = std::find_if(output.begin(), output.end(), [&input](const sub_record_entry_t & entry) {
+return is_member_of_group(input, entry);
+});
+const auto insert_index = static_cast<size_t>(std::distance(output.begin(), first_member));
+output.erase(
+    std::remove_if(output.begin(), output.end(), [&input](const sub_record_entry_t & entry) {
+    return is_member_of_group(input, entry);
+    }),
+    output.end());
+output.insert(output.begin() + static_cast<std::ptrdiff_t>(insert_index), resolved.begin(), resolved.end());
+}
+static void apply_multi_member_carry_groups(
+    sub_record_sequence_t & output,
+    const std::vector<sub_record_sequence_t> & effective_versions,
+    const sub_record_sequence_t & raw_winner,
+    const record_behavior_t * behavior)
+{
+for (const auto group_name : multi_member_carry_groups(behavior))
+apply_carry_group(output, { effective_versions, raw_winner, behavior, group_name });
+}
 merge_result_t sub_record_merge_t::merge_generic(const merge_input_t & input)
 {
 	const auto & versions = input.version_contents;
@@ -1679,6 +1787,8 @@ merge_result_t sub_record_merge_t::merge_generic(const merge_input_t & input)
 
 	for (const auto version_idx : version_range::intermediate_indices_descending(versions.size()))
 		apply_intermediate(output, first_subs, effective_versions[version_idx], winner_subs, input.rec_type);
+	const auto raw_winner = filter_for_merge(parse_sub_records(winner_content), behavior);
+	apply_multi_member_carry_groups(output, effective_versions, raw_winner, behavior);
 
 	const auto variable_size_result = merge_variable_size_phase(input, winner_subs, output);
 	output = variable_size_result.output;
