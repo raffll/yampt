@@ -241,6 +241,8 @@ This is intentional, NOT a bug. The user wants the entire set of identical recor
 
 Do NOT "fix" this by preserving the source entry's `intent` status when propagation occurs. Do NOT report it as "propagation overwrites user intent on the source entry." The overwrite is the desired behavior. When `propagated_count == 0` (no siblings shared the `old_text`), the source keeps `intent` — the overwrite only happens when propagation actually occurred.
 
+Consequence for the glossary, also by design (user decision, 2026-12-22): the glossary and the DIAL hyperlinks hold only `translated` entries (see Annotation/Glossary Status Filter), so a Translated commit that propagates leaves its term out of the glossary, together with every sibling. Do NOT report this as a bug, do NOT add `propagated` entries to the glossary, and do NOT keep the source `translated` to keep its term in.
+
 ### Re-propagation of an already-propagated group
 
 Because `propagate()` targets both `untranslated` and `propagated` records, it spreads on the FIRST translation of a group (all siblings are still `untranslated`) AND on a later edit of one occurrence. Once a group has been propagated, every member is `propagated`; editing one member re-runs `commit()` → `propagate()`, which now finds the `propagated` siblings and rewrites them with the new text (and keeps their status `propagated`). The edited occurrence becomes the source and the whole group reads one consistent value. Siblings the user manually finalized (`translated`, `in_progress`, etc.) are still left untouched.
