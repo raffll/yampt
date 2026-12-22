@@ -62,6 +62,7 @@
 - [FIX] The merged patch no longer collapses two stacks of the same item in a container, creature or NPC inventory to the first stack's count. Stacks of one item keep their own counts, a plugin's change to one stack is merged per stack, and an inventory that no plugin touched is no longer written as changed. Inventories still add the items of every plugin
 - [FIX] The merged patch no longer writes an NPC record that only differs from the winning plugin in the size of its stats when plugins mix short (12 byte) and full (52 byte) stats. The record was reported as changed although the merged stats equal those of the winning plugin, so it was written to the patch needlessly.
 - [FIX] The Lua handler scan no longer reads `.omwscripts` files that are not in the load order. OpenMW loads only the scripts listed as content files, but yEditor scanned every `.omwscripts` file in the data folders, so a disabled script file could still show Lua conflicts
+- [FIX] The merged patch now treats the water height of a cell as one value, whether the plugins store it as INTV or WHGT. When a plugin between the first and the last switched the cell from one kind to the other, the merged patch no longer lost that change or mixed the two kinds, and merging the same plugins again no longer changes the patch. A plugin that leaves out the water height keeps the one it had from an earlier plugin.
 
 ## [0.1321] - 2026-11-30
 
