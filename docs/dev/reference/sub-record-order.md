@@ -142,7 +142,7 @@ Disagreement between sources:
 |  3 | `FNAM`     | optional          | -          | Name                                            |
 |  4 | `SCRI`     | optional          | -          | Script                                          |
 |  5 | `AODT`     | required          | -          | Type, weight, value, health, enchantment, armor |
-|  6 | `ITEX`     | required          | -          | Icon                                            |
+|  6 | `ITEX`     | optional          | -          | Icon                                            |
 |  7 | `INDX`     | optional, repeats | armor part | Body part index, first member of the part       |
 |  8 | `BNAM`     | optional          | armor part | Male part model, follows its `INDX`             |
 |  9 | `CNAM`     | optional          | armor part | Female part model, follows its `BNAM` or `INDX` |
