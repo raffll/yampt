@@ -31,6 +31,7 @@ NOT auto-loaded. Consult the relevant doc before working in its area.
 | Known limitations, accepted/grandfathered debt, migration debt (do not re-report) | `docs/dev/reference/known-issues.md` |
 | Real-world test corpus (MO2 install, 1148 plugins, 876-plugin profile), its catalog, and the test/automation scripts | `docs/dev/reference/test-corpus.md` |
 | Test runner details (app integration, pipeline output layout, discovery) | `docs/dev/reference/test-details.md` |
+| Current status and known behavior of every translation provider and local model, updated by the live test runner | `docs/dev/reference/translation-provider-status.md` |
 
 Test rules (layers, when to run which, test naming, GUI tests) are in `.kiro/steering/testing.md`, a steering file.
 Known limitations, grandfathered style debt, and migration debt that must NOT be

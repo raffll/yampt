@@ -6,8 +6,8 @@ they send real requests, so a run happens only when the user asks. A missing key
 reported as SKIPPED (exit code 3), never as passed.
 Keys are read from the .env of the main checkout (NAME=value lines; the variable YAMPT_ENV_FILE names another file,\nfor a run with no keys). Only the selected provider's variable
 (YAMPT_KEY_<ID uppercased>) goes into the child environment; every other YAMPT_KEY_* variable is removed. Every value
-of .env is masked as *** in everything printed or written. Results go to %TEMP%\\yampt_translation_provider_tests, never
-into the repository.
+of .env is masked as *** in everything printed or written. Results go to %TEMP%\\yampt_translation_provider_tests; after a
+live run the row of the target in docs/dev/reference/translation-provider-status.md is updated (provider_status.py).
 Usage:
   py scripts/test-runners/run_translation_provider_tests.py --list [--config Debug]
   py scripts/test-runners/run_translation_provider_tests.py --provider <id> [--config Debug] [--dry-run]
@@ -23,16 +23,18 @@ import subprocess
 import sys
 import tempfile
 import time
+import xml.etree.ElementTree as element_tree
 
 script_dir = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, script_dir)
 import translation_targets  # noqa: E402
+import provider_status  # noqa: E402
 
 timeout_seconds = 30 * 60
-output_tail_lines = 40
 exit_passed, exit_failed, exit_usage, exit_skipped = 0, 1, 2, 3
 tag_by_kind = {"provider": "[live_provider]", "model": "[live_model]"}
 catch_exit_skipped = 4
+status_names = {exit_passed: "PASSED", exit_failed: "FAILED", exit_skipped: "SKIPPED"}
 results_folder = os.path.join(tempfile.gettempdir(), "yampt_translation_provider_tests")
 
 
@@ -63,6 +65,39 @@ def classify(exit_code, output):
         return exit_passed
     return exit_failed
 
+def section_summary_lines(xml_text):
+    """One line per section, nested ones indented (the dynamic section names are the provider ids and the models):
+    the counts of passed and failed assertions."""
+    try:
+        root = element_tree.fromstring(xml_text)
+    except element_tree.ParseError:
+        return ["[error] no section summary: the test report is not readable"]
+    lines = []
+    for test_case in root.iter("TestCase"):
+        lines.append(f"case: {test_case.get('name')}")
+        lines.extend(section_lines(test_case, 1))
+    return lines
+
+
+def section_lines(parent, depth):
+    lines = []
+    for section in parent.findall("Section"):
+        counts = section.find("OverallResults")
+        passed = counts.get("successes", "0") if counts is not None else "0"
+        failed = counts.get("failures", "0") if counts is not None else "0"
+        verdict = "ok" if failed == "0" else "FAILED"
+        lines.append(f"{'  ' * depth}{section.get('name')}: {verdict} (passed={passed}, failed={failed})")
+        lines.extend(section_lines(section, depth + 1))
+    return lines
+
+
+def read_report(path):
+    if not os.path.isfile(path):
+        return None
+    with open(path, encoding="utf-8", errors="replace") as handle:
+        return handle.read()
+
+
 def write_result(target, report):
     os.makedirs(results_folder, exist_ok=True)
     path = os.path.join(results_folder, f"{target.identifier}.json")
@@ -92,23 +127,33 @@ def run_target(target, config, dry_run):
         return exit_usage
     env_values = translation_targets.load_env(translation_targets.env_file_path())
     environment = translation_targets.child_environment(os.environ, env_values, target.key_variable)
+    report_path = os.path.join(tempfile.gettempdir(), f"yampt_live_{target.identifier}_report.xml")
     started = time.time()
-    exit_code, output = run_child(command, environment)
+    report_arguments = ["-r", "console", "-r", f"xml::out={report_path}"]
+    if os.path.exists(report_path):
+        os.remove(report_path)
+    exit_code, output = run_child(command + report_arguments, environment)
     secrets = translation_targets.secret_values(env_values)
     masked = translation_targets.mask(output, secrets)
     status = classify(exit_code, masked) if exit_code is not None else exit_failed
-    return finish_run(target, config, (exit_code, status, masked, time.time() - started))
+    xml_text = read_report(report_path)
+    sections = ["[error] no section summary: the test report was not written"] if xml_text is None else section_summary_lines(xml_text)
+    sections = translation_targets.mask("\n".join(sections), secrets).splitlines()
+    outcome = (exit_code, status, masked, time.time() - started)
+    result = finish_run(target, config, outcome, sections)
+    status_outcome = (status_names[result], sections, masked, secrets, provider_status.today_text())
+    print(provider_status.update_status(target, status_outcome, env_values))
+    return result
 
 
-def finish_run(target, config, outcome):
+def finish_run(target, config, outcome, sections):
     exit_code, status, masked, seconds = outcome
-    names = {exit_passed: "PASSED", exit_failed: "FAILED", exit_skipped: "SKIPPED"}
     lines = masked.splitlines()
     report = {"target": target.identifier, "kind": target.kind, "config": config, "exit_code": exit_code,
-              "status": names[status], "seconds": round(seconds, 1), "output_tail": lines[-output_tail_lines:]}
+              "status": status_names[status], "seconds": round(seconds, 1), "sections": sections, "output": lines}
     path = write_result(target, report)
-    print("\n".join(lines[-output_tail_lines:]))
-    print(f"{names[status]}: {target.kind} {target.identifier} ({round(seconds, 1)}s), result file {path}")
+    print("\n".join(sections))
+    print(f"{status_names[status]}: {target.kind} {target.identifier} ({round(seconds, 1)}s), result file {path}")
     return status
 
 
@@ -142,6 +187,12 @@ def self_check_problems():
         problems.append(f"masking left '{masked}'")
     if classify(4, "test cases: 1 | 1 skipped") != exit_skipped or classify(1, "x") != exit_failed or classify(0, "All tests passed (3 assertions in 1 test case)") != exit_passed or classify(0, "assertions: - none -") != exit_failed:
         problems.append("classify does not map skipped and failed")
+    sample = ('<Catch2TestRun><TestCase name="case"><Section name="google"><Section name="model a"><OverallResults successes="3" failures="0"/></Section><Section name="model b"><OverallResults successes="1" failures="2"/></Section><OverallResults successes="4" failures="2"/></Section></TestCase></Catch2TestRun>')
+    expected = ["case: case", "  google: FAILED (passed=4, failed=2)", "    model a: ok (passed=3, failed=0)",
+                "    model b: FAILED (passed=1, failed=2)"]
+    if section_summary_lines(sample) != expected:
+        problems.append(f"section summary is {section_summary_lines(sample)}")
+    problems.extend(provider_status.self_check_problems())
     return problems
 
 
