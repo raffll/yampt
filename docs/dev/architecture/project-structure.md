@@ -62,7 +62,6 @@ yampt/
 ├── scripts/                # automation scripts, by purpose:
 │   ├── app-icons/          #   icon generation
 │   ├── background-runner/  #   detached command runner
-│   ├── external-build/     #   external library builds (CTranslate2)
 │   ├── plugin-inspection/  #   read-only plugin and corpus analysis (plugin_reader, find_*, catalog)
 │   ├── readme-generator/   #   README generation
 │   ├── release-packaging/  #   version, packing, publishing
@@ -412,7 +411,7 @@ The merged patch filename is always `Merged Patch.esp` — only the output direc
 
 All auxiliary files live in the solution root (`yampt/`), not inside project subfolders.
 
-- `scripts/` — PowerShell and Python scripts, grouped by purpose (`app-icons/`, `background-runner/`, `external-build/`, `plugin-inspection/`, `readme-generator/`, `release-packaging/`, `sample-plugins/`, `saved-plugin-checks/`, `source-code-checks/`, `test-runners/`, `translation-model/`, `yeditor-e2e-tests/`)
+- `scripts/` — PowerShell and Python scripts, grouped by purpose (`app-icons/`, `background-runner/`, `plugin-inspection/`, `readme-generator/`, `release-packaging/`, `sample-plugins/`, `saved-plugin-checks/`, `source-code-checks/`, `test-runners/`, `translation-model/`, `yeditor-e2e-tests/`)
 - `models/` — CTranslate2 translation models (nllb-600M/, etc.)
 - `docs/user/dictionaries/` — holds only `LICENSE`; the `.aff`/`.dic` files are generated at build time from the `external/dictionaries` submodule and are gitignored
 - `external/` — git submodules for third-party sources: `external/CTranslate2` (`OpenNMT/CTranslate2`, pinned release tag) and `external/dictionaries` (`wooorm/dictionaries`, source of all Hunspell spellcheck dictionaries). Also holds local-only, gitignored content (built CTranslate2 artifacts, translation models, `7za.exe`).

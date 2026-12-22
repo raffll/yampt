@@ -11,7 +11,7 @@
 
     It runs only when ctranslate2.lib is missing, so normal incremental builds are
     not slowed down. The CMake executable path can be overridden with the
-    CTranslate2CMake property (default matches the build steering).
+    CTranslate2CMake property.
 
     Submodule init after a fresh clone:
       git submodule update (init) (recursive) external/CTranslate2
