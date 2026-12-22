@@ -1,5 +1,6 @@
 #include "merge_matrix/merge_matrix_invariants.hpp"
 #include "merge_matrix/merge_matrix_record_builder.hpp"
+#include "sub_record_order/sub_record_order_checker.hpp"
 #include <utility/record_behavior.hpp>
 #include <algorithm>
 #include <optional>
@@ -186,7 +187,56 @@ bool values_follow_conditions(const std::string & record_type, const sub_record_
 	}
 	return true;
 }
+std::vector<std::string> all_sub_types(const std::string & content)
+{
+	std::vector<std::string> types;
+	for (const auto & sub_record : sub_record_merge_t::parse_sub_records(content))
+		types.push_back(sub_record.type);
+	return types;
+}
+bool has_violation(const std::vector<sub_record_order::violation_t> & violations, const sub_record_order::violation_t & wanted)
+{
+	return std::any_of(violations.begin(),
+	                   violations.end(),
+	                   [&wanted](const sub_record_order::violation_t & violation)
+	                   { return violation.kind == wanted.kind && violation.sub_type == wanted.sub_type; });
+}
+std::string winner_violation_group(const std::string & record_type, const std::string & sub_type)
+{
+	using sub_record_order::disagreement_kind_t;
+	for (const auto kind : { disagreement_kind_t::relative_order,
+	                         disagreement_kind_t::absent_in_composition,
+	                         disagreement_kind_t::shared_slot_split,
+	                         disagreement_kind_t::repeat_kind,
+	                         disagreement_kind_t::composition_missing })
+	{
+		const auto mismatch = sub_record_order::classify_mismatch({ record_type, kind, sub_type });
+		if (mismatch)
+			return sub_record_order::mismatch_label(*mismatch);
+	}
+	return "winner order, no M id";
+}
 } // namespace
+std::vector<invariant_failure_t> check_table_order(const case_run_t & run)
+{
+	const auto & record_type = run.unit.record_type;
+	const auto merged_types = all_sub_types(content_after_merge(run));
+	const auto merged_violations = sub_record_order::check_order({ record_type, merged_types });
+	if (merged_violations.empty())
+		return {};
+	const auto winner_types = all_sub_types(run.winner_content);
+	const auto winner_violations = sub_record_order::check_order({ record_type, winner_types });
+	std::vector<invariant_failure_t> failures;
+	for (const auto & violation : merged_violations)
+	{
+		const auto group = has_violation(winner_violations, violation)
+		                       ? winner_violation_group(record_type, violation.sub_type)
+		                       : std::string(append_order_group);
+		const auto label = std::string(sub_record_order::violation_label(violation.kind)) + " " + violation.sub_type;
+		failures.push_back({ table_order, group, label });
+	}
+	return failures;
+}
 std::vector<invariant_failure_t> check_condition_block(const std::string & record_type, const std::string & content)
 {
 	if (!has_condition_list(record_type))

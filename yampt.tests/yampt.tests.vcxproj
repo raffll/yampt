@@ -286,6 +286,7 @@
     <ClCompile Include="source\merge_matrix\merge_matrix_truth_rows.cpp" />
     <ClCompile Include="source\merge_matrix\merge_matrix_unit_list.cpp" />
     <ClCompile Include="source\tests.merge_matrix.cpp" />
+    <ClCompile Include="source\tests.merge_matrix_order.cpp" />
     <ClCompile Include="source\merge_matrix\merge_matrix_case_support.cpp" />
     <ClCompile Include="source\merge_matrix\merge_matrix_field_cases.cpp" />
     <ClCompile Include="source\merge_matrix\merge_matrix_field_units.cpp" />
