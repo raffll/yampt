@@ -6,8 +6,8 @@ they send real requests, so a run happens only when the user asks. A missing key
 reported as SKIPPED (exit code 3), never as passed.
 Keys are read from the .env of the main checkout (NAME=value lines; the variable YAMPT_ENV_FILE names another file,\nfor a run with no keys). Only the selected provider's variable
 (YAMPT_KEY_<ID uppercased>) goes into the child environment; every other YAMPT_KEY_* variable is removed. Every value
-of .env is masked as *** in everything printed or written. Results go to %TEMP%\\yampt_translation_provider_tests, never
-into the repository.
+of .env is masked as *** in everything printed or written. Results go to %TEMP%\\yampt_translation_provider_tests; after a
+live run the row of the target in docs/dev/reference/translation-provider-status.md is updated (provider_status.py).
 Usage:
   py scripts/test-runners/run_translation_provider_tests.py --list [--config Debug]
   py scripts/test-runners/run_translation_provider_tests.py --provider <id> [--config Debug] [--dry-run]
@@ -28,11 +28,13 @@ import xml.etree.ElementTree as element_tree
 script_dir = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, script_dir)
 import translation_targets  # noqa: E402
+import provider_status  # noqa: E402
 
 timeout_seconds = 30 * 60
 exit_passed, exit_failed, exit_usage, exit_skipped = 0, 1, 2, 3
 tag_by_kind = {"provider": "[live_provider]", "model": "[live_model]"}
 catch_exit_skipped = 4
+status_names = {exit_passed: "PASSED", exit_failed: "FAILED", exit_skipped: "SKIPPED"}
 results_folder = os.path.join(tempfile.gettempdir(), "yampt_translation_provider_tests")
 
 
@@ -127,7 +129,7 @@ def run_target(target, config, dry_run):
     environment = translation_targets.child_environment(os.environ, env_values, target.key_variable)
     report_path = os.path.join(tempfile.gettempdir(), f"yampt_live_{target.identifier}_report.xml")
     started = time.time()
-    report_arguments = ["-r", "console", "-r", f"xml::{report_path}"]
+    report_arguments = ["-r", "console", "-r", f"xml::out={report_path}"]
     if os.path.exists(report_path):
         os.remove(report_path)
     exit_code, output = run_child(command + report_arguments, environment)
@@ -137,18 +139,21 @@ def run_target(target, config, dry_run):
     xml_text = read_report(report_path)
     sections = ["[error] no section summary: the test report was not written"] if xml_text is None else section_summary_lines(xml_text)
     sections = translation_targets.mask("\n".join(sections), secrets).splitlines()
-    return finish_run(target, config, (exit_code, status, masked, time.time() - started), sections)
+    outcome = (exit_code, status, masked, time.time() - started)
+    result = finish_run(target, config, outcome, sections)
+    status_outcome = (status_names[result], sections, masked, secrets, provider_status.today_text())
+    print(provider_status.update_status(target, status_outcome, env_values))
+    return result
 
 
 def finish_run(target, config, outcome, sections):
     exit_code, status, masked, seconds = outcome
-    names = {exit_passed: "PASSED", exit_failed: "FAILED", exit_skipped: "SKIPPED"}
     lines = masked.splitlines()
     report = {"target": target.identifier, "kind": target.kind, "config": config, "exit_code": exit_code,
-              "status": names[status], "seconds": round(seconds, 1), "sections": sections, "output": lines}
+              "status": status_names[status], "seconds": round(seconds, 1), "sections": sections, "output": lines}
     path = write_result(target, report)
     print("\n".join(sections))
-    print(f"{names[status]}: {target.kind} {target.identifier} ({round(seconds, 1)}s), result file {path}")
+    print(f"{status_names[status]}: {target.kind} {target.identifier} ({round(seconds, 1)}s), result file {path}")
     return status
 
 

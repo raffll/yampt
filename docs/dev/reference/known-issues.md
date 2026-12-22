@@ -9,6 +9,7 @@ that must not be re-reported in audits or expanded. Actionable work lives in
 
 - **SCDT messagebox segment limited to 254 chars.** The compiled-bytecode segment length is a 1-byte field in the vanilla Morrowind format, so a translated segment longer than 254 chars cannot be patched. Only affects the vanilla engine; OpenMW recompiles from the SCTX source and has no such limit. Not fixable without breaking the vanilla format.
 - **A propagating Translated commit leaves its term out of the glossary (by design).** The committed entry and its siblings become `propagated`, and the glossary holds only `translated` entries. User decision (2026-12-22); rules in `architecture/design-decisions.md` → Propagation. Never re-report it as a bug.
+- **DeepL may drop `@...#` markers.** In the live run of 2026-12-22, 2 of the 10 Morrowind strings lost their markers in the DeepL reply. User decision: a DeepL limitation, not fixed. Status in `translation-provider-status.md`.
 
 ## Table-Driven Migration Debt
 
