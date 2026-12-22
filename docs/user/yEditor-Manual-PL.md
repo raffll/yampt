@@ -241,7 +241,7 @@ Przy wczytywaniu przez Open MO2 Profile wyczyszczone pluginy są zapisywane do f
 
 ## Konflikty handlerów Lua
 
-Po wczytaniu pluginów program przeszukuje wszystkie pliki `.omwscripts` w ścieżkach danych w poszukiwaniu rejestracji handlerów Lua OpenMW. Wykrywa przypadki, w których kilka modów rejestruje handlery na tej samej metodzie interfejsu (np. dwa mody dodają `ItemUsage.addHandlerForType` dla tego samego typu przedmiotu).
+Po wczytaniu pluginów program przeszukuje te pliki `.omwscripts` w ścieżkach danych, które należą do kolejności wczytywania, w poszukiwaniu rejestracji handlerów Lua OpenMW. Plik `.omwscripts` spoza kolejności wczytywania nie jest przeszukiwany, bo OpenMW również go nie wczytuje. Wykrywa przypadki, w których kilka modów rejestruje handlery na tej samej metodzie interfejsu (np. dwa mody dodają `ItemUsage.addHandlerForType` dla tego samego typu przedmiotu).
 
 Panel nawigacji ma dwie zakładki: **Plugins** (drzewo rekordów ESP/ESM) i **Lua** (rejestracje handlerów). Po zakończeniu skanowania zakładka Lua pokazuje rejestracje pogrupowane według nazwy moda, w drzewie z dwiema kolumnami: pierwsza kolumna podaje interfejs i metodę handlera, druga jego argument typu. Drzewo startuje zwinięte i pokazuje tylko nazwy modów, więc możesz rozwinąć tylko te mody, które chcesz sprawdzić.
 

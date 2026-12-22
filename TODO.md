@@ -17,7 +17,6 @@ Entries are grouped by priority (High, Medium, Low, Very low), then by area. Wit
 
 ### yEditor app and UI
 - yEditor navigation tree collapses after the Advanced Filters dialog is confirmed (found by the end-to-end lane, round 2; not yet reproduced by a test): reproduce with a failing test at the lowest layer that sees it (a logic test of the tree state if the collapse comes from a rebuild; an end-to-end test only with the user's OK), then keep the expanded nodes and the selection across a filter change — yEditor
-- Lua scan counts `.omwscripts` files that are not in the load order: OpenMW only loads omwscripts listed as content files, but `lua_scanner_t::scan` (lua_scanner.cpp) parses every `.omwscripts` at each data-folder root, so a disabled script file can still produce Lua conflicts. Pass the load order in and skip files not in it — yEditor
 
 #### Merged patch location (yEditor)
 Rules from the discussion:

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <set>
 #include <sstream>
 #include <system_error>
 
@@ -12,6 +13,7 @@ struct scan_context_t
 	std::string mod_name;
 	handler_parser_t handler_parser;
 	lua_scan_result_t result;
+	std::set<std::string> load_order;
 	const std::atomic<bool> & cancelled;
 };
 
@@ -132,6 +134,14 @@ static void process_omwscripts_file(const std::string & omwscripts_file, scan_co
 	parse_omwscripts_entries(parse_result, context);
 }
 
+static bool is_in_load_order(const std::string & omwscripts_file, const std::set<std::string> & load_order)
+{
+	const auto filename = string_utils::to_lower(string_utils::extract_filename(omwscripts_file));
+	if (load_order.contains(filename))
+		return true;
+
+	return load_order.contains(filename + ".esp");
+}
 static void scan_single_data_path(scan_context_t & context)
 {
 	const auto omwscripts_files = discover_omwscripts(context.data_path);
@@ -141,16 +151,21 @@ static void scan_single_data_path(scan_context_t & context)
 		if (context.cancelled.load())
 			return;
 
+		if (!is_in_load_order(omwscripts_file, context.load_order))
+			continue;
+
 		process_omwscripts_file(omwscripts_file, context);
 	}
 }
 
-lua_scan_result_t lua_scanner_t::scan(
-    const std::vector<std::string> & data_paths,
-    const std::vector<std::string> & mod_names)
+lua_scan_result_t lua_scanner_t::scan(const lua_scan_request_t & request)
 {
 	m_cancelled.store(false);
-	scan_context_t context { {}, {}, {}, {}, m_cancelled };
+	scan_context_t context { {}, {}, {}, {}, {}, m_cancelled };
+	for (const auto & load_order_name : request.load_order)
+		context.load_order.insert(string_utils::to_lower(load_order_name));
+	const auto & data_paths = request.data_paths;
+	const auto & mod_names = request.mod_names;
 
 	for (size_t index = 0; index < data_paths.size(); ++index)
 	{
