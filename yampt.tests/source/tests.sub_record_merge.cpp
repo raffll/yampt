@@ -1477,6 +1477,51 @@ TEST_CASE("sub_record_merge_t::merge, NPCO unions additions and respects master 
 	REQUIRE(result.content.find("item_c") != std::string::npos);
 }
 
+static std::string make_npco_stack(const std::string & item_id, char count)
+{
+std::string data(36, '\0');
+data[0] = count;
+std::memcpy(&data[4], item_id.data(), item_id.size());
+return data;
+}
+
+static std::string make_npc_with_stacks(const std::vector<std::string> & stacks)
+{
+auto subs = make_sub("NAME", make_string("id"));
+for (const auto & stack : stacks)
+subs += make_sub("NPCO", stack);
+return make_record("NPC_", subs);
+}
+
+TEST_CASE("sub_record_merge_t::merge, NPCO duplicate stacks unchanged report no change", "[u]")
+{
+const auto stacks = std::vector<std::string>{ make_npco_stack("item_a", 1), make_npco_stack("item_a", 5) };
+merge_input_t input;
+input.rec_type = "NPC_";
+input.record_id = "id";
+input.version_contents = { make_npc_with_stacks(stacks), make_npc_with_stacks(stacks), make_npc_with_stacks(stacks) };
+
+const auto result = sub_record_merge_t::merge(input);
+
+REQUIRE_FALSE(result.changed);
+REQUIRE(result.content == input.version_contents.back());
+}
+
+TEST_CASE("sub_record_merge_t::merge, NPCO duplicate stacks keep their own counts when the second changes", "[u]")
+{
+const auto base_stacks = std::vector<std::string>{ make_npco_stack("item_a", 1), make_npco_stack("item_a", 5) };
+const auto changed_stacks = std::vector<std::string>{ make_npco_stack("item_a", 1), make_npco_stack("item_a", 9) };
+merge_input_t input;
+input.rec_type = "NPC_";
+input.record_id = "id";
+input.version_contents = { make_npc_with_stacks(base_stacks), make_npc_with_stacks(changed_stacks),
+                       make_npc_with_stacks(base_stacks) };
+
+const auto result = sub_record_merge_t::merge(input);
+
+REQUIRE(result.changed);
+REQUIRE(result.content == make_npc_with_stacks(changed_stacks));
+}
 TEST_CASE("sub_record_merge_t::merge, NPCS unions added spells and respects deletion", "[u]")
 {
 	auto make_npcs = [](const std::string & spell_id)

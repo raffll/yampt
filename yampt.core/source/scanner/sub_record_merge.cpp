@@ -1697,8 +1697,7 @@ merge_result_t sub_record_merge_t::merge_generic(const merge_input_t & input)
 		if (!any_version_has_entries_of_type(input, spec.sub_type))
 			continue;
 
-		auto key_of = [&spec](const sub_record_entry_t & entry) { return extract_keyed_list_key(entry, spec); };
-		output = merge_keyed_list_phase(input, first_subs, winner_subs, output, spec.sub_type, key_of);
+		output = merge_keyed_list_phase(input, first_subs, winner_subs, output, spec);
 	}
 
 	if (const auto * reaction_pair = reaction_pair_for(input.rec_type))
@@ -1750,9 +1749,9 @@ sub_record_sequence_t sub_record_merge_t::merge_keyed_list_phase(
     const sub_record_sequence_t & first_subs,
     const sub_record_sequence_t & winner_subs,
     const sub_record_sequence_t & output,
-    const std::string & sub_type,
-    const std::function<std::string(const sub_record_entry_t &)> & key_of)
+    const keyed_list_spec_t & spec)
 {
+	const std::string sub_type = spec.sub_type;
 	const auto & versions = input.version_contents;
 	const auto winner_items = collect_entries_of_type(winner_subs, sub_type);
 
@@ -1766,11 +1765,17 @@ sub_record_sequence_t sub_record_merge_t::merge_keyed_list_phase(
 		}
 	}
 
-	auto to_keyed = [&key_of](const std::vector<sub_record_entry_t> & items)
+	auto to_keyed = [&spec](const std::vector<sub_record_entry_t> & items)
 	{
 		std::vector<keyed_item_t> result;
+		std::map<std::string, size_t> occurrence_counts;
 		for (const auto & item : items)
-			result.push_back({ key_of(item), item.data });
+		{
+			auto key = extract_keyed_list_key(item, spec);
+			if (spec.key_by_occurrence)
+				key += '#' + std::to_string(occurrence_counts[key]++);
+			result.push_back({ key, item.data });
+		}
 
 		return result;
 	};

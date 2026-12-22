@@ -7,6 +7,8 @@
 #include <string>
 #include <vector>
 
+struct keyed_list_spec_t;
+
 struct merge_input_t
 {
 	std::string rec_type;
@@ -158,8 +160,7 @@ private:
 	    const sub_record_sequence_t & first_subs,
 	    const sub_record_sequence_t & winner_subs,
 	    const sub_record_sequence_t & output,
-	    const std::string & sub_type,
-	    const std::function<std::string(const sub_record_entry_t &)> & key_of);
+	    const keyed_list_spec_t & spec);
 
 	static variable_size_merge_result_t merge_variable_size_phase(
 	    const merge_input_t & input,

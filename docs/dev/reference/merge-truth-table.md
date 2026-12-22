@@ -94,7 +94,7 @@ Flag fields (sub-record FLAG and the record-header FLAGS dword at header offset 
 ## Per-occurrence / per-entry application
 
 - **Leveled lists:** each (item id, occurrence) position and its PC level resolve by the table; item counts and levels are per-changer-wins, not summed.
-- **Keyed lists (NPCO/NPCS/FACT reactions):** each entry keyed by its id resolves by the table; union of additions, deletions honored.
+- **Keyed lists (NPCO/NPCS/FACT reactions):** each entry keyed by its id resolves by the table; union of additions, deletions honored. NPCO entries are keyed by item id plus occurrence index (the second stack of one item is its own key), so duplicate stacks keep their own counts and resolve per occurrence.
 - **FRMR owner (ANAM):** resolved by the table only when the winner did not change ANAM vs Base; otherwise winner wins.
 
 ## Removal is a change

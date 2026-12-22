@@ -95,7 +95,7 @@ static constexpr const char * fact_keyed_list_sub_types[] = { "ANAM", "INTV" };
 static constexpr reaction_pair_t fact_reaction_pair = { "ANAM", "INTV" };
 
 static constexpr keyed_list_spec_t npco_keyed_list_spec[] = {
-	{ "NPCO", npco_layout::item_id_offset, npco_layout::item_id_length, npco_layout::record_size },
+	{ "NPCO", npco_layout::item_id_offset, npco_layout::item_id_length, npco_layout::record_size, true },
 };
 
 static constexpr keyed_list_spec_t npcs_keyed_list_spec[] = {
@@ -103,7 +103,7 @@ static constexpr keyed_list_spec_t npcs_keyed_list_spec[] = {
 };
 
 static constexpr keyed_list_spec_t inventory_and_spell_keyed_list_specs[] = {
-	{ "NPCO", npco_layout::item_id_offset, npco_layout::item_id_length, npco_layout::record_size },
+	{ "NPCO", npco_layout::item_id_offset, npco_layout::item_id_length, npco_layout::record_size, true },
 	{ "NPCS", 0, 0, 0 },
 };
 

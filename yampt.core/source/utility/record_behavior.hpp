@@ -61,6 +61,7 @@ struct keyed_list_spec_t
 	size_t key_offset;
 	size_t key_length;
 	size_t minimum_record_size;
+	bool key_by_occurrence = false;
 };
 
 struct size_linked_bit_rule_t

@@ -3,7 +3,6 @@ namespace merge_matrix_known_failures {
 namespace {
 constexpr std::string_view npdt_changed_reference = "NPDT changed is reported when the result equals the winner";
 constexpr std::string_view leveled_removal_reference = "leveled list removal by a lower version beats a later change";
-constexpr std::string_view npco_duplicate_reference = "NPCO entries with the same item id are collapsed to the first count";
 constexpr std::string_view cell_water_reference = "CELL water group (INTV/WHGT) not merged as a unit";
 } // namespace
 const std::vector<known_failure_t> & known_failures()
@@ -109,18 +108,6 @@ const std::vector<known_failure_t> & known_failures()
 		{ "NPC_", "NPDT", 52, "4.9", "B,v,w,y", "I7", npdt_changed_reference, merge_matrix_levels::size_change, "sizes=12,12,52,52" },
 		{ "NPC_", "NPDT", 52, "4.9", "B,v,w,y", "I4", npdt_changed_reference, merge_matrix_levels::size_change, "sizes=12,52,52,52" },
 		{ "NPC_", "NPDT", 52, "4.9", "B,v,w,y", "I7", npdt_changed_reference, merge_matrix_levels::size_change, "sizes=12,52,52,52" },
-		{ "CONT", "NPCO", 36, "3.1", "B,B,B", "I1", npco_duplicate_reference, merge_matrix_levels::keyed_duplicate, "key=key_duplicate twice tested key absent" },
-		{ "CONT", "NPCO", 36, "3.1", "B,B,B", "I1", npco_duplicate_reference, merge_matrix_levels::keyed_duplicate, "key=key_duplicate twice tested key present" },
-		{ "CONT", "NPCO", 36, "4.1", "B,B,B,B", "I1", npco_duplicate_reference, merge_matrix_levels::keyed_duplicate, "key=key_duplicate twice tested key absent" },
-		{ "CONT", "NPCO", 36, "4.1", "B,B,B,B", "I1", npco_duplicate_reference, merge_matrix_levels::keyed_duplicate, "key=key_duplicate twice tested key present" },
-		{ "CREA", "NPCO", 36, "3.1", "B,B,B", "I1", npco_duplicate_reference, merge_matrix_levels::keyed_duplicate, "key=key_duplicate twice tested key absent" },
-		{ "CREA", "NPCO", 36, "3.1", "B,B,B", "I1", npco_duplicate_reference, merge_matrix_levels::keyed_duplicate, "key=key_duplicate twice tested key present" },
-		{ "CREA", "NPCO", 36, "4.1", "B,B,B,B", "I1", npco_duplicate_reference, merge_matrix_levels::keyed_duplicate, "key=key_duplicate twice tested key absent" },
-		{ "CREA", "NPCO", 36, "4.1", "B,B,B,B", "I1", npco_duplicate_reference, merge_matrix_levels::keyed_duplicate, "key=key_duplicate twice tested key present" },
-		{ "NPC_", "NPCO", 36, "3.1", "B,B,B", "I1", npco_duplicate_reference, merge_matrix_levels::keyed_duplicate, "key=key_duplicate twice tested key absent" },
-		{ "NPC_", "NPCO", 36, "3.1", "B,B,B", "I1", npco_duplicate_reference, merge_matrix_levels::keyed_duplicate, "key=key_duplicate twice tested key present" },
-		{ "NPC_", "NPCO", 36, "4.1", "B,B,B,B", "I1", npco_duplicate_reference, merge_matrix_levels::keyed_duplicate, "key=key_duplicate twice tested key absent" },
-		{ "NPC_", "NPCO", 36, "4.1", "B,B,B,B", "I1", npco_duplicate_reference, merge_matrix_levels::keyed_duplicate, "key=key_duplicate twice tested key present" },
 		{ "LEVC", "INTV", 2, "P3.9", "B,-,v", "I2", leveled_removal_reference, merge_matrix_levels::leveled_item, "item=item_under_test" },
 		{ "LEVC", "INTV", 2, "extra", "B,B,-,v", "I2", leveled_removal_reference, merge_matrix_levels::leveled_item, "item=item_under_test" },
 		{ "LEVC", "INTV", 2, "extra", "B,v,-,v", "I2", leveled_removal_reference, merge_matrix_levels::leveled_item, "item=item_under_test" },
