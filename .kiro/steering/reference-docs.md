@@ -20,6 +20,7 @@ NOT auto-loaded. Consult the relevant doc before working in its area.
 |---|---|
 | ESM/ESP binary format, sub-records, record layouts | `docs/dev/reference/esm-format.md` |
 | Per-record sub-record field inventory / schemas | `docs/dev/reference/record-schemas.md` |
+| Order of sub-records inside every record type: bound groups, optional and repeating sub-records, mismatches with yampt's tables | `docs/dev/reference/sub-record-order.md` |
 | Decode/merge/eligibility decision tables — which file owns which concern, field & accessor names | `docs/dev/reference/decision-tables.md` |
 | 3-way merge truth table (every version combination, presence/absence) | `docs/dev/reference/merge-truth-table.md` |
 | FRMR / placed-object references, RefNum identity, cell-ref merge | `docs/dev/reference/frmr-references.md` |
