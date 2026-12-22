@@ -51,4 +51,10 @@ constexpr std::string_view dialogue_conditions = "dialogue_conditions";
 constexpr std::string_view region_weather_size = "region_weather_size";
 constexpr std::string_view region_sound_occurrence = "region_sound_occurrence";
 constexpr std::string_view deleted_record = "deleted_record";
+constexpr std::string_view guard_field = "guard_field";
+constexpr std::string_view guard_bit = "guard_bit";
+constexpr std::string_view guard_deleted_record = "guard_deleted_record";
+constexpr std::string_view guard_leveled_item = "guard_leveled_item";
+constexpr std::string_view guard_keyed_entry = "guard_keyed_entry";
+constexpr std::string_view guard_example = "guard_example";
 } // namespace merge_matrix_levels
