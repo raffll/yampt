@@ -192,6 +192,7 @@ def self_check_problems():
                 "    model b: FAILED (passed=1, failed=2)"]
     if section_summary_lines(sample) != expected:
         problems.append(f"section summary is {section_summary_lines(sample)}")
+    problems.extend(provider_status.self_check_problems())
     return problems
 
 
