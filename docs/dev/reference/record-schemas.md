@@ -11,6 +11,7 @@ existing *_string_fields arrays but need PER-PARENT label variants where meaning
 Repeatable set (from task 1): ENAM(effect), NPCO, NPCS, AI_W/T/F/E/A, DODT, DNAM,
 FACT RNAM+ANAM+INTV, LEVI INAM+INTV, LEVC CNAM+INTV, REGN SNAM, ARMO/CLOT INDX+BNAM+CNAM.
 
+The canonical sub-record order of every record type, its bound groups and where the rows below differ from it are in `sub-record-order.md`.
 ## Item/object records (read order per OpenMW)
 
 ACTI: NAME(ID,S) MODL(Model,S) FNAM(Name,S) SCRI(Script,S)
