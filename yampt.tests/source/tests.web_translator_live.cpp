@@ -45,6 +45,7 @@ void check_translation(web_translator_t & translator)
 {
 	const auto reply = live_targets::translate_live(translator, live_targets::probe_text());
 	INFO(translator.config().identifier);
+	CAPTURE(live_targets::probe_text(), reply.text, reply.error);
 	CHECK(reply.success);
 	CHECK(reply.error.empty());
 	CHECK_FALSE(reply.text.empty());
@@ -55,8 +56,9 @@ void check_morrowind_strings(web_translator_t & translator)
 {
 	for (const auto & source : live_targets::morrowind_strings())
 	{
-		const auto problems = live_targets::reply_problems(source, live_targets::translate_live(translator, source));
-		INFO(source);
+		const auto reply = live_targets::translate_live(translator, source);
+		const auto problems = live_targets::reply_problems(source, reply);
+		CAPTURE(source, reply.text, reply.error);
 		INFO(Catch::Detail::stringify(problems));
 		CHECK(problems.empty());
 	}

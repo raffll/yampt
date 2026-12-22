@@ -38,6 +38,7 @@ void check_translate(const std::string & model_path)
 		REQUIRE_FALSE(result.text.empty());
 	}
 	const auto empty_result = engine.translate("");
+	CAPTURE(empty_result.text, empty_result.error);
 	REQUIRE(empty_result.success);
 	REQUIRE(empty_result.text.empty());
 	const auto probe_result = engine.translate(live_targets::probe_text());
