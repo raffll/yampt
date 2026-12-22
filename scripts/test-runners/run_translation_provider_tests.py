@@ -3,8 +3,11 @@ The targets come from providers/*.json and from the model folders of the build (
 provider config or a new model folder is a new target with no change here. The C++ cases are
 "[live_provider]" (one section per provider id) and "[live_model]" (one section per model folder) in yampt.tests.exe;
 they send real requests, so a run happens only when the user asks. A missing key or a model that is not installed is
-reported as SKIPPED (exit code 3), never as passed.
-Keys are read from the .env of the main checkout (NAME=value lines; the variable YAMPT_ENV_FILE names another file,\nfor a run with no keys). Only the selected provider's variable
+reported as SKIPPED (exit code 3), never as passed. A run whose only failed checks all match open issues recorded for
+the target in the status file is PASSED_WITH_ISSUES (exit code 0, the issue ids go into the Behavior summary); any other
+failed check makes it FAILED.
+Keys are read from the .env of the main checkout (NAME=value lines; the variable YAMPT_ENV_FILE names another file,
+for a run with no keys). Only the selected provider's variable
 (YAMPT_KEY_<ID uppercased>) goes into the child environment; every other YAMPT_KEY_* variable is removed. Every value
 of .env is masked as *** in everything printed or written. Results go to %TEMP%\\yampt_translation_provider_tests; after a
 live run the row of the target in docs/dev/reference/translation-provider-status.md is updated (provider_status.py).
@@ -14,7 +17,7 @@ Usage:
   py scripts/test-runners/run_translation_provider_tests.py --model <folder> [--config Debug] [--dry-run]
   py scripts/test-runners/run_translation_provider_tests.py --self-check
 --dry-run prints the command and the key variable name and starts nothing (no request is possible).
-Exit codes: 0 passed, 1 failed, 2 usage error or missing build, 3 skipped.
+Exit codes: 0 passed or passed with issues, 1 failed, 2 usage error or missing build, 3 skipped.
 """
 import argparse
 import json
@@ -139,21 +142,35 @@ def run_target(target, config, dry_run):
     xml_text = read_report(report_path)
     sections = ["[error] no section summary: the test report was not written"] if xml_text is None else section_summary_lines(xml_text)
     sections = translation_targets.mask("\n".join(sections), secrets).splitlines()
+    result_name, issue_ids = status_names[status], []
+    if status == exit_failed and exit_code is not None:
+        masked_xml = None if xml_text is None else translation_targets.mask(xml_text, secrets)
+        result_name, issue_ids = provider_status.issue_verdict(target, masked_xml, read_status_text())
+    if result_name == provider_status.passed_with_issues:
+        status = exit_passed
     outcome = (exit_code, status, masked, time.time() - started)
-    result = finish_run(target, config, outcome, sections)
-    status_outcome = (status_names[result], sections, masked, secrets, provider_status.today_text())
+    result = finish_run(target, config, outcome, (result_name, sections))
+    status_outcome = (result_name, sections, masked, secrets, provider_status.today_text(), issue_ids)
     print(provider_status.update_status(target, status_outcome, env_values))
     return result
 
 
-def finish_run(target, config, outcome, sections):
+def read_status_text():
+    try:
+        return provider_status.read_status_file(provider_status.status_file)
+    except OSError:
+        return ""
+
+
+def finish_run(target, config, outcome, verdict):
     exit_code, status, masked, seconds = outcome
+    result_name, sections = verdict
     lines = masked.splitlines()
     report = {"target": target.identifier, "kind": target.kind, "config": config, "exit_code": exit_code,
-              "status": status_names[status], "seconds": round(seconds, 1), "sections": sections, "output": lines}
+              "status": result_name, "seconds": round(seconds, 1), "sections": sections, "output": lines}
     path = write_result(target, report)
     print("\n".join(sections))
-    print(f"{status_names[status]}: {target.kind} {target.identifier} ({round(seconds, 1)}s), result file {path}")
+    print(f"{result_name}: {target.kind} {target.identifier} ({round(seconds, 1)}s), result file {path}")
     return status
 
 

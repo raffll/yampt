@@ -1,35 +1,46 @@
 """Status file of the live translation test suite (library for run_translation_provider_tests.py).
 docs/dev/reference/translation-provider-status.md holds one table row per target (every provider and every local
-model) and a "Known behavior" section per provider. After a live run the runner replaces only the row of the target it
+model), a table of issues and a "Known behavior" section per provider and per issue. After a live run the runner replaces only the row of the target it
 ran (a new target gets a row in its place); every other row and all prose stay byte-identical in content. A write is
 refused when the file cannot be read, when the result is empty or shorter than the input minus the replaced row, or
 when any other row or line would change. A skipped run is not a live run: it updates only the Key column.
+The issues table is read, never written: a run whose failed checks all match open issues of the target is
+PASSED_WITH_ISSUES, any failed check that matches no issue makes it FAILED (a check matches only by its section and
+its exact problem text). Only the user adds or closes an issue.
 No key, no error body holding a key and no local path is ever written.
 """
 import datetime
 import os
 import re
+import xml.etree.ElementTree as element_tree
 import translation_targets
 status_file = os.path.join(translation_targets.repo_root, "docs", "dev", "reference", "translation-provider-status.md")
 columns = ["Target", "Key variable", "Key", "Models", "Last live run", "Result", "Behavior summary"]
+issue_columns = ["Issue", "Target", "Check", "Description", "First seen", "Status"]
 never_run = "never"
 not_run = "NOT RUN"
 skipped_name = "SKIPPED"
+failed_name = "FAILED"
+passed_with_issues = "PASSED_WITH_ISSUES"
+issue_open = "open"
+check_separator = "; "
+unreadable_tags = {"Exception", "FatalErrorCondition", "Failure"}
 summary_limit = 300
 kind_order = {"provider": 0, "model": 1}
 path_pattern = re.compile(r"[A-Za-z]:\\[^\s\"']*")
 token_pattern = re.compile(r"sk-[\w*.-]+|[A-Za-z0-9_*-]{24,}")
 error_pattern = re.compile(r'\{ "(.*?)" \}', re.DOTALL)
 failed_section_pattern = re.compile(r"^\s*(.+?): FAILED \((.*)\)$")
+problem_list_pattern = re.compile(r'\{ "(.*)" \}', re.DOTALL)
 def target_name(target):
     return f"{target.kind} {target.identifier}"
 def split_cells(line):
     return [cell.strip() for cell in line.strip().strip("|").split("|")]
 def is_table_line(line):
     return line.startswith("|")
-def find_table(lines):
-    """(first, last_exclusive) of the status table: the lines that start with | from the header on."""
-    first = next((index for index, line in enumerate(lines) if split_cells(line) == columns and is_table_line(line)), None)
+def find_table(lines, header=columns):
+    """(first, last_exclusive) of the table with this header: the lines that start with | from the header on."""
+    first = next((index for index, line in enumerate(lines) if split_cells(line) == header and is_table_line(line)), None)
     if first is None:
         return None
     last = first
@@ -90,18 +101,20 @@ def failed_sections(sections):
         if match:
             found.append(f"{match.group(1)} ({match.group(2)})")
     return found
-def behavior_summary(status_name, sections, output_text):
+def behavior_summary(status_name, sections, output_text, issue_ids):
     if status_name == "PASSED":
         return "all checks passed"
     messages = error_messages(output_text)
-    parts = ["failed: " + ", ".join(failed_sections(sections))] if failed_sections(sections) else []
+    parts = ["issues: " + ", ".join(issue_ids)] if issue_ids else []
+    if failed_sections(sections):
+        parts.append("failed: " + ", ".join(failed_sections(sections)))
     parts.extend(messages)
     return "; ".join(parts) or "failed, no error text in the output"
 def live_row(target, outcome, env_values):
-    """The row of a live run: outcome is (status_name, sections, output_text, secrets, date text)."""
-    status_name, sections, output_text, secrets, run_date = outcome
+    """The row of a live run: outcome is (status_name, sections, output_text, secrets, date text, matched issue ids)."""
+    status_name, sections, output_text, secrets, run_date, issue_ids = outcome
     row = base_row(target, env_values)
-    summary = sanitize(behavior_summary(status_name, sections, output_text), secrets)
+    summary = sanitize(behavior_summary(status_name, sections, output_text, issue_ids), secrets)
     row[4:] = [run_date, status_name, summary[:summary_limit]]
     return row
 def skipped_row(target, old_cells, env_values):
@@ -110,6 +123,66 @@ def skipped_row(target, old_cells, env_values):
         return base_row(target, env_values)
     current = base_row(target, env_values)
     return current[:4] + old_cells[4:]
+def parse_issues(text):
+    """The rows of the issues table as dictionaries with the issue_columns as keys; None when there is no issues table."""
+    lines = text.splitlines()
+    bounds = find_table(lines, issue_columns)
+    if bounds is None:
+        return None
+    first, last = bounds
+    return [dict(zip(issue_columns, split_cells(line))) for line in lines[first + 2:last]]
+def failed_checks(xml_text):
+    """The failed checks of a Catch2 XML report as (innermost section name, problem text) pairs: one pair per problem
+    of a failed check that lists problems, else one pair with the expression. None when the report is not readable, holds
+    an exception or a fatal error, or the failed checks do not add up to the failure count of the test cases."""
+    try:
+        root = element_tree.fromstring(xml_text)
+    except element_tree.ParseError:
+        return None
+    if any(element.tag in unreadable_tags for element in root.iter()):
+        return None
+    checks, expressions, counted = [], 0, 0
+    for test_case in root.iter("TestCase"):
+        results = test_case.find("OverallResults")
+        if results is None:
+            return None
+        counted += int(results.get("failures", "0"))
+        expressions += collect_checks(test_case, test_case.get("name"), checks)
+    return checks if expressions == counted else None
+def collect_checks(parent, section_name, checks):
+    """Appends the failed checks under parent to checks; returns how many failed expressions it saw."""
+    seen = 0
+    for child in parent:
+        if child.tag == "Section":
+            seen += collect_checks(child, child.get("name"), checks)
+        if child.tag == "Expression" and child.get("success") == "false":
+            checks.extend(expression_checks(child, section_name))
+            seen += 1
+    return seen
+def expression_checks(expression, section_name):
+    for info in expression.findall("Info"):
+        match = problem_list_pattern.fullmatch((info.text or "").strip())
+        if match:
+            return [(section_name, problem) for problem in match.group(1).split('", "')]
+    return [(section_name, " ".join(expression.findtext("Original", "").split()))]
+def check_text(check):
+    return f"{check[0]}: {check[1]}"
+def issue_verdict(target, xml_text, status_text):
+    """(result name, matched issue ids) of a run that failed: PASSED_WITH_ISSUES when every failed check matches an open
+    issue of the target, else FAILED. A report that cannot be read, a status file with no issues table and a run with no
+    failed check are FAILED."""
+    issues = parse_issues(status_text)
+    checks = failed_checks(xml_text) if xml_text is not None else None
+    if not checks or issues is None:
+        return failed_name, []
+    open_issues = [issue for issue in issues if issue["Target"] == target_name(target) and issue["Status"] == issue_open]
+    matched = []
+    for check in checks:
+        ids = [issue["Issue"] for issue in open_issues if check_text(check) in issue["Check"].split(check_separator)]
+        if not ids:
+            return failed_name, []
+        matched.extend(identifier for identifier in ids if identifier not in matched)
+    return passed_with_issues, matched
 def squeezed(text):
     return "".join(text.split())
 def write_problem(old_text, new_text, row_name):
@@ -168,6 +241,17 @@ def missing_rows(targets, text):
     headings = {line[4:].strip() for line in text.splitlines() if line.startswith("### ")}
     missing.extend(f"Known behavior of {target.identifier}" for target in targets
                    if target.kind == "provider" and target.identifier not in headings)
+    issues = parse_issues(text)
+    if issues is None:
+        return missing + ["the issues table"]
+    names = {target_name(target) for target in targets}
+    for issue in issues:
+        if issue["Target"] not in names:
+            missing.append(f"target of issue {issue['Issue']}")
+        if issue["Status"] != issue_open:
+            missing.append(f"open status of issue {issue['Issue']}")
+        if f"issue {issue['Issue']}" not in headings:
+            missing.append(f"Known behavior of issue {issue['Issue']}")
     return missing
 def synthetic_document():
     first = base_row(translation_targets.target_t("provider", "alpha", "YAMPT_KEY_ALPHA", ["m1"]), {})
@@ -178,7 +262,7 @@ def update_problems():
     problems = []
     text = synthetic_document()
     target = translation_targets.target_t("provider", "beta", "YAMPT_KEY_BETA")
-    outcome = ("FAILED", ["  s: FAILED (passed=1, failed=2)"], 'x { "request failed: C:\\tmp\\a sk-abcdef123456 | zz" }', ["zz"], "2030-01-02")
+    outcome = ("FAILED", ["  s: FAILED (passed=1, failed=2)"], 'x { "request failed: C:\\tmp\\a sk-abcdef123456 | zz" }', ["zz"], "2030-01-02", [])
     new_text = new_status_text(text, live_row(target, outcome, {"YAMPT_KEY_BETA": "zz"}))
     names = [cells[0] for cells in parse_document(new_text)[1]]
     row = find_row(parse_document(new_text)[1], "provider beta")
@@ -194,6 +278,40 @@ def update_problems():
     if skipped[4:] != row[4:] or skipped[2] != "missing":
         problems.append(f"skipped row is {skipped}")
     return problems
+def sample_report(failures):
+    """A Catch2 XML report with one section "morrowind strings" and one failed check per entry of failures, each entry
+    a list of problem texts."""
+    checks = "".join('<Expression success="false" type="CHECK"><Original>problems.empty()</Original><Info>source := "x"</Info>'
+                     '<Info>{ "' + '", "'.join(problems) + '" }</Info></Expression>' for problems in failures)
+    counts = f'<OverallResults successes="15" failures="{len(failures)}"/>'
+    return ('<Catch2TestRun><TestCase name="case"><Section name="deepl"><Section name="morrowind strings">'
+            + checks + counts + '</Section>' + counts + '</Section>' + counts + '</TestCase></Catch2TestRun>')
+def verdict_problems(text):
+    problems = []
+    target = translation_targets.target_t("provider", "deepl", "YAMPT_KEY_DEEPL")
+    lost_one, lost_two = "placeholder lost: @comberry brandy#", "placeholder lost: @Tribunal Temple#"
+    cases = [("two recorded problems of one check", [[lost_one, lost_two]], (passed_with_issues, ["deepl_marker_loss"])),
+             ("two recorded checks", [[lost_one], [lost_two]], (passed_with_issues, ["deepl_marker_loss"])),
+             ("an unrecorded string", [[lost_one, "placeholder lost: @Vivec#"]], (failed_name, [])),
+             ("a recorded and an unrecorded check", [[lost_one], ["request failed: x"]], (failed_name, [])),
+             ("no failed check", [], (failed_name, []))]
+    for name, failures, expected in cases:
+        report = sample_report(failures)
+        verdict = issue_verdict(target, report, text)
+        if verdict != expected:
+            problems.append(f"verdict for {name} is {verdict}")
+    other = translation_targets.target_t("provider", "google", "YAMPT_KEY_GOOGLE")
+    if issue_verdict(other, sample_report([[lost_one]]), text) != (failed_name, []):
+        problems.append("an issue of another target matched")
+    if issue_verdict(target, sample_report([[lost_one]]).replace('failures="1"', 'failures="2"'), text) != (failed_name, []):
+        problems.append("a failure count that does not add up was accepted")
+    if issue_verdict(target, sample_report([[lost_one]]).replace("<Section", "<Exception/><Section", 1), text) != (failed_name, []):
+        problems.append("an exception in the report was accepted")
+    if issue_verdict(target, "not xml", text) != (failed_name, []) or issue_verdict(target, None, text) != (failed_name, []):
+        problems.append("an unreadable report was not FAILED")
+    if issue_verdict(target, sample_report([[lost_one]]), "# no table\n") != (failed_name, []):
+        problems.append("a status file without issues was accepted")
+    return problems
 def self_check_problems():
     problems = update_problems()
     try:
@@ -201,4 +319,4 @@ def self_check_problems():
     except OSError:
         return problems + ["the status file cannot be read"]
     problems.extend(f"status file has no entry: {name}" for name in missing_rows(translation_targets.all_targets("Debug"), text))
-    return problems
+    return problems + verdict_problems(text)
