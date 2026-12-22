@@ -82,6 +82,7 @@ void check_invalid_key(const web_translator_config_t & config)
 	web_translator_t translator(config);
 	translator.set_provider_settings(provider_settings(config, live_targets::invalid_key()));
 	const auto reply = live_targets::translate_live(translator, live_targets::probe_text());
+	CAPTURE(reply.text, reply.error);
 	CHECK_FALSE(reply.success);
 	CHECK_FALSE(reply.error.empty());
 	CHECK(reply.text.empty());
