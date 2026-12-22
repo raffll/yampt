@@ -45,22 +45,40 @@ tests/
 └── converted/  *.esp / *.omwaddon
 ```
 
-## Live Provider Test (`[web_translator_live]`)
-Hidden test that sends real requests through `web_translator_t` to each shipped provider. For every provider it translates 10 short Morrowind-style strings (some with `%PCName` and `@topic#` placeholders) and sends one 1-word request per model in the provider's `choices` list to catch retired model ids. Checks: reply is non-empty, differs from the source, keeps placeholders. Each provider logs `[live] <id>: strings_failed=N of 10, models_failed=M of K`. A provider without a key is logged as skipped; `google_free` needs no key. Cost is about 2 cents for all paid providers together.
-
-API keys come only from environment variables, never from `yTranslator.ini`, and are never printed:
-
-| Variable           | Provider |
-|--------------------|----------|
-| `YAMPT_KEY_DEEPL`  | deepl    |
-| `YAMPT_KEY_GOOGLE` | google   |
-| `YAMPT_KEY_OPENAI` | chatgpt  |
-| `YAMPT_KEY_CLAUDE` | claude   |
-
-Run: set the variables, then `x64\Debug\yampt.tests.exe "[web_translator_live]"`.
-
+## Live Translation Test Suite (`[live_provider]`, `[live_model]`)
+Hidden tests that send real requests to every web provider and run every installed local model, one target at a time. They run only when the user asks, never in the pre-commit or pre-push set. No target list is written in the tests: targets come from the sources the app uses, so a new provider config or a new model folder is a new target with no change to the test code.
+| Case                                                  | Tags                          | Targets                                                                   |
+|-------------------------------------------------------|-------------------------------|---------------------------------------------------------------------------|
+| `web_translator_t::translate, live provider`          | `[i][.real][live_provider]`   | One `DYNAMIC_SECTION` per `providers\*.json`, named by the provider id    |
+| `translation_engine_t::translate, live local model`   | `[i][.real][live_model]`      | One `DYNAMIC_SECTION` per model folder in `x64\<Config>\models`           |
+- Provider sections translate the fixed text `Hello` from English to German and check `success`, an empty `error`, a non-empty text that differs from the source. A provider that lists models in its `model` choice setting (chatgpt, claude) gets one call per listed model, each in its own `model <name>` section. A provider with a key also gets an `invalid key` section: key `yampt-invalid-key`, and the check is a failed request, a non-empty error text and no translation (the app has no dedicated authentication-failed message).
+- Model sections write `languages.txt` (`eng_Latn`, `deu_Latn`) into the model folder, then check `load` (the engine loads, source `eng_Latn`, target `deu_Latn`) and `translate test strings` (three Morrowind names succeed with a non-empty text, the empty string succeeds with an empty text, `Hello` gives a different non-empty text). These sections carry the assertions of the two retired `[.real]` cases of `tests.translation_engine.cpp`.
+- A model target is a folder that holds `sentencepiece.bpe.model` and a `model` folder, the scan the app does. The app has no model catalog or download list, so a model that is not installed cannot be listed: with no model folder the case reports one SKIPPED line.
+- Target enumeration, the key rule and the coverage checks live in `yampt.tests/source/live_targets.hpp` and `.cpp`.
+Key variables: `YAMPT_KEY_<ID uppercased>` for a provider whose config has a `password` setting; a config without one needs no key. Keys come only from environment variables, never from `yTranslator.ini`, and are never printed.
+| Variable             | Provider    |
+|----------------------|-------------|
+| `YAMPT_KEY_CHATGPT`  | chatgpt     |
+| `YAMPT_KEY_CLAUDE`   | claude      |
+| `YAMPT_KEY_DEEPL`    | deepl       |
+| `YAMPT_KEY_GOOGLE`   | google      |
+| (none)               | google_free |
 `deepl.json` chooses the host from the key: a key ending in `:fx` (DeepL API Free) goes to `api-free.deepl.com`, any other key goes to `api.deepl.com`.
-## Merge Test Matrix (`sub_record_merge_t::merge, truth table matrix, *`)
+SKIPPED, never passed: a keyed provider without its variable and a missing model report `SKIPPED` (Catch2 `SKIP`, exit code 4, summary `1 skipped`) before any request is sent. `google_free` needs no key, so selecting it always sends a request. A SKIP ends the whole test case, so an unfiltered run, or one that selects several sections, stops at the first skipped target and never reaches the later ones (checked with `-c deepl -c google`). Always select exactly one target with `-c <id>`; the runner does.
+Coverage cases (tag `[live_coverage]`, visible, no network, no keys, part of every normal run): every `providers\*.json` is loaded (a file with a parse error or an empty `name` is dropped by `load_all` and fails here), no provider is missing, each config has an identifier of lowercase letters, digits and underscores, a name, an endpoint and a response path, at most one `password` setting with the key `api_key`, no required `text` setting, a `model` choice with a default inside its choices for every chat provider, only known template variables (`text`, `target_lang`, `target_lang_code`, `source_lang`, `source_lang_code`, `deepl_api_host` and the config's own setting keys), `en` and `de` resolving in a `languages` map, and no two providers sharing a key variable. A model folder with only half of a model fails `translation_engine_t::load, every model folder is complete`. The `[u]` cases build broken configs from inline JSON and check that each rule fires.
+Runner `scripts\test-runners\run_translation_provider_tests.py` (shared target reading in `translation_targets.py`):
+```
+py scripts\test-runners\run_translation_provider_tests.py --list [--config Debug]
+py scripts\test-runners\run_translation_provider_tests.py --provider <id> [--config Debug] [--dry-run]
+py scripts\test-runners\run_translation_provider_tests.py --model <folder> [--config Debug] [--dry-run]
+py scripts\test-runners\run_translation_provider_tests.py --self-check
+```
+- Exactly one target per call; there is no `--all`. An unknown id is a usage error (exit 2) that lists the valid ids.
+- `--list` prints one line per target: the key variable name, `present` or `missing`, and the number of models. It never prints a value. It reads the main checkout's gitignored `.env` (`NAME=value` lines); `YAMPT_ENV_FILE` names another file, which is how to run with no keys.
+- A run starts `x64\<Config>\yampt.tests.exe "[live_provider]" -c <id>` (or `"[live_model]"`) with every `YAMPT_KEY_*` variable removed from the child environment except the selected one. Every value found in `.env`, also URL-quoted, is replaced by `***` in all output and in the result file `%TEMP%\yampt_translation_provider_tests\<id>.json`. Nothing is written into the repository.
+- Exit codes: 0 passed, 1 failed, 2 usage error or missing build, 3 skipped (the reason is in the output). `--dry-run` prints the command and the key variable name and starts nothing.
+End-to-end counterpart `scripts\yeditor-e2e-tests\run_translator_live_provider_test.py` (same `--list`, `--provider <id>`, `--model <folder>`, same target lists, `--config`, `--keep`): in the real Release `yTranslator.exe` with a temporary `yTranslator.ini` and the synthetic dictionary, it types the key in Settings > Auto Translation > Web Providers, chooses the provider in the Auto Translate tab, translates the entry `Silver Dagger` (one scenario, with a fresh launch, per listed model), checks the translation and status cells, saves and checks the saved entry (`new` differs from `old`, `status` is `model`). A missing key or model exits 3 before any window opens. It is not part of the suite of `run_e2e_tests.py` (it needs keys and the network); that runner only lists it as a live script so `--self-check` accepts it. The Settings dialog steps are written without a window run and may need one correction pass at the first run.
+Cost of one run of every paid provider is about 2 cents. An OpenAI billing error means the user tops up credit, not a yampt bug.## Merge Test Matrix (`sub_record_merge_t::merge, truth table matrix, *`)
 Unit tests in `yampt.tests/source/tests.merge_matrix.cpp` with helpers in `yampt.tests/source/merge_matrix/`. For every record type, the generator lists the units from the decode tables (each sub-record, with one unit per schema size), builds a record version per slot with `sub_record_merge_t::merge` inputs, and runs every pattern of 2, 3 and 4 versions with absence (5, 15 and 52 patterns). Each result is checked against the general rule of `merge-truth-table.md`: scan from the winner down, the first version that differs from Base is the result (I1 to I3), `changed` is true exactly when the merged record differs from the winner (I4), and sub-record order follows the winner (I10). Two-version groups must return the winner unchanged.
 - A failing case prints one line: `[matrix] WEAP WPDT size=32 row=4.6 pattern=B,v,w,B invariant=I3 expected=w got=v`. `row` is the truth-table row (`extra` when the table has none), `-` in the pattern is an absent sub-record.
 - At most 200 lines are printed; set `YAMPT_MATRIX_ALL=1` to print all of them. The ENAM entries of ALCH, ENCH and SPEL are ignored by the I10 order check because the ENAM phase rewrites them as a group at the record end, and a test pins that ENAM is the last sub-record of those types. The summary line reads `[matrix] total=... failed=... known=... stale=... unexpected=...`.
@@ -181,7 +199,7 @@ py scripts\test-runners\run_e2e_tests.py --self-check
 - Every suite script runs on any machine at any time: it builds its plugins and dictionaries on the fly in a temporary folder, copies the build output there and writes its own temporary `yEditor.ini` or `yTranslator.ini` next to the copied exe (the user's ini files are never read or written), uses no real game file, MO2 install, network or API key, and removes the temporary folder at the end. `--keep` leaves it, and a failed `run_yeditor_scenarios.py` keeps it for the failure screenshot.
 - Preflight: the runner stops with an `[error]` line when the build, `pywinauto` or `Pillow` is missing, or when any `yEditor` or `yTranslator` process is running. A running instance is never closed by the runner and could otherwise be driven by mistake. Every script stops on a running instance as well.
 - Result file: `<repo>\.agents\e2e\results.json` (the `.agents` folder is gitignored) with the start time, the config, the totals and, per script, `app`, `script`, `status` (`pass`, `fail` or `timeout`), `exit_code`, `seconds` and the last 30 output lines. One line per script is printed. Exit code 0 when every script passed. A script has 20 minutes.
-- `--self-check` fails when a `.py` file in `scripts\yeditor-e2e-tests` is listed in none of the three tables of the runner (suite, library, exploration tool) or a listed file is missing, so a new script cannot be left out of the suite unnoticed.
+- `--self-check` fails when a `.py` file in `scripts\yeditor-e2e-tests` is listed in none of the four tables of the runner (suite, library, exploration tool, live script) or a listed file is missing, so a new script cannot be left out of the suite unnoticed.
 
 | Script                                      | App         | Kind             | Data it builds                                                                                                                                                                                                                                                                                                                                                                                                 |
 |---------------------------------------------|-------------|------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|

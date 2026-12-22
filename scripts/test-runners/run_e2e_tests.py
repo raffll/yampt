@@ -46,11 +46,12 @@ LIBRARIES = {
     "ui_driver.py", "yeditor_actions.py", "yeditor_common_actions.py", "yeditor_fixture.py",
 }
 EXPLORATION_TOOLS = {"make_merged_patch_per_build.py", "make_mo2_sandbox.py", "run_exclusion_scenarios.py"}
+LIVE_SCRIPTS = {"run_translator_live_provider_test.py"}
 app_exe_names = {"yeditor": "yEditor.exe", "ytranslator": "yTranslator.exe"}
 
 
 def self_check_problems():
-    listed = {script for _, script, _ in SUITES} | LIBRARIES | EXPLORATION_TOOLS
+    listed = {script for _, script, _ in SUITES} | LIBRARIES | EXPLORATION_TOOLS | LIVE_SCRIPTS
     present = {name for name in os.listdir(scripts_folder) if name.endswith(".py")}
     problems = [f"not in the runner tables: {name}" for name in sorted(present - listed)]
     problems += [f"listed but missing: {name}" for name in sorted(listed - present)]
