@@ -193,6 +193,20 @@ Unit tests in `yampt.tests/source/tests.merge_matrix.cpp` with helpers in `yampt
   - `matrix_world`: CELL DATA flag bit (3.3), the carry-over AMBI that the winner omits, and REGN WEAT (3.3).
   - `matrix_lists`: LEVI level per occurrence, FACT reaction value and ALCH ENAM slot magnitude (4.6).
 - Decisions: the old fixture folder `C:\OMEN\Morrowind\tests` stays. Of that folder, the summon, fog and cell-name fixers and the single-plugin records are not `merge()` behavior (component tests), and `all_types` and `encoding` are decode fixtures, not merge cases.
+## Sub-record Order Coverage (`[.order_coverage]`)
+Hidden cases that check sub-record order against the table in `yampt.tests/source/sub_record_order/` (generated from `docs/dev/reference/sub-record-order.md`). They report the order bugs that exist today, so they are not part of the normal run and carry no known-failure entries. Run them on request:
+```
+x64\<Config>\yampt.tests.exe "[.order_coverage]"
+```
+| Case                                                                       | Reports                                                                                      |
+|----------------------------------------------------------------------------|----------------------------------------------------------------------------------------------|
+| `sub_record_schema_t::record_composition, composition disagreements with M ids` | Disagreements between the table and `record_composition`, with the M01-M15 id                |
+| `sub_record_merge_t::merge, order coverage I12 failures grouped by bug`    | Merge matrix invariant I12 (merged record follows the table), grouped by bug                 |
+| `merge_patch_ops_t::patch_sub_record, order coverage copy failures grouped by path` | Copy of one sub-record, one field or one bound group into a record that lacks it |
+| `plugin_scan_t::load_plugin, order coverage load-save failures grouped by stage`    | Load, copy, save and reload of one record per table type                          |
+- I12 is off by default: `merge_matrix_runner::run_record_type(record_type, { true })` turns it on. I10 and I11 stay active in every run.
+- The copy cases call the same `merge_patch_ops_t` functions as the Copy menu items. Copy to Merged Patch and Copy to Active Plugin share one code path, so one set of cases covers both.
+
 ## End-to-End Suite Runner (`run_e2e_tests.py`)
 Runs every end-to-end script against the real `yEditor.exe` and `yTranslator.exe` windows, one after the other (only one UI-driven app may run at a time). Run on request or before a release, never in the pre-commit set. It needs an interactive, unlocked desktop, the build of the chosen config and the Python modules `pywinauto` and `Pillow`.
 ```

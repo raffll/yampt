@@ -19,5 +19,10 @@ struct matrix_outcome_t
 	size_t total_cases = 0;
 	std::vector<matrix_failure_t> failures;
 };
+struct run_options_t
+{
+	bool table_order = false;
+};
 matrix_outcome_t run_record_type(const std::string & record_type);
+matrix_outcome_t run_record_type(const std::string & record_type, const run_options_t & options);
 } // namespace merge_matrix_runner
