@@ -63,6 +63,7 @@
 - [FIX] The merged patch no longer writes an NPC record that only differs from the winning plugin in the size of its stats when plugins mix short (12 byte) and full (52 byte) stats. The record was reported as changed although the merged stats equal those of the winning plugin, so it was written to the patch needlessly.
 - [FIX] The Lua handler scan no longer reads `.omwscripts` files that are not in the load order. OpenMW loads only the scripts listed as content files, but yEditor scanned every `.omwscripts` file in the data folders, so a disabled script file could still show Lua conflicts
 - [FIX] The merged patch now treats the water height of a cell as one value, whether the plugins store it as INTV or WHGT. When a plugin between the first and the last switched the cell from one kind to the other, the merged patch no longer lost that change or mixed the two kinds, and merging the same plugins again no longer changes the patch. A plugin that leaves out the water height keeps the one it had from an earlier plugin.
+- [FIX] A later change to a leveled list entry now beats an earlier plugin's removal of that entry. Before, the merged patch dropped an entry from a creature or item list whenever any plugin removed it, even when a plugin loaded after it changed the entry's level or listed it again. The plugin that changed an entry last now decides: a removal still wins when no later plugin touches the entry, and a later change or re-add beats the removal. The same applies to how many times an entry is listed.
 
 ## [0.1321] - 2026-11-30
 

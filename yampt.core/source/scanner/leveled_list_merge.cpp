@@ -162,19 +162,23 @@ static bool is_item_deleted(
 	if (it_first == first_map.end() || it_first->second.empty())
 		return false;
 
-	for (const auto & version_map : plugin_maps)
+	for (auto it_version = plugin_maps.rbegin(); it_version != plugin_maps.rend(); ++it_version)
 	{
-		if (version_map.find(ident) == version_map.end())
+		const auto it_levels = it_version->find(ident);
+		if (it_levels == it_version->end())
 			return true;
+
+		if (it_levels->second != it_first->second)
+			return false;
 	}
 
 	return false;
 }
 
-static size_t version_count(const item_levels_map_t & map, const std::string & ident)
+static std::vector<uint16_t> version_levels(const item_levels_map_t & map, const std::string & ident)
 {
 	const auto it_map = map.find(ident);
-	return it_map == map.end() ? 0 : it_map->second.size();
+	return it_map == map.end() ? std::vector<uint16_t> {} : it_map->second;
 }
 
 struct count_context_t
@@ -186,17 +190,16 @@ struct count_context_t
 
 static size_t merged_occurrence_count(const count_context_t & context)
 {
-	const size_t master_count = version_count(context.first_map, context.ident);
+	const auto master_levels = version_levels(context.first_map, context.ident);
 
-	size_t resolved = master_count;
-	for (const auto & version_map : context.plugin_maps)
+	for (auto it_version = context.plugin_maps.rbegin(); it_version != context.plugin_maps.rend(); ++it_version)
 	{
-		const size_t plugin_count = version_count(version_map, context.ident);
-		if (plugin_count != master_count)
-			resolved = plugin_count;
+		const auto plugin_levels = version_levels(*it_version, context.ident);
+		if (plugin_levels != master_levels)
+			return plugin_levels.size();
 	}
 
-	return resolved;
+	return master_levels.size();
 }
 
 struct occurrence_context_t
