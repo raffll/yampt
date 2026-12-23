@@ -358,7 +358,7 @@ If revert calls `commit()`, the reverted text propagates to all entries sharing 
 When a plugin removes something that exists in the master, that removal is a deliberate authoring decision and must be honored by the merge. A removal always wins by default — the merge never resurrects master content that a plugin deleted. Violating this silently reverts the modder's intent.
 
 - If a sub-record, group, list entry, or field is present in the master but absent in a plugin version, treat the absence as an intentional delete, not as missing data to be filled back in from the master or another plugin.
-- Do NOT re-add removed content during merge. A removal is a change like any other and follows normal last-changer-wins precedence: a plugin that removes an item is a plugin that changed it.
+- Do NOT re-add removed content during merge. A removal is a change like any other and follows normal last-changer-wins precedence: a plugin that removes an item is a plugin that changed it. For leveled-list entries, and for how many times an entry is listed, the version closest to the winner that differs from the master decides: a removal stands when no later version changed that entry, and a later change or re-add beats an earlier removal.
 - This applies to every keyed/grouped merge: leveled-list entries, keyed lists (NPCO/NPCS/FACT), FRMR groups, and any element-wise merge. Union logic keeps items added by any plugin, but an item deleted by a plugin is dropped, not kept alive by the master.
 
 ### Consequence For FRMR / ANAM Conflicts

@@ -219,7 +219,7 @@ TEST_CASE("leveled_list_merge_t::merge, mod reduces count partial", "[u]")
 	REQUIRE(count == 1);
 }
 
-TEST_CASE("leveled_list_merge_t::merge, one mod removes one mod keeps deletion wins", "[u]")
+TEST_CASE("leveled_list_merge_t::merge, later change beats earlier removal", "[u]")
 {
 	auto first_subs =
 	    make_levi_header("list_id", 1, 0, 2) + make_levi_entry("contested", 1) + make_levi_entry("safe_item", 1);
@@ -234,6 +234,35 @@ TEST_CASE("leveled_list_merge_t::merge, one mod removes one mod keeps deletion w
 		make_record("LEVI", first_subs),
 		make_record("LEVI", mod_remove),
 		make_record("LEVI", mod_keep),
+	};
+
+	auto result = leveled_list_merge_t::merge(input);
+
+	const std::string contested = "contested";
+	size_t count = 0;
+	size_t search_pos = 0;
+	while ((search_pos = result.content.find(contested, search_pos)) != std::string::npos)
+	{
+		++count;
+		search_pos += contested.size();
+	}
+	REQUIRE(count == 2);
+	REQUIRE(result.content.find("safe_item") != std::string::npos);
+}
+
+TEST_CASE("leveled_list_merge_t::merge, removal wins when winner equals base", "[u]")
+{
+	auto first_subs =
+	    make_levi_header("list_id", 1, 0, 2) + make_levi_entry("contested", 1) + make_levi_entry("safe_item", 1);
+	auto mod_remove = make_levi_header("list_id", 1, 0, 1) + make_levi_entry("safe_item", 1);
+
+	leveled_list_input_t input;
+	input.rec_type = "LEVI";
+	input.record_id = "list_id";
+	input.version_contents = {
+		make_record("LEVI", first_subs),
+		make_record("LEVI", mod_remove),
+		make_record("LEVI", first_subs),
 	};
 
 	auto result = leveled_list_merge_t::merge(input);
