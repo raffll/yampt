@@ -790,18 +790,7 @@ void sub_record_merge_t::merge_matched_entry(const matched_entry_t & entries, co
 
 merge_result_t sub_record_merge_t::merge(const merge_input_t & input)
 {
-	if (!record_deletion::any_deleted(input.version_contents))
-		return merge_by_strategy(input);
-
-	const auto & versions = input.version_contents;
-	const auto latest = record_deletion::latest_changer(input.rec_type, versions);
-	if (!latest)
-		return { false, versions.back() };
-
-	if (record_deletion::is_deleted(versions[*latest]))
-		return { *latest + 1 != versions.size(), versions[*latest] };
-
-	return merge_by_strategy(record_deletion::without_deleted(input));
+	return record_deletion::merge_as_presence_unit(input, merge_by_strategy);
 }
 
 merge_result_t sub_record_merge_t::merge_by_strategy(const merge_input_t & input)

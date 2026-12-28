@@ -49,4 +49,19 @@ merge_input_t without_deleted(const merge_input_t & input)
 	}
 	return result;
 }
+merge_result_t merge_as_presence_unit(const merge_input_t & input, version_merge_t merge_versions)
+{
+	if (!any_deleted(input.version_contents))
+		return merge_versions(input);
+
+	const auto & versions = input.version_contents;
+	const auto latest = latest_changer(input.rec_type, versions);
+	if (!latest)
+		return { false, versions.back() };
+
+	if (is_deleted(versions[*latest]))
+		return { *latest + 1 != versions.size(), versions[*latest] };
+
+	return merge_versions(without_deleted(input));
+}
 } // namespace record_deletion

@@ -1827,3 +1827,29 @@ TEST_CASE("auto_merge_t::execute, merged cell keeps one move marker for a moved 
 	CHECK(marker_values[0] == reference_values[0]);
 	CHECK(count_moved_markers_without_their_reference(result.merged) == 0);
 }
+TEST_CASE("leveled_list_merge_t::merge, intermediate deletion under an unchanged winner gives the deleted record", "[u]")
+{
+const auto base = make_record("LEVI", make_levi_header("list_id", 1, 0, 1) + make_levi_entry("iron_sword", 1));
+const auto deleted = make_record("LEVI", make_sub("NAME", make_string("list_id")) + make_sub("DELE", make_uint32(0)));
+leveled_list_input_t input;
+input.rec_type = "LEVI";
+input.record_id = "list_id";
+input.version_contents = { base, deleted, base };
+const auto result = leveled_list_merge_t::merge(input);
+REQUIRE(result.changed);
+CHECK(result.content == deleted);
+}
+TEST_CASE("leveled_list_merge_t::merge, winner deletion keeps the winner record", "[u]")
+{
+const auto base = make_record("LEVC", make_sub("NAME", make_string("list_id")) + make_sub("DATA", make_uint32(1)) +
+                                          make_sub("NNAM", std::string(1, '\0')) + make_sub("INDX", make_uint32(1)) +
+                                          make_levc_entry("rat", 1));
+const auto deleted = make_record("LEVC", make_sub("NAME", make_string("list_id")) + make_sub("DELE", make_uint32(0)));
+leveled_list_input_t input;
+input.rec_type = "LEVC";
+input.record_id = "list_id";
+input.version_contents = { base, deleted };
+const auto result = leveled_list_merge_t::merge(input);
+CHECK_FALSE(result.changed);
+CHECK(result.content == deleted);
+}

@@ -7,6 +7,7 @@
 #include "../utility/record_behavior.hpp"
 #include "../utility/string_utils.hpp"
 #include "../utility/version_range.hpp"
+#include "record_deletion.hpp"
 #include <algorithm>
 #include <cstring>
 #include <map>
@@ -288,7 +289,7 @@ static void sort_merged_items(std::vector<list_item_t> & items)
 	});
 }
 
-merge_result_t leveled_list_merge_t::merge(const merge_input_t & input)
+static merge_result_t merge_lists(const merge_input_t & input)
 {
 	const auto & versions = input.version_contents;
 	if (versions.size() < 2)
@@ -322,4 +323,8 @@ merge_result_t leveled_list_merge_t::merge(const merge_input_t & input)
 		return { false, first_content };
 
 	return { true, record };
+}
+merge_result_t leveled_list_merge_t::merge(const merge_input_t & input)
+{
+	return record_deletion::merge_as_presence_unit(input, merge_lists);
 }

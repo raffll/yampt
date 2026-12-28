@@ -198,7 +198,7 @@ The test matrix covers these rules with the level `deleted_record`: every sequen
 
 - Predicate: `intermediate_claims_bit` / `intermediate_claims_span` in `sub_record_merge.cpp`.
 - Header FLAGS: `record_header_flags::merge_flags` in `decoder/record_header_flags.cpp`.
-- Deleted records: `sub_record_merge_t::merge` with `scanner/record_deletion.cpp`. When a version is deleted, the latest version that differs from Base decides: a deleted one is the result as it is, otherwise the record is merged from the versions that are not deleted. A `DELE` after the first `FRMR` belongs to a CELL reference and does not delete the cell. Leveled lists do not use it yet.
+- Deleted records: `sub_record_merge_t::merge` with `scanner/record_deletion.cpp`. When a version is deleted, the latest version that differs from Base decides: a deleted one is the result as it is, otherwise the record is merged from the versions that are not deleted. A `DELE` after the first `FRMR` belongs to a CELL reference and does not delete the cell. `leveled_list_merge_t::merge` uses the same rule.
 - The 2-version case needs no merge for a non-leveled record: with no intermediate the winner is the only possible changer, so the winner's record is the result. `auto_merge_t::should_skip_group` skips non-leveled groups of two versions, and `sub_record_merge_t::merge_generic` returns the winner's record unchanged for fewer than three versions. Leveled lists are not skipped when a version differs from Base; `leveled_list_merge_t` resolves them.
 
 ## CELL: Absent Sub-Records Mean Not Set
