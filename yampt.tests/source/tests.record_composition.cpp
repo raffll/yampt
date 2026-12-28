@@ -87,3 +87,23 @@ TEST_CASE("sub_record_schema_t::record_composition, MGEF and SKIL and SCPT have 
 	REQUIRE(index_of("SKIL", "NAME") < 0);
 	REQUIRE(index_of("SCPT", "NAME") < 0);
 }
+
+TEST_CASE("sub_record_schema_t::record_composition, ARMO script before data", "[u]")
+{
+	REQUIRE(index_of("ARMO", "SCRI") < index_of("ARMO", "AODT"));
+}
+
+TEST_CASE("sub_record_schema_t::record_composition, BOOK text before enchantment", "[u]")
+{
+	REQUIRE(index_of("BOOK", "TEXT") < index_of("BOOK", "ENAM"));
+}
+
+TEST_CASE("sub_record_schema_t::record_composition, DOOR model before name", "[u]")
+{
+	REQUIRE(index_of("DOOR", "MODL") < index_of("DOOR", "FNAM"));
+}
+
+TEST_CASE("sub_record_schema_t::record_composition, RACE powers before description", "[u]")
+{
+	REQUIRE(index_of("RACE", "NPCS") < index_of("RACE", "DESC"));
+}

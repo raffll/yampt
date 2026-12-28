@@ -17,15 +17,15 @@ The canonical sub-record order of every record type, its bound groups and where 
 ACTI: NAME(ID,S) MODL(Model,S) FNAM(Name,S) SCRI(Script,S)
 ALCH: NAME(ID) MODL(Model) TEXT(Icon,S) SCRI(Script) FNAM(Name) ALDT(Data,S,12) ENAM(Effect,R,24)
 APPA: NAME MODL FNAM AADT(Data,S,16) SCRI ITEX(Icon)
-ARMO: NAME MODL FNAM AODT(Data,S,24) SCRI ITEX ENAM(Enchantment,S,0-string) INDX(Armor Index,R,1) BNAM(Male Part,R,string) CNAM(Female Part,R,string)
+ARMO: NAME MODL FNAM SCRI AODT(Data,S,24) ITEX ENAM(Enchantment,S,0-string) INDX(Armor Index,R,1) BNAM(Male Part,R,string) CNAM(Female Part,R,string)
 BODY: NAME MODL FNAM(Race,S) BYDT(Data,S,4)
-BOOK: NAME MODL FNAM BKDT(Data,S,20) SCRI ITEX ENAM(Enchantment,S,0) TEXT(Text,S,string)
+BOOK: NAME MODL FNAM BKDT(Data,S,20) SCRI ITEX TEXT(Text,S,string) ENAM(Enchantment,S,0)
 BSGN: NAME FNAM TNAM(Texture,S) DESC(Description,S) NPCS(Power,R,string)
 CLAS: NAME FNAM CLDT(Data,S,60) DESC
 CLOT: NAME MODL FNAM CTDT(Data,S,12) SCRI ITEX ENAM(Enchantment,S,0) INDX(Clothing Index,R,1) BNAM(Male Part,R) CNAM(Female Part,R)
 CONT: NAME MODL FNAM CNDT(Weight,S,4) FLAG(Flags,S,4) SCRI NPCO(Item,R,36)
 CREA: NAME MODL CNAM(Original,S) FNAM SCRI NPDT(Data,S,96) FLAG(Flags,S,4) XSCL(Scale,S,4) NPCO(Item,R,36) NPCS(Spell,R) AIDT(AI Data,S,12) DODT(Travel Destination,R,24) DNAM(Destination Cell,R) AI_W(AI Wander,R,14) AI_T(AI Travel,R,16) AI_F(AI Follow,R,48) AI_E(AI Escort,R,48) AI_A(AI Activate,R,33) CNDT(AI Cell,R,string)
-DOOR: NAME FNAM MODL SCRI SNAM(Open Sound,S) ANAM(Close Sound,S)
+DOOR: NAME MODL FNAM SCRI SNAM(Open Sound,S) ANAM(Close Sound,S)
 ENCH: NAME ENDT(Data,S,16) ENAM(Effect,R,24)
 FACT: NAME FNAM RNAM(Rank Name,R,32) FADT(Data,S,240) ANAM(Reaction Faction,R,string) INTV(Reaction Value,R,4)
 GLOB: NAME FNAM(Type,S,string-1char) FLTV(Value,S,4)
@@ -38,7 +38,7 @@ MGEF: INDX(Effect Index,S,4) MEDT(Data,S,36) ITEX(Icon) PTEX(Particle Texture) B
 MISC: NAME MODL FNAM MCDT(Data,S,12) SCRI ITEX
 NPC_: NAME MODL FNAM RNAM(Race,S) CNAM(Class,S) ANAM(Faction,S) BNAM(Head,S) KNAM(Hair,S) SCRI NPDT(Data,S,52|12) FLAG(Flags,S,4) NPCS(Spell,R) NPCO(Item,R,36) AIDT(AI Data,S,12) DODT(Travel Destination,R,24) DNAM(Destination Cell,R) AI_W AI_T AI_F AI_E AI_A CNDT(AI Cell,R,string)
 PROB: NAME MODL FNAM PBDT(Data,S,16) SCRI ITEX
-RACE: NAME FNAM RADT(Data,S,140) DESC NPCS(Power,R)
+RACE: NAME FNAM RADT(Data,S,140) NPCS(Power,R) DESC
 REGN: NAME FNAM WEAT(Weather,S,10|8) BNAM(Sleep List,S) CNAM(Map Color,S,4) SNAM(Sound,R,33)
 REPA: NAME MODL FNAM RIDT(Data,S,16) SCRI ITEX
 SCPT: SCHD(Header,S,52) SCVR(Variables,S,binary) SCDT(Bytecode,S,binary) SCTX(Source,S,string)  [NO NAME]

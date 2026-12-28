@@ -1373,6 +1373,30 @@ TEST_CASE("sub_record_merge_t::merge, NPC NPDT 12 52 12 where only the intermedi
 	REQUIRE(read_npdt_gold(result.content, npdt_52_gold_offset) == 400);
 	REQUIRE(read_npc_flag_sub(result.content) == 0);
 }
+TEST_CASE("sub_record_merge_t::merge, ARMO script an intermediate adds goes before the armor data", "[u]")
+{
+	const std::string aodt(24, '\0');
+	auto subs_base = make_sub("NAME", make_string("id")) + make_sub("MODL", make_string("m.nif")) +
+	                 make_sub("FNAM", make_string("Cuirass")) + make_sub("AODT", aodt) +
+	                 make_sub("ITEX", make_string("i.dds"));
+	auto subs_inter = make_sub("NAME", make_string("id")) + make_sub("MODL", make_string("m.nif")) +
+	                  make_sub("FNAM", make_string("Cuirass")) + make_sub("SCRI", make_string("script")) +
+	                  make_sub("AODT", aodt) + make_sub("ITEX", make_string("i.dds"));
+	merge_input_t input;
+	input.rec_type = "ARMO";
+	input.record_id = "id";
+	input.version_contents = {
+		make_record("ARMO", subs_base),
+		make_record("ARMO", subs_inter),
+		make_record("ARMO", subs_base),
+	};
+	auto result = sub_record_merge_t::merge(input);
+	REQUIRE(result.changed);
+	std::vector<std::string> types;
+	for (const auto & sub : sub_record_merge_t::parse_sub_records(result.content))
+		types.push_back(sub.type);
+	CHECK(types == std::vector<std::string> { "NAME", "MODL", "FNAM", "SCRI", "AODT", "ITEX" });
+}
 TEST_CASE("sub_record_merge_t::merge, ENAM winner edit is not combined per byte with an intermediate edit", "[u]")
 {
 	auto enam_first = make_enam(79, 0, 0, 10, 2, 40);
