@@ -1,10 +1,13 @@
 #include "merge_matrix/merge_matrix_record_builder.hpp"
 #include "merge_matrix/merge_matrix_patterns.hpp"
+#include "sub_record_order/sub_record_order_table.hpp"
 #include <decoder/record_header_flags.hpp>
 #include <decoder/sub_record_schema.hpp>
 #include <utility/record_behavior.hpp>
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
+#include <vector>
 namespace merge_matrix_record_builder {
 using merge_matrix_unit_list::merge_unit_t;
 using merge_matrix_unit_list::payload_kind_t;
@@ -165,6 +168,61 @@ payload_overrides_t single_override(const merge_unit_t & unit, int symbol)
 
 	return { { unit.sub_type, slot_payload(unit, symbol) } };
 }
+bool is_alternative_row(const sub_record_order::order_row_t & row)
+{
+	if (row.one_of)
+		return true;
+	return row.group == sub_record_order::bound_group_t::condition && !sub_record_order::is_repeating(row.occurrence);
+}
+std::vector<std::string> alternatives_of(const std::string & record_type, const std::string & sub_type)
+{
+	const auto * order = sub_record_order::find_record_order(record_type);
+	if (!order)
+		return {};
+	const auto row_position = sub_record_order::find_row_position(*order, sub_type);
+	if (row_position < 0)
+		return {};
+	const auto & row = order->rows[static_cast<size_t>(row_position)];
+	if (!is_alternative_row(row))
+		return {};
+	std::vector<std::string> alternatives;
+	for (const auto & candidate : order->rows)
+	{
+		if (candidate.group != row.group || !is_alternative_row(candidate))
+			continue;
+		if (row.group == sub_record_order::bound_group_t::none && &candidate != &row)
+			continue;
+		for (const auto candidate_type : candidate.sub_types)
+			alternatives.emplace_back(candidate_type);
+	}
+	return alternatives;
+}
+bool is_condition_member(const std::string & record_type, const std::string & sub_type)
+{
+	const auto * order = sub_record_order::find_record_order(record_type);
+	if (!order)
+		return false;
+	const auto row_position = sub_record_order::find_row_position(*order, sub_type);
+	return row_position >= 0 &&
+	       order->rows[static_cast<size_t>(row_position)].group == sub_record_order::bound_group_t::condition;
+}
+bool drops_condition(const build_request_t & request)
+{
+	const auto & unit = request.unit;
+	const auto override_found = request.overrides.find(unit.sub_type);
+	return override_found != request.overrides.end() && !override_found->second.has_value() &&
+	       is_condition_member(unit.record_type, unit.sub_type);
+}
+bool is_unchosen_alternative(const merge_unit_t & unit, const std::string & sub_type)
+{
+	const auto alternatives = alternatives_of(unit.record_type, sub_type);
+	if (alternatives.empty())
+		return false;
+	const bool unit_is_alternative =
+	    std::find(alternatives.begin(), alternatives.end(), unit.sub_type) != alternatives.end();
+	const auto & chosen = unit_is_alternative ? unit.sub_type : alternatives.front();
+	return sub_type != chosen;
+}
 } // namespace
 bool is_linked_flag_unit(const merge_unit_t & unit)
 {
@@ -185,11 +243,17 @@ std::string base_payload(const merge_unit_t & unit)
 std::string build_with_payloads(const build_request_t & request)
 {
 	const auto & unit = request.unit;
+	const bool condition_dropped = drops_condition(request);
 	std::string body;
 	for (const auto & sub_record : record_composition(unit.record_type))
 	{
 		const std::string sub_type = sub_record.sub_type;
 		const auto override_found = request.overrides.find(sub_type);
+		if (override_found == request.overrides.end() && is_unchosen_alternative(unit, sub_type))
+			continue;
+		if (override_found == request.overrides.end() && condition_dropped &&
+		    is_condition_member(unit.record_type, sub_type))
+			continue;
 		if (override_found == request.overrides.end())
 			body += make_sub_record(sub_type, bystander_payload(unit, sub_type));
 		else if (override_found->second.has_value())
