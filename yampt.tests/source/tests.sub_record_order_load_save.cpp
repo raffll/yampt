@@ -131,12 +131,12 @@ TEST_CASE("plugin_scan_t::copy_record_to_active, a copied record saved and reloa
 		CHECK(lines.empty());
 	}
 }
-TEST_CASE("plugin_scan_t::load_plugin, order coverage load-save failures grouped by stage", "[i][.order_coverage]")
+TEST_CASE("plugin_scan_t::load_plugin, order coverage load-save failures grouped by stage", "[i][order_coverage]")
 {
 	std::vector<std::string> record_types;
 	for (const auto * order : sweep_orders())
 		record_types.emplace_back(order->record_type);
 	const auto groups = sweep_types(record_types);
 	print_failure_groups(groups);
-	std::cout << "load-save: types=" << record_types.size() << ", groups=" << groups.size() << '\n';
+	CHECK(groups.empty());
 }

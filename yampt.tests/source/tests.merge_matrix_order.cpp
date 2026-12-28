@@ -97,11 +97,9 @@ TEST_CASE("sub_record_merge_t::merge, matrix invariant I12 groups a violating wi
 		CHECK(failure.expected == "M05");
 }
 
-TEST_CASE("sub_record_merge_t::merge, matrix invariant I12 is off by default", "[u][matrix]")
+TEST_CASE("sub_record_merge_t::merge, matrix invariant I12 is on by default", "[u][matrix]")
 {
-	const auto outcome = merge_matrix_runner::run_record_type("DOOR");
-	for (const auto & failure : outcome.failures)
-		CHECK(failure.failure.invariant != merge_matrix_invariants::table_order);
+	CHECK(merge_matrix_runner::run_options_t {}.table_order);
 }
 
 TEST_CASE("sub_record_merge_t::merge, order coverage I12 failures grouped by bug", "[u][.order_coverage]")

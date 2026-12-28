@@ -21,7 +21,7 @@ struct matrix_outcome_t
 };
 struct run_options_t
 {
-	bool table_order = false;
+	bool table_order = true;
 };
 matrix_outcome_t run_record_type(const std::string & record_type);
 matrix_outcome_t run_record_type(const std::string & record_type, const run_options_t & options);

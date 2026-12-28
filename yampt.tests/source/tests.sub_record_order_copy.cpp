@@ -160,7 +160,7 @@ TEST_CASE("plugin_scan_t::copy_record_to_active_raw, whole record keeps table or
 		CHECK(whole_record_failures(*order, merged_patch_file).empty());
 	}
 }
-TEST_CASE("merge_patch_ops_t::patch_sub_record, order coverage copy failures grouped by path", "[u][.order_coverage]")
+TEST_CASE("merge_patch_ops_t::patch_sub_record, order coverage copy failures grouped by path", "[u][order_coverage]")
 {
 	failure_groups_t groups;
 	size_t total_cases = 0;
@@ -171,5 +171,6 @@ TEST_CASE("merge_patch_ops_t::patch_sub_record, order coverage copy failures gro
 		sweep_group_cases(*order, groups);
 	}
 	print_failure_groups(groups);
-	std::cout << "copy: cases=" << total_cases << ", groups=" << groups.size() << '\n';
+	CHECK(total_cases > 0);
+	CHECK(groups.empty());
 }

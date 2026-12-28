@@ -193,18 +193,18 @@ Unit tests in `yampt.tests/source/tests.merge_matrix.cpp` with helpers in `yampt
   - `matrix_world`: CELL DATA flag bit (3.3), the carry-over AMBI that the winner omits, and REGN WEAT (3.3).
   - `matrix_lists`: LEVI level per occurrence, FACT reaction value and ALCH ENAM slot magnitude (4.6).
 - Decisions: the old fixture folder `C:\OMEN\Morrowind\tests` stays. Of that folder, the summon, fog and cell-name fixers and the single-plugin records are not `merge()` behavior (component tests), and `all_types` and `encoding` are decode fixtures, not merge cases.
-## Sub-record Order Coverage (`[.order_coverage]`)
-Hidden cases that check sub-record order against the table in `yampt.tests/source/sub_record_order/` (generated from `docs/dev/reference/sub-record-order.md`). They report the order bugs that exist today, so they are not part of the normal run and carry no known-failure entries. Run them on request:
+## Sub-record Order Coverage (`[order_coverage]`)
+Cases that check sub-record order against the table in `yampt.tests/source/sub_record_order/` (generated from `docs/dev/reference/sub-record-order.md`, which follows the order OpenMW writes). The copy and load-save sweeps run in the normal run and fail on any order failure; they carry no known-failure entries. The other two are hidden reports, run on request:
 ```
 x64\<Config>\yampt.tests.exe "[.order_coverage]"
 ```
-| Case                                                                       | Reports                                                                                      |
-|----------------------------------------------------------------------------|----------------------------------------------------------------------------------------------|
-| `sub_record_schema_t::record_composition, composition disagreements with M ids` | Disagreements between the table and `record_composition`, with the M01-M15 id                |
-| `sub_record_merge_t::merge, order coverage I12 failures grouped by bug`    | Merge matrix invariant I12 (merged record follows the table), grouped by bug                 |
-| `merge_patch_ops_t::patch_sub_record, order coverage copy failures grouped by path` | Copy of one sub-record, one field or one bound group into a record that lacks it |
-| `plugin_scan_t::load_plugin, order coverage load-save failures grouped by stage`    | Load, copy, save and reload of one record per table type                          |
-- I12 is off by default: `merge_matrix_runner::run_record_type(record_type, { true })` turns it on. I10 and I11 stay active in every run.
+| Case                                                                       | Runs | Reports                                                                                      |
+|----------------------------------------------------------------------------|------|----------------------------------------------------------------------------------------------|
+| `sub_record_schema_t::record_composition, composition disagreements with M ids` | hidden | Disagreements between the table and `record_composition`, with the M01-M15 id. Not 0 yet: the open M09 to M15 items in TODO.md |
+| `sub_record_merge_t::merge, order coverage I12 failures grouped by bug`    | hidden | Merge matrix invariant I12 (merged record follows the table), grouped by bug. I12 itself runs in every matrix case, so this report repeats those checks |
+| `merge_patch_ops_t::patch_sub_record, order coverage copy failures grouped by path` | normal | Copy of one sub-record, one field or one bound group into a record that lacks it |
+| `plugin_scan_t::load_plugin, order coverage load-save failures grouped by stage`    | normal | Load, copy, save and reload of one record per table type                          |
+- I12 is on by default (`merge_matrix_runner::run_options_t::table_order`), next to I10 and I11.
 - The copy cases call the same `merge_patch_ops_t` functions as the Copy menu items. Copy to Merged Patch and Copy to Active Plugin share one code path, so one set of cases covers both.
 
 ## End-to-End Suite Runner (`run_e2e_tests.py`)
