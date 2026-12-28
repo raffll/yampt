@@ -1,5 +1,6 @@
 #include <catch2/catch_all.hpp>
 #include <scanner/leveled_list_merge.hpp>
+#include <scanner/record_deletion.hpp>
 #include <scanner/sub_record_merge.hpp>
 #include <utility/app_logger.hpp>
 #include <utility/record_behavior.hpp>
@@ -3497,4 +3498,51 @@ std::vector<std::string> types;
 for (const auto & entry : sub_record_merge_t::parse_sub_records(result.content))
 types.push_back(entry.type);
 CHECK(types == std::vector<std::string> { "INAM", "NAME", "SCVR", "INTV", "BNAM" });
+}TEST_CASE("sub_record_merge_t::merge, a winner change after an intermediate deletion keeps the record undeleted", "[u]")
+{
+const auto name_sub = make_sub("NAME", make_string("activator_id"));
+const auto base = make_record("ACTI", name_sub + make_sub("MODL", make_string("base.nif")));
+const auto deleted = make_record("ACTI", name_sub + make_sub("DELE", make_uint32(0)));
+const auto winner = make_record("ACTI", name_sub + make_sub("MODL", make_string("winner.nif")));
+merge_input_t input;
+input.rec_type = "ACTI";
+input.record_id = "activator_id";
+input.version_contents = { base, deleted, winner };
+const auto result = sub_record_merge_t::merge(input);
+CHECK_FALSE(result.changed);
+CHECK(result.content == winner);
+}
+TEST_CASE("sub_record_merge_t::merge, an intermediate deletion under an unchanged winner gives the deleted record", "[u]")
+{
+const auto name_sub = make_sub("NAME", make_string("activator_id"));
+const auto base = make_record("ACTI", name_sub + make_sub("MODL", make_string("base.nif")));
+const auto deleted = make_record("ACTI", name_sub + make_sub("DELE", make_uint32(0)));
+merge_input_t input;
+input.rec_type = "ACTI";
+input.record_id = "activator_id";
+input.version_contents = { base, deleted, base };
+const auto result = sub_record_merge_t::merge(input);
+CHECK(result.changed);
+CHECK(result.content == deleted);
+}TEST_CASE("record_deletion::is_deleted, DELE of a CELL reference does not delete the cell", "[u]")
+{
+const auto header = make_sub("NAME", make_string("cell_id")) + make_sub("DATA", make_uint32(0));
+const auto deleted_reference = make_sub("FRMR", make_uint32(1)) + make_sub("NAME", make_string("door")) +
+                               make_sub("DELE", make_uint32(0));
+CHECK_FALSE(record_deletion::is_deleted(make_record("CELL", header + deleted_reference)));
+CHECK(record_deletion::is_deleted(make_record("CELL", header + make_sub("DELE", make_uint32(0)))));
+}TEST_CASE("sub_record_merge_t::merge, a field change made before an intermediate deletion is kept when the winner changes the record again", "[u]")
+{
+const auto name_sub = make_sub("NAME", make_string("activator_id"));
+const auto base = make_record("ACTI", name_sub + make_sub("MODL", make_string("base.nif")) + make_sub("FNAM", make_string("Base")));
+const auto renamed = make_record("ACTI", name_sub + make_sub("MODL", make_string("base.nif")) + make_sub("FNAM", make_string("Renamed")));
+const auto deleted = make_record("ACTI", name_sub + make_sub("DELE", make_uint32(0)));
+const auto winner = make_record("ACTI", name_sub + make_sub("MODL", make_string("winner.nif")) + make_sub("FNAM", make_string("Base")));
+merge_input_t input;
+input.rec_type = "ACTI";
+input.record_id = "activator_id";
+input.version_contents = { base, renamed, deleted, winner };
+const auto result = sub_record_merge_t::merge(input);
+REQUIRE(result.changed);
+CHECK(result.content == make_record("ACTI", name_sub + make_sub("MODL", make_string("winner.nif")) + make_sub("FNAM", make_string("Renamed"))));
 }

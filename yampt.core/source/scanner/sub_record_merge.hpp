@@ -149,6 +149,7 @@ public:
 	static uint32_t read_frmr_index(const sub_record_entry_t & frmr_entry);
 
 private:
+	static merge_result_t merge_by_strategy(const merge_input_t & input);
 	static merge_result_t merge_generic(const merge_input_t & input);
 
 	static sub_record_sequence_t merge_enam_phase(

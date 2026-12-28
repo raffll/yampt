@@ -187,6 +187,7 @@ A version of a record that is its id sub-record plus a `DELE` sub-record is a de
 - An intermediate deletes and the winner equals Base: the deletion stands, and the merged patch writes a deleted record (id sub-record plus `DELE`).
 - The winner deletes: the winner wins, nothing is written.
 - An intermediate deletes and the winner changes the record: the later change wins, nothing is written.
+- A later plugin changes a record again after an intermediate deleted it: the record is merged from all versions that are not deleted, so a field change made before the deletion is kept. The deletion is one presence change that the later changer's presence overrides; it does not undo the earlier field change, because the later changer most likely equals Base in that field (decided 2026-12-28).
 - Plugin 1 changes a field and a later plugin 2 deletes while the winner equals Base: the deleted record is written.
 - A record added by a plugin and deleted by a later one is deleted (nothing is written when the deleter is the winner). The first plugin that contains the record is the Base of the group.
 - A deleted version's fields are never merged with other versions' fields. A deleted version that carries extra sub-records is a value of its own, and the result is always exactly one version's record.
@@ -197,6 +198,7 @@ The test matrix covers these rules with the level `deleted_record`: every sequen
 
 - Predicate: `intermediate_claims_bit` / `intermediate_claims_span` in `sub_record_merge.cpp`.
 - Header FLAGS: `record_header_flags::merge_flags` in `decoder/record_header_flags.cpp`.
+- Deleted records: `sub_record_merge_t::merge` with `scanner/record_deletion.cpp`. When a version is deleted, the latest version that differs from Base decides: a deleted one is the result as it is, otherwise the record is merged from the versions that are not deleted. A `DELE` after the first `FRMR` belongs to a CELL reference and does not delete the cell. Leveled lists do not use it yet.
 - The 2-version case needs no merge for a non-leveled record: with no intermediate the winner is the only possible changer, so the winner's record is the result. `auto_merge_t::should_skip_group` skips non-leveled groups of two versions, and `sub_record_merge_t::merge_generic` returns the winner's record unchanged for fewer than three versions. Leveled lists are not skipped when a version differs from Base; `leveled_list_merge_t` resolves them.
 
 ## CELL: Absent Sub-Records Mean Not Set
