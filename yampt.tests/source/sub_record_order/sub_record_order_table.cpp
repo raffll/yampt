@@ -25,8 +25,8 @@ const std::vector<record_order_t> record_orders = {
 	    { { "NAME" }, occurrence_t::required, bound_group_t::none, false },
 	    { { "MODL" }, occurrence_t::required, bound_group_t::none, false },
 	    { { "FNAM" }, occurrence_t::required, bound_group_t::none, false },
-	    { { "SCRI" }, occurrence_t::optional, bound_group_t::none, false },
 	    { { "AADT" }, occurrence_t::required, bound_group_t::none, false },
+	    { { "SCRI" }, occurrence_t::optional, bound_group_t::none, false },
 	    { { "ITEX" }, occurrence_t::required, bound_group_t::none, false },
 	  } },
 	{ "ARMO",
@@ -324,8 +324,8 @@ const std::vector<record_order_t> record_orders = {
 	  } },
 	{ "PGRD",
 	  {
-	    { { "DATA" }, occurrence_t::required, bound_group_t::none, false },
 	    { { "NAME" }, occurrence_t::required, bound_group_t::none, false },
+	    { { "DATA" }, occurrence_t::required, bound_group_t::none, false },
 	    { { "PGRP" }, occurrence_t::optional, bound_group_t::none, false },
 	    { { "PGRC" }, occurrence_t::optional, bound_group_t::none, false },
 	  } },
@@ -399,8 +399,8 @@ const std::vector<record_order_t> record_orders = {
 	  } },
 	{ "SSCR",
 	  {
-	    { { "DATA" }, occurrence_t::required, bound_group_t::none, false },
 	    { { "NAME" }, occurrence_t::required, bound_group_t::none, false },
+	    { { "DATA" }, occurrence_t::required, bound_group_t::none, false },
 	  } },
 	{ "STAT",
 	  {

@@ -2,7 +2,7 @@
 
 The order of the sub-records inside each Morrowind (TES3) record type, collected so that any code that writes a record puts every sub-record in its place. A merge that adds a sub-record an intermediate version carries must insert it at its position in this order, never append it at the end of the record. Nothing in this document changes the code; the last section lists where yampt's own tables differ.
 
-The order below is the order the plugins in the corpus use, which is the order the Construction Set writes. OpenMW reads most records in any order, so a wrong order does not stop a file from loading, but it changes what diff tools and the editor's record view show and makes a merged record differ from a record saved by the Construction Set.
+The order below is the order OpenMW writes (see Sources), which for almost every record type is also the order the plugins in the corpus use and the Construction Set writes. OpenMW reads most records in any order, so a wrong order does not stop a file from loading, but it changes what diff tools and the editor's record view show and makes a merged record differ from a record saved by OpenMW or the Construction Set.
 
 ## Record Types Covered and Sources
 
@@ -55,8 +55,8 @@ The order below is the order the plugins in the corpus use, which is the order t
 
 Sources and how they rank when they disagree:
 
-1. Corpus census. A one-off script read 63 plugin files (the three English master files and 60 plugins in the local MO2 folder: about 2.2 million placed references, 143 thousand `INFO`, 15 thousand `NPC_`, 11 thousand `CELL`) and counted, for each record type, which sub-record comes first in every pair. The script is not kept in the repository; the counts quoted in this document come from it. This is the order the Construction Set writes and ranks first.
-2. OpenMW `components/esm3/load*.cpp`, the `save()` functions. They write in a fixed order and are the primary source for which sub-records are optional, bound or repeated. `save()` differs from the corpus for `APPA`, `PGRD`, `SSCR` and for `UNAM` and `XSOL` in placed references (see the per-type disagreements); the readers accept every order, so OpenMW itself never shows the difference.
+1. OpenMW `components/esm3/load*.cpp`, the `save()` functions (user decision, 2026-12-28: for sub-record order, always follow how OpenMW writes the record; it is the more stable rule). They write in a fixed order and are also the primary source for which sub-records are optional, bound or repeated. Where `save()` gives no order (alternatives it never writes together, or sub-records it does not write), the corpus census decides. `save()` differs from the corpus for `APPA`, `PGRD`, `SSCR` and for `UNAM` and `XSOL` in placed references (see the per-type disagreements); the readers accept every order, so OpenMW itself never shows the difference.
+2. Corpus census. A one-off script read 63 plugin files (the three English master files and 60 plugins in the local MO2 folder: about 2.2 million placed references, 143 thousand `INFO`, 15 thousand `NPC_`, 11 thousand `CELL`) and counted, for each record type, which sub-record comes first in every pair. The script is not kept in the repository; the counts quoted in this document come from it. This is the order the Construction Set writes; it fills the gaps OpenMW leaves.
 3. TES3Edit `wbDefinitionsTES3.pas`. Its record definitions are the weakest source for order: several records list sub-records in a different order than the files contain and some definitions come from Oblivion. It is used to cross-check and its disagreements are listed.
 4. tes3cmd `tes3cmd`. It defines no order. `%TYPE_INFO` names the groups it keeps together when it merges (`ARMO.INDX.BNAM.CNAM`, `CLOT.INDX.BNAM.CNAM`, `CREA.DODT.DNAM`, `NPC_.DODT.DNAM`, `FACT.ANAM.INTV`, `INFO.SCVR.INTV.FLTV`, `LEVC.CNAM.INTV`, `LEVI.INAM.INTV`, `CELL.FRMR.*`, `TES3.MAST.DATA`, and the repeating lists `ALCH.ENAM`, `ENCH.ENAM`, `SPEL.ENAM`, `BSGN.NPCS`, `RACE.NPCS`, `CONT.NPCO`, `CREA.NPCO`, `CREA.NPCS`, `NPC_.NPCO`, `NPC_.NPCS`, `REGN.SNAM`, `FACT.RNAM`, `CREA.AI_W`, `CREA.AI_T`, `NPC_.AI_W`, `NPC_.AI_T`). Every one of those groups matches the groups in this document.
 
@@ -70,7 +70,7 @@ Each record type has one table in file order. Columns:
 - `Group`: sub-records with the same group name are bound. They are written together, in the order of the rows, and a merge, copy or removal must treat them as one unit. A group name followed by `(one of)` means at most one member is present. `-` means the sub-record stands alone.
 - `Content and notes`: what the sub-record holds, and a position hint where the order needs one.
 
-A record whose key is not `NAME` says so in its notes: `INFO` starts with `INAM`, `MGEF` and `SKIL` with `INDX`, `SCPT` with `SCHD`, `LAND` with `INTV`, `PGRD` with `DATA`, `SSCR` with `DATA`.
+A record whose key is not `NAME` says so in its notes: `INFO` starts with `INAM`, `MGEF` and `SKIL` with `INDX`, `SCPT` with `SCHD`, `LAND` with `INTV`.
 
 ## General Rules
 
@@ -123,15 +123,15 @@ Disagreement between sources:
 | 1 | `NAME`     | required   | -     | Record ID                    |
 | 2 | `MODL`     | required   | -     | Model                        |
 | 3 | `FNAM`     | required   | -     | Name                         |
-| 4 | `SCRI`     | optional   | -     | Script                       |
-| 5 | `AADT`     | required   | -     | Type, quality, weight, value |
+| 4 | `AADT`     | required   | -     | Type, quality, weight, value |
+| 5 | `SCRI`     | optional   | -     | Script                       |
 | 6 | `ITEX`     | required   | -     | Icon                         |
 
 Source: OpenMW loadappa.cpp `Apparatus::save`. TES3Edit `wbDefinitionsTES3.pas` line 2252.
 
 Disagreement between sources:
 
-- OpenMW `save()` writes `AADT` before `SCRI`. TES3Edit and all 20 corpus apparatus with a script put `SCRI` before `AADT`. The table above follows the corpus.
+- OpenMW `save()` writes `AADT` before `SCRI`. TES3Edit and all 20 corpus apparatus with a script put `SCRI` before `AADT`; no apparatus of the master files has a script. The table above follows OpenMW (see Sources).
 
 ### ARMO, Armor
 
@@ -649,8 +649,8 @@ Disagreement between sources:
 
 | # | Sub-record | Occurrence | Group | Content and notes                                |
 |--:|------------|------------|-------|--------------------------------------------------|
-| 1 | `DATA`     | required   | -     | Grid X and Y, granularity, point count, 12 bytes |
-| 2 | `NAME`     | required   | -     | Cell name                                        |
+| 1 | `NAME`     | required   | -     | Cell name                                        |
+| 2 | `DATA`     | required   | -     | Grid X and Y, granularity, point count, 12 bytes |
 | 3 | `PGRP`     | optional   | -     | Points, 16 bytes each                            |
 | 4 | `PGRC`     | optional   | -     | Connections, 4 bytes each                        |
 
@@ -660,7 +660,7 @@ Source: OpenMW loadpgrd.cpp `Pathgrid::save`. TES3Edit `wbDefinitionsTES3.pas` l
 
 Disagreement between sources:
 
-- OpenMW `save()` writes `NAME` before `DATA`. TES3Edit and all 6199 corpus path grids put `DATA` before `NAME`. The table follows the corpus. OpenMW's loader accepts either order.
+- OpenMW `save()` writes `NAME` before `DATA`. TES3Edit, all 6199 corpus path grids and all 1386 path grids of the master files put `DATA` before `NAME`. The table follows OpenMW (see Sources). OpenMW's loader accepts either order.
 
 ### PROB, Probe
 
@@ -792,8 +792,8 @@ Source: OpenMW loadspel.cpp `Spell::save`, effectlist.cpp `EffectList::save`. TE
 
 | # | Sub-record | Occurrence | Group | Content and notes    |
 |--:|------------|------------|-------|----------------------|
-| 1 | `DATA`     | required   | -     | Script name (string) |
-| 2 | `NAME`     | required   | -     | Record ID            |
+| 1 | `NAME`     | required   | -     | Record ID            |
+| 2 | `DATA`     | required   | -     | Script name (string) |
 
 Source: OpenMW loadsscr.cpp `StartScript::save`. TES3Edit `wbDefinitionsTES3.pas` line 4097.
 
@@ -801,7 +801,7 @@ Source: OpenMW loadsscr.cpp `StartScript::save`. TES3Edit `wbDefinitionsTES3.pas
 
 Disagreement between sources:
 
-- OpenMW `save()` writes `NAME` before `DATA`. TES3Edit and all 8 corpus start scripts put `DATA` before `NAME`. The table follows the corpus. OpenMW's loader accepts either order.
+- OpenMW `save()` writes `NAME` before `DATA`. TES3Edit, all 8 corpus start scripts and all 4 start scripts of the master files put `DATA` before `NAME`. The table follows OpenMW (see Sources). OpenMW's loader accepts either order.
 
 ### STAT, Static
 
@@ -845,7 +845,7 @@ Disagreement between sources:
 
 ## Mismatches With yampt
 
-Compared with the only per-type order table in yampt, `record_composition` in `yampt.core/source/decoder/sub_record_schema.cpp` (`build_compositions`), and with `docs/dev/reference/record-schemas.md`, which repeats it. No other table in `yampt.core` fixes a sub-record position: `record_behavior.cpp` rules carry flags, keys and groups, not positions, and the merge writes sub-records by manipulating the version sequences. The table is used for the order of rows in the record view (`view_tree_model_t::sort_rows_by_canonical_order`, which skips `CELL`) and by the merge matrix test builder (`merge_matrix_record_builder.cpp`, which writes the synthetic records in composition order). M02 to M06 are fixed in the composition table; the rows stay for their ids, and the paragraph after the table gives the evidence.
+Compared with the only per-type order table in yampt, `record_composition` in `yampt.core/source/decoder/sub_record_schema.cpp` (`build_compositions`), and with `docs/dev/reference/record-schemas.md`, which repeats it. No other table in `yampt.core` fixes a sub-record position: `record_behavior.cpp` rules carry flags, keys and groups, not positions, and the merge writes sub-records by manipulating the version sequences. The table is used for the order of rows in the record view (`view_tree_model_t::sort_rows_by_canonical_order`, which skips `CELL`) and by the merge matrix test builder (`merge_matrix_record_builder.cpp`, which writes the synthetic records in composition order). M01 to M08 are settled: M02 to M06 are fixed in the composition table and M01, M07 and M08 in this document, which now follows OpenMW; the rows stay for their ids, and the paragraph after the table gives the evidence.
 
 | Id  | Type           | yampt table                                                                                                                             | Canonical order                                                                                                       | Evidence                                                                                                                                                                                                                                       |
 |-----|----------------|-----------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -865,7 +865,7 @@ Compared with the only per-type order table in yampt, `record_composition` in `y
 | M14 | `TES3`         | no composition entry (`record_composition("TES3")` is empty)                                                                            | `HEDR {MAST DATA}`                                                                                                    | schemas for `TES3.HEDR` and `TES3.DATA` exist, the composition table has no row for the header record                                                                                                                                          |
 | M15 | all types      | no groups; a kind (single, multi, repeatable) per sub-record only                                                                       | bound groups as listed in the General Rules                                                                           | bound groups (`INDX BNAM CNAM`, `ANAM INTV`, `INAM INTV`, `CNAM INTV`, `SCVR INTV`, `MAST DATA`) are not expressed in the table (`DELE` has no row in any composition by design: `record-schemas.md` says yampt handles it outside the schema) |
 
-Fixed (2026-12-28): M02 `ARMO`, M03 `BOOK`, M04 `CLOT`, M05 `DOOR` and M06 `RACE`. The composition table now has the canonical order above for them. A census of Morrowind.esm, Tribunal.esm and Bloodmoon.esm agrees with OpenMW `save()` for each: `ARMO` `SCRI` before `AODT` in 31 records and parts before `ENAM` in 130 (0 the other way); `BOOK` `TEXT` before `ENAM` in 134 (0); `CLOT` parts before `ENAM` in 61 (0); `DOOR` `MODL` before `FNAM` in 321 (0); `RACE` `NPCS` before `DESC` in all 10. The armor merge places the parts at their slot when the sub-record that followed them in the winner is gone, instead of stopping with an error. Still open: M01 `APPA` (no master apparatus has a script; OpenMW writes `AADT` before `SCRI`); M07 `SSCR` and M08 `PGRD` (all 4 master start scripts and all 1386 master path grids have `DATA` first; OpenMW writes `NAME` first).
+Fixed (2026-12-28): M02 `ARMO`, M03 `BOOK`, M04 `CLOT`, M05 `DOOR` and M06 `RACE`. The composition table now has the canonical order above for them. A census of Morrowind.esm, Tribunal.esm and Bloodmoon.esm agrees with OpenMW `save()` for each: `ARMO` `SCRI` before `AODT` in 31 records and parts before `ENAM` in 130 (0 the other way); `BOOK` `TEXT` before `ENAM` in 134 (0); `CLOT` parts before `ENAM` in 61 (0); `DOOR` `MODL` before `FNAM` in 321 (0); `RACE` `NPCS` before `DESC` in all 10. The armor merge places the parts at their slot when the sub-record that followed them in the winner is gone, instead of stopping with an error. M01 `APPA`, M07 `SSCR` and M08 `PGRD` are closed the other way: the composition table already has the OpenMW order, and the canonical order above now follows it (no master apparatus has a script; the master start scripts and path grids have `DATA` first, OpenMW writes `NAME` first).
 
 Not table mismatches, but related findings for the merge-bug report (reported, not fixed):
 
