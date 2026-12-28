@@ -3479,3 +3479,22 @@ const auto stats = make_record("NPC_", name_sub + make_sub("NPDT", std::string(5
 	const auto result = sub_record_merge_t::merge(input);
 	CHECK_FALSE(result.changed);
 }
+TEST_CASE("sub_record_merge_t::merge, INFO response added by an intermediate goes before the condition block", "[u]")
+{
+const auto head = make_sub("INAM", make_string("info_id"));
+const auto conditions = make_sub("SCVR", make_string("1JFunction")) + make_sub("INTV", make_uint32(1));
+const auto base = make_record("INFO", head + conditions + make_sub("BNAM", make_string("base_script")));
+const auto intermediate = make_record(
+    "INFO", head + make_sub("NAME", make_string("hello")) + conditions + make_sub("BNAM", make_string("base_script")));
+const auto winner = make_record("INFO", head + conditions + make_sub("BNAM", make_string("winner_script")));
+merge_input_t input;
+input.rec_type = "INFO";
+input.record_id = "info_id";
+input.version_contents = { base, intermediate, winner };
+const auto result = sub_record_merge_t::merge(input);
+REQUIRE(result.changed);
+std::vector<std::string> types;
+for (const auto & entry : sub_record_merge_t::parse_sub_records(result.content))
+types.push_back(entry.type);
+CHECK(types == std::vector<std::string> { "INAM", "NAME", "SCVR", "INTV", "BNAM" });
+}

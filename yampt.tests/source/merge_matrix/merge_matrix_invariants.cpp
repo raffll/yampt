@@ -1,6 +1,7 @@
 #include "merge_matrix/merge_matrix_invariants.hpp"
 #include "merge_matrix/merge_matrix_record_builder.hpp"
 #include "sub_record_order/sub_record_order_checker.hpp"
+#include <decoder/sub_record_schema.hpp>
 #include <utility/record_behavior.hpp>
 #include <algorithm>
 #include <optional>
@@ -122,16 +123,48 @@ std::vector<std::string> ordered_sub_record_types(const std::string & content, c
 	}
 	return types;
 }
-bool follows_winner_order(const std::vector<std::string> & winner_types, const std::vector<std::string> & merged_types)
+std::optional<size_t> composition_slot(const std::string & record_type, const std::string & sub_type)
 {
+	const auto & composition = record_composition(record_type);
+	for (size_t slot = 0; slot < composition.size(); ++slot)
+	{
+		if (sub_type == composition[slot].sub_type)
+			return slot;
+	}
+	return std::nullopt;
+}
+bool sits_at_composition_slot(const std::string & record_type, const std::vector<std::string> & merged_types, size_t index)
+{
+	const auto slot = composition_slot(record_type, merged_types[index]).value_or(0);
+	for (size_t earlier = 0; earlier < index; ++earlier)
+	{
+		const auto earlier_slot = composition_slot(record_type, merged_types[earlier]);
+		if (earlier_slot && *earlier_slot > slot)
+			return false;
+	}
+	return true;
+}
+struct order_input_t
+{
+	const std::string & record_type;
+	const std::vector<std::string> & winner_types;
+	const std::vector<std::string> & merged_types;
+};
+bool follows_winner_order(const order_input_t & input)
+{
+	const auto & winner_types = input.winner_types;
 	size_t cursor = 0;
 	bool appended_started = false;
-	for (const auto & type : merged_types)
+	for (size_t index = 0; index < input.merged_types.size(); ++index)
 	{
+		const auto & type = input.merged_types[index];
 		const auto found = std::find(winner_types.begin() + static_cast<std::ptrdiff_t>(cursor), winner_types.end(), type);
 		if (found == winner_types.end())
 		{
-			appended_started = true;
+			if (!composition_slot(input.record_type, type))
+				appended_started = true;
+			else if (!sits_at_composition_slot(input.record_type, input.merged_types, index))
+				return false;
 			continue;
 		}
 		if (appended_started)
@@ -144,7 +177,7 @@ std::vector<invariant_failure_t> check_output_order(const case_run_t & run)
 {
 	const auto winner_types = ordered_sub_record_types(run.winner_content, run.unit.record_type);
 	const auto merged_types = ordered_sub_record_types(content_after_merge(run), run.unit.record_type);
-	if (follows_winner_order(winner_types, merged_types))
+	if (follows_winner_order({ run.unit.record_type, winner_types, merged_types }))
 		return {};
 	return { { output_order, "winner order", "reordered" } };
 }
