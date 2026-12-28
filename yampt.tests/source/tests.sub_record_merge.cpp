@@ -1344,6 +1344,35 @@ TEST_CASE("sub_record_merge_t::merge, NPC Autocalc follows merged 52-byte NPDT",
 	REQUIRE(read_npc_flag_sub(result.content) == 0);
 }
 
+TEST_CASE("sub_record_merge_t::merge, NPC NPDT 12 52 12 where only the intermediate changes it keeps 52 stats and autocalc off", "[u]")
+{
+	std::string npdt_autocalc(12, '\0');
+	npdt_autocalc[npdt_12_gold_offset] = 30;
+	std::string npdt_explicit(52, '\0');
+	npdt_explicit[2] = 59;
+	const uint32_t explicit_gold = 400;
+	std::memcpy(npdt_explicit.data() + npdt_52_gold_offset, &explicit_gold, 4);
+	auto subs_master = make_sub("NAME", make_string("molvirian palenix")) + make_sub("NPDT", npdt_autocalc) +
+	                   make_npc_flag_sub(npc_flag_autocalc);
+	auto subs_inter = make_sub("NAME", make_string("molvirian palenix")) + make_sub("NPDT", npdt_explicit) +
+	                  make_npc_flag_sub(0);
+	merge_input_t input;
+	input.rec_type = "NPC_";
+	input.record_id = "molvirian palenix";
+	input.version_contents = {
+		make_record("NPC_", subs_master),
+		make_record("NPC_", subs_inter),
+		make_record("NPC_", subs_master),
+	};
+	auto result = sub_record_merge_t::merge(input);
+	REQUIRE(result.changed);
+	REQUIRE(npdt_size(result.content) == 52);
+	const auto pos = result.content.find("NPDT");
+	REQUIRE(pos != std::string::npos);
+	REQUIRE(static_cast<uint8_t>(result.content[pos + 8 + 2]) == 59);
+	REQUIRE(read_npdt_gold(result.content, npdt_52_gold_offset) == 400);
+	REQUIRE(read_npc_flag_sub(result.content) == 0);
+}
 TEST_CASE("sub_record_merge_t::merge, ENAM winner edit is not combined per byte with an intermediate edit", "[u]")
 {
 	auto enam_first = make_enam(79, 0, 0, 10, 2, 40);
