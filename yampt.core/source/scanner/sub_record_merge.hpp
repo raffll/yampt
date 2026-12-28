@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -98,6 +99,11 @@ public:
 	    const std::string & type,
 	    size_t occurrence);
 
+	static std::optional<size_t> composition_slot(const std::string & rec_type, const std::string & sub_type);
+	static size_t insert_at_composition_slot(
+	    sub_record_sequence_t & output,
+	    const sub_record_entry_t & entry,
+	    const std::string & rec_type);
 	static void apply_intermediate(
 	    sub_record_sequence_t & output,
 	    const sub_record_sequence_t & first,

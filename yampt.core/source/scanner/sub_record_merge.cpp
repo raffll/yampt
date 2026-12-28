@@ -666,7 +666,7 @@ static void remove_sub_records_dropped_by_intermediate(
 		output.erase(output.begin() + static_cast<std::ptrdiff_t>(output_idx));
 }
 
-static std::optional<size_t> composition_slot(const std::string & rec_type, const std::string & sub_type)
+std::optional<size_t> sub_record_merge_t::composition_slot(const std::string & rec_type, const std::string & sub_type)
 {
 	const auto & composition = record_composition(rec_type);
 	for (size_t slot = 0; slot < composition.size(); ++slot)
@@ -678,7 +678,7 @@ static std::optional<size_t> composition_slot(const std::string & rec_type, cons
 	return std::nullopt;
 }
 
-static void insert_at_composition_slot(
+size_t sub_record_merge_t::insert_at_composition_slot(
     sub_record_sequence_t & output,
     const sub_record_entry_t & entry,
     const std::string & rec_type)
@@ -687,14 +687,14 @@ static void insert_at_composition_slot(
 	if (!entry_slot)
 	{
 		output.push_back(entry);
-		return;
+		return output.size() - 1;
 	}
 
 	const auto later = std::find_if(output.begin(), output.end(), [&](const sub_record_entry_t & other) {
 		const auto other_slot = composition_slot(rec_type, other.type);
 		return other_slot && *other_slot > *entry_slot;
 	});
-	output.insert(later, entry);
+	return static_cast<size_t>(std::distance(output.begin(), output.insert(later, entry)));
 }
 
 void sub_record_merge_t::apply_intermediate(

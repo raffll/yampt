@@ -1,5 +1,45 @@
 #include "merge_patch_ops.hpp"
+#include <algorithm>
 #include <cstring>
+#include <optional>
+#include <set>
+
+static std::string record_type_of(const std::string & content)
+{
+	constexpr size_t record_type_size = 4;
+	return content.substr(0, std::min(content.size(), record_type_size));
+}
+
+static size_t insert_group_member(
+    sub_record_sequence_t & merge_subs,
+    const sub_record_entry_t & entry,
+    const std::set<std::string> & group_types,
+    const std::string & rec_type)
+{
+	const auto last_same_type =
+	    std::find_if(merge_subs.rbegin(), merge_subs.rend(), [&](const sub_record_entry_t & existing) {
+		return existing.type == entry.type;
+	});
+	if (last_same_type == merge_subs.rend())
+		return sub_record_merge_t::insert_at_composition_slot(merge_subs, entry, rec_type);
+
+	const auto & composition = record_composition(rec_type);
+	const auto entry_slot = sub_record_merge_t::composition_slot(rec_type, entry.type);
+	const auto continues_group = [&](const std::string & sub_type)
+	{
+		if (group_types.contains(sub_type))
+			return true;
+		const auto slot = sub_record_merge_t::composition_slot(rec_type, sub_type);
+		return entry_slot && slot && *slot > *entry_slot && composition[*slot].kind == sub_record_kind_t::repeatable;
+	};
+
+	auto position = static_cast<size_t>(std::distance(merge_subs.begin(), last_same_type.base()));
+	while (position < merge_subs.size() && merge_subs[position].type != entry.type &&
+	       continues_group(merge_subs[position].type))
+		++position;
+	merge_subs.insert(merge_subs.begin() + static_cast<std::ptrdiff_t>(position), entry);
+	return position;
+}
 
 patch_result_t merge_patch_ops_t::patch_sub_record(
     const std::string & merge_content,
@@ -25,7 +65,7 @@ patch_result_t merge_patch_ops_t::patch_sub_record(
 				return { true, merge_content, sub_type };
 		}
 
-		merge_subs.push_back(source_sub);
+		sub_record_merge_t::insert_at_composition_slot(merge_subs, source_sub, record_type_of(merge_content));
 	}
 	else
 	{
@@ -43,7 +83,7 @@ patch_result_t merge_patch_ops_t::patch_sub_record(
 		}
 		else
 		{
-			merge_subs.push_back(source_sub);
+			sub_record_merge_t::insert_at_composition_slot(merge_subs, source_sub, record_type_of(merge_content));
 		}
 	}
 
@@ -63,6 +103,11 @@ patch_result_t merge_patch_ops_t::patch_group(
 {
 	auto merge_subs = sub_record_merge_t::parse_sub_records(merge_content);
 	const auto source_subs = sub_record_merge_t::parse_sub_records(source_content);
+	const auto rec_type = record_type_of(merge_content);
+	std::set<std::string> group_types;
+	for (const auto & member : group_binary_indices)
+		group_types.insert(member.first);
+	std::optional<size_t> previous_member;
 
 	for (const auto & [child_sub_type, child_binary_idx] : group_binary_indices)
 	{
@@ -79,10 +124,20 @@ patch_result_t merge_patch_ops_t::patch_group(
 
 		const auto merge_idx =
 		    sub_record_merge_t::find_by_type_and_occurrence(merge_subs, child_sub_type, source_occurrence);
-		if (merge_idx < 0)
-			merge_subs.push_back(source_sub);
-		else
+		if (merge_idx >= 0)
+		{
 			merge_subs[merge_idx].data = source_sub.data;
+			previous_member = static_cast<size_t>(merge_idx);
+		}
+		else if (previous_member)
+		{
+			previous_member = *previous_member + 1;
+			merge_subs.insert(merge_subs.begin() + static_cast<std::ptrdiff_t>(*previous_member), source_sub);
+		}
+		else
+		{
+			previous_member = insert_group_member(merge_subs, source_sub, group_types, rec_type);
+		}
 	}
 
 	auto patched = sub_record_merge_t::reconstruct_record(merge_content, merge_subs);
@@ -123,7 +178,7 @@ patch_result_t merge_patch_ops_t::patch_field(
 	const auto merge_idx = sub_record_merge_t::find_by_type_and_occurrence(merge_subs, sub_type, source_occurrence);
 	if (merge_idx < 0)
 	{
-		merge_subs.push_back(source_subs[binary_idx]);
+		sub_record_merge_t::insert_at_composition_slot(merge_subs, source_subs[binary_idx], record_type);
 	}
 	else if (field.type == field_type_t::bool_bit)
 	{

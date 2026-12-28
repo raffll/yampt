@@ -544,3 +544,74 @@ TEST_CASE("merge_patch_ops_t::patch_sub_record, NPCS skips duplicate", "[u]")
 	}
 	REQUIRE(count == 1);
 }
+
+static std::vector<std::string> sub_types_of(const std::string & content)
+{
+	std::vector<std::string> types;
+	for (const auto & sub : sub_record_merge_t::parse_sub_records(content))
+		types.push_back(sub.type);
+	return types;
+}
+
+TEST_CASE("merge_patch_ops_t::patch_sub_record, a sub-record missing from the target goes in at its layout slot", "[u]")
+{
+	auto merge = make_record(
+	    "ACTI",
+	    make_sub("NAME", make_string("id")) + make_sub("MODL", make_string("m.nif")) +
+	        make_sub("SCRI", make_string("script")));
+	auto source = make_record(
+	    "ACTI",
+	    make_sub("NAME", make_string("id")) + make_sub("MODL", make_string("m.nif")) +
+	        make_sub("FNAM", make_string("Lever")) + make_sub("SCRI", make_string("script")));
+	auto result = merge_patch_ops_t::patch_sub_record(merge, source, "FNAM", 2);
+	REQUIRE(result.success);
+	CHECK(sub_types_of(result.content) == std::vector<std::string> { "NAME", "MODL", "FNAM", "SCRI" });
+}
+
+TEST_CASE("merge_patch_ops_t::patch_field, a sub-record missing from the target goes in at its layout slot", "[u]")
+{
+	const std::string wpdt(32, '\0');
+	auto merge = make_record(
+	    "WEAP",
+	    make_sub("NAME", make_string("id")) + make_sub("MODL", make_string("m.nif")) +
+	        make_sub("SCRI", make_string("script")));
+	auto source = make_record(
+	    "WEAP",
+	    make_sub("NAME", make_string("id")) + make_sub("MODL", make_string("m.nif")) + make_sub("WPDT", wpdt) +
+	        make_sub("SCRI", make_string("script")));
+	auto result = merge_patch_ops_t::patch_field(merge, source, "WEAP", "WPDT", 32, 2, 0);
+	REQUIRE(result.success);
+	CHECK(sub_types_of(result.content) == std::vector<std::string> { "NAME", "MODL", "WPDT", "SCRI" });
+}
+
+TEST_CASE("merge_patch_ops_t::patch_group, a group missing from the target goes in at its layout slot", "[u]")
+{
+	const std::string fadt(240, '\0');
+	auto merge = make_record(
+	    "FACT", make_sub("NAME", make_string("id")) + make_sub("FNAM", make_string("Guild")) + make_sub("FADT", fadt));
+	auto source = make_record(
+	    "FACT",
+	    make_sub("NAME", make_string("id")) + make_sub("FNAM", make_string("Guild")) +
+	        make_sub("RNAM", make_string("Novice")) + make_sub("RNAM", make_string("Expert")) + make_sub("FADT", fadt));
+	auto result = merge_patch_ops_t::patch_group(merge, source, { { "RNAM", 2 }, { "RNAM", 3 } });
+	REQUIRE(result.success);
+	CHECK(sub_types_of(result.content) == std::vector<std::string> { "NAME", "FNAM", "RNAM", "RNAM", "FADT" });
+}
+
+TEST_CASE("merge_patch_ops_t::patch_group, a new armor part goes after the parts the target has", "[u]")
+{
+	auto merge = make_record(
+	    "ARMO",
+	    make_sub("NAME", make_string("id")) + make_sub("INDX", std::string(1, '\0')) +
+	        make_sub("BNAM", make_string("male_0")) + make_sub("CNAM", make_string("female_0")));
+	auto source = make_record(
+	    "ARMO",
+	    make_sub("NAME", make_string("id")) + make_sub("INDX", std::string(1, '\0')) +
+	        make_sub("BNAM", make_string("male_0")) + make_sub("CNAM", make_string("female_0")) +
+	        make_sub("INDX", std::string(1, '\1')) + make_sub("BNAM", make_string("male_1")));
+	auto result = merge_patch_ops_t::patch_group(merge, source, { { "INDX", 4 }, { "BNAM", 5 } });
+	REQUIRE(result.success);
+	CHECK(sub_types_of(result.content) == std::vector<std::string> { "NAME", "INDX", "BNAM", "CNAM", "INDX", "BNAM" });
+	const auto subs = sub_record_merge_t::parse_sub_records(result.content);
+	CHECK(subs[5].data == make_string("male_1"));
+}
