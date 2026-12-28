@@ -382,14 +382,49 @@ body += make_sub("SCRI", make_string("trailing_script"));
 return make_record("ARMO", body);
 }
 
-TEST_CASE("sub_record_merge_t::merge, armor trailing sub-record removed by an earlier plugin throws", "[u]")
+TEST_CASE(
+    "sub_record_merge_t::merge, armor trailing sub-record removed by an earlier plugin is merged without it",
+    "[u]")
 {
-merge_input_t input;
-input.rec_type = "ARMO";
-input.record_id = "test_item";
-input.version_contents = { make_item_with_trailing_script(true),
-                       make_item_with_trailing_script(false),
-                       make_item_with_trailing_script(true) };
+	merge_input_t input;
+	input.rec_type = "ARMO";
+	input.record_id = "test_item";
+	input.version_contents = { make_item_with_trailing_script(true),
+		                       make_item_with_trailing_script(false),
+		                       make_item_with_trailing_script(true) };
+	const auto result = sub_record_merge_t::merge(input);
+	REQUIRE(result.changed);
+	CHECK(result.content == make_item_with_trailing_script(false));
+}
 
-CHECK_THROWS_AS(sub_record_merge_t::merge(input), std::runtime_error);
+TEST_CASE("sub_record_merge_t::merge, armor enchantment added by an earlier plugin goes after the parts", "[u]")
+{
+	const auto with_enchantment = make_item("ARMO", { helm });
+	const auto without_enchantment = make_record(
+	    "ARMO",
+	    make_sub("NAME", make_string("test_item")) + make_sub("MODL", make_string("item.nif")) +
+	        make_sub("AODT", std::string(24, '\0')) + make_part(helm));
+	merge_input_t input;
+	input.rec_type = "ARMO";
+	input.record_id = "test_item";
+	input.version_contents = { without_enchantment, with_enchantment, without_enchantment };
+	const auto result = sub_record_merge_t::merge(input);
+	REQUIRE(result.changed);
+	CHECK(result.content == with_enchantment);
+}
+
+TEST_CASE("sub_record_merge_t::merge, armor enchantment removed by an earlier plugin keeps the parts", "[u]")
+{
+	const auto with_enchantment = make_item("ARMO", { helm });
+	auto without_enchantment = make_record(
+	    "ARMO",
+	    make_sub("NAME", make_string("test_item")) + make_sub("MODL", make_string("item.nif")) +
+	        make_sub("AODT", std::string(24, '\0')) + make_part(helm));
+	merge_input_t input;
+	input.rec_type = "ARMO";
+	input.record_id = "test_item";
+	input.version_contents = { with_enchantment, without_enchantment, with_enchantment };
+	const auto result = sub_record_merge_t::merge(input);
+	REQUIRE(result.changed);
+	CHECK(result.content == without_enchantment);
 }

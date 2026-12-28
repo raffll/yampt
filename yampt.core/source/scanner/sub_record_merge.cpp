@@ -1280,10 +1280,25 @@ static void order_armor_groups_like_winner(
 
 static size_t merged_armor_parts_offset(
     const sub_record_sequence_t & merged_header,
-    const armor_partition_t & winner_part)
+    const armor_partition_t & winner_part,
+    const std::string & rec_type)
 {
+	const auto parts_slot = sub_record_merge_t::composition_slot(rec_type, "INDX");
+	const auto offset_by_slot = [&]()
+	{
+		const auto it_after_parts = std::find_if(
+		    merged_header.begin(),
+		    merged_header.end(),
+		    [&](const sub_record_entry_t & entry)
+		{
+			const auto entry_slot = sub_record_merge_t::composition_slot(rec_type, entry.type);
+			return parts_slot && entry_slot && *entry_slot > *parts_slot;
+		});
+		return static_cast<size_t>(std::distance(merged_header.begin(), it_after_parts));
+	};
+
 	if (winner_part.parts_offset == winner_part.header.size())
-		return merged_header.size();
+		return offset_by_slot();
 
 	const auto & first_trailing_type = winner_part.header[winner_part.parts_offset].type;
 	const auto it_trailing = std::find_if(
@@ -1291,11 +1306,10 @@ static size_t merged_armor_parts_offset(
 		return entry.type == first_trailing_type;
 	});
 
-	if (it_trailing == merged_header.end())
-		throw std::runtime_error(
-		    "armor merge: trailing sub-record " + first_trailing_type + " is missing from the merged header");
+	if (it_trailing != merged_header.end())
+		return static_cast<size_t>(std::distance(merged_header.begin(), it_trailing));
 
-	return static_cast<size_t>(std::distance(merged_header.begin(), it_trailing));
+	return offset_by_slot();
 }
 
 merge_result_t sub_record_merge_t::merge_armor_parts(const merge_input_t & input)
@@ -1332,7 +1346,7 @@ merge_result_t sub_record_merge_t::merge_armor_parts(const merge_input_t & input
 	for (auto & group : merged_groups)
 		order_armor_group(group, input.rec_type);
 
-	const auto parts_offset = merged_armor_parts_offset(merged_header, winner_part);
+	const auto parts_offset = merged_armor_parts_offset(merged_header, winner_part, input.rec_type);
 	auto result =
 	    reconstruct_armor(winner_content, { std::move(merged_header), std::move(merged_groups), parts_offset });
 

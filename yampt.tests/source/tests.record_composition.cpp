@@ -93,6 +93,14 @@ TEST_CASE("sub_record_schema_t::record_composition, ARMO script before data", "[
 	REQUIRE(index_of("ARMO", "SCRI") < index_of("ARMO", "AODT"));
 }
 
+TEST_CASE("sub_record_schema_t::record_composition, ARMO and CLOT parts before enchantment", "[u]")
+{
+	REQUIRE(index_of("ARMO", "ITEX") < index_of("ARMO", "INDX"));
+	REQUIRE(index_of("ARMO", "CNAM") < index_of("ARMO", "ENAM"));
+	REQUIRE(index_of("CLOT", "ITEX") < index_of("CLOT", "INDX"));
+	REQUIRE(index_of("CLOT", "CNAM") < index_of("CLOT", "ENAM"));
+}
+
 TEST_CASE("sub_record_schema_t::record_composition, BOOK text before enchantment", "[u]")
 {
 	REQUIRE(index_of("BOOK", "TEXT") < index_of("BOOK", "ENAM"));
