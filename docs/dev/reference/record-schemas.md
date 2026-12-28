@@ -36,7 +36,7 @@ LOCK: NAME MODL FNAM LKDT(Data,S,16) SCRI ITEX
 LTEX: NAME INTV(Index,S,4-uint32) DATA(Texture,S,string)
 MGEF: INDX(Effect Index,S,4) MEDT(Data,S,36) ITEX(Icon) PTEX(Particle Texture) BSND(Bolt Sound) CSND(Casting Sound) HSND(Hit Sound) ASND(Area Sound) CVFX(Casting Visual) BVFX(Bolt Visual) HVFX(Hit Visual) AVFX(Area Visual) DESC(Description)  [NO NAME]
 MISC: NAME MODL FNAM MCDT(Data,S,12) SCRI ITEX
-NPC_: NAME MODL FNAM RNAM(Race,S) CNAM(Class,S) ANAM(Faction,S) BNAM(Head,S) KNAM(Hair,S) SCRI NPDT(Data,S,52|12) FLAG(Flags,S,4) NPCS(Spell,R) NPCO(Item,R,36) AIDT(AI Data,S,12) DODT(Travel Destination,R,24) DNAM(Destination Cell,R) AI_W AI_T AI_F AI_E AI_A CNDT(AI Cell,R,string)
+NPC_: NAME MODL FNAM RNAM(Race,S) CNAM(Class,S) ANAM(Faction,S) BNAM(Head,S) KNAM(Hair,S) SCRI NPDT(Data,S,52|12) FLAG(Flags,S,4) NPCO(Item,R,36) NPCS(Spell,R) AIDT(AI Data,S,12) DODT(Travel Destination,R,24) DNAM(Destination Cell,R) AI_W AI_T AI_F AI_E AI_A CNDT(AI Cell,R,string)
 PROB: NAME MODL FNAM PBDT(Data,S,16) SCRI ITEX
 RACE: NAME FNAM RADT(Data,S,140) NPCS(Power,R) DESC
 REGN: NAME FNAM WEAT(Weather,S,10|8) BNAM(Sleep List,S) CNAM(Map Color,S,4) SNAM(Sound,R,33)

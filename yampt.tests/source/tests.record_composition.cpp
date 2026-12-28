@@ -101,6 +101,11 @@ TEST_CASE("sub_record_schema_t::record_composition, ARMO and CLOT parts before e
 	REQUIRE(index_of("CLOT", "CNAM") < index_of("CLOT", "ENAM"));
 }
 
+TEST_CASE("sub_record_schema_t::record_composition, NPC_ items before spells", "[u]")
+{
+	REQUIRE(index_of("NPC_", "NPCO") < index_of("NPC_", "NPCS"));
+}
+
 TEST_CASE("sub_record_schema_t::record_composition, BOOK text before enchantment", "[u]")
 {
 	REQUIRE(index_of("BOOK", "TEXT") < index_of("BOOK", "ENAM"));

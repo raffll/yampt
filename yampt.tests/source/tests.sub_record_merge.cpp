@@ -1373,6 +1373,66 @@ TEST_CASE("sub_record_merge_t::merge, NPC NPDT 12 52 12 where only the intermedi
 	REQUIRE(read_npdt_gold(result.content, npdt_52_gold_offset) == 400);
 	REQUIRE(read_npc_flag_sub(result.content) == 0);
 }
+TEST_CASE("sub_record_merge_t::merge, NPC_ item an intermediate adds goes before the spells", "[u]")
+{
+	std::string npco(36, '\0');
+	npco[0] = 1;
+	std::memcpy(npco.data() + 4, "iron dagger", 11);
+	std::string npcs(32, '\0');
+	std::memcpy(npcs.data(), "fireball", 8);
+	const std::string npdt(52, '\0');
+	const std::string aidt(12, '\0');
+	auto subs_base = make_sub("NAME", make_string("id")) + make_sub("NPDT", npdt) + make_npc_flag_sub(0) +
+	                 make_sub("NPCS", npcs) + make_sub("AIDT", aidt);
+	auto subs_inter = make_sub("NAME", make_string("id")) + make_sub("NPDT", npdt) + make_npc_flag_sub(0) +
+	                  make_sub("NPCO", npco) + make_sub("NPCS", npcs) + make_sub("AIDT", aidt);
+	merge_input_t input;
+	input.rec_type = "NPC_";
+	input.record_id = "id";
+	input.version_contents = {
+		make_record("NPC_", subs_base),
+		make_record("NPC_", subs_inter),
+		make_record("NPC_", subs_base),
+	};
+	auto result = sub_record_merge_t::merge(input);
+	REQUIRE(result.changed);
+	std::vector<std::string> types;
+	for (const auto & sub : sub_record_merge_t::parse_sub_records(result.content))
+		types.push_back(sub.type);
+	CHECK(types == std::vector<std::string> { "NAME", "NPDT", "FLAG", "NPCO", "NPCS", "AIDT" });
+}
+TEST_CASE("sub_record_merge_t::merge, NPC_ merged inventory stays where the winner has it", "[u]")
+{
+	std::string npco_first(36, '\0');
+	npco_first[0] = 1;
+	std::memcpy(npco_first.data() + 4, "iron dagger", 11);
+	std::string npco_added(36, '\0');
+	npco_added[0] = 2;
+	std::memcpy(npco_added.data() + 4, "bread", 5);
+	std::string npcs(32, '\0');
+	std::memcpy(npcs.data(), "fireball", 8);
+	const std::string npdt(52, '\0');
+	const std::string aidt(12, '\0');
+	auto subs_base = make_sub("NAME", make_string("id")) + make_sub("NPDT", npdt) + make_npc_flag_sub(0) +
+	                 make_sub("NPCO", npco_first) + make_sub("NPCS", npcs) + make_sub("AIDT", aidt);
+	auto subs_inter = make_sub("NAME", make_string("id")) + make_sub("NPDT", npdt) + make_npc_flag_sub(0) +
+	                  make_sub("NPCO", npco_first) + make_sub("NPCO", npco_added) + make_sub("NPCS", npcs) +
+	                  make_sub("AIDT", aidt);
+	merge_input_t input;
+	input.rec_type = "NPC_";
+	input.record_id = "id";
+	input.version_contents = {
+		make_record("NPC_", subs_base),
+		make_record("NPC_", subs_inter),
+		make_record("NPC_", subs_base),
+	};
+	auto result = sub_record_merge_t::merge(input);
+	REQUIRE(result.changed);
+	std::vector<std::string> types;
+	for (const auto & sub : sub_record_merge_t::parse_sub_records(result.content))
+		types.push_back(sub.type);
+	CHECK(types == std::vector<std::string> { "NAME", "NPDT", "FLAG", "NPCO", "NPCO", "NPCS", "AIDT" });
+}
 TEST_CASE("sub_record_merge_t::merge, ARMO script an intermediate adds goes before the armor data", "[u]")
 {
 	const std::string aodt(24, '\0');

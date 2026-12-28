@@ -1501,18 +1501,32 @@ static bool any_version_has_entries_of_type(const merge_input_t & input, const s
 static sub_record_sequence_t replace_entries_of_type(
     const sub_record_sequence_t & output,
     const std::vector<sub_record_entry_t> & merged_items,
-    const std::string & sub_type)
+    const std::string & sub_type,
+    const std::string & rec_type)
 {
 	sub_record_sequence_t result;
+	std::optional<size_t> list_position;
 
 	for (const auto & entry : output)
 	{
 		if (entry.type != sub_type)
 			result.push_back(entry);
+		else if (!list_position)
+			list_position = result.size();
 	}
 
-	for (const auto & item : merged_items)
-		result.push_back(item);
+	if (!list_position)
+	{
+		const auto list_slot = sub_record_merge_t::composition_slot(rec_type, sub_type);
+		const auto later = std::find_if(result.begin(), result.end(), [&](const sub_record_entry_t & entry) {
+			const auto entry_slot = sub_record_merge_t::composition_slot(rec_type, entry.type);
+			return list_slot && entry_slot && *entry_slot > *list_slot;
+		});
+		list_position = static_cast<size_t>(std::distance(result.begin(), later));
+	}
+
+	result.insert(
+	    result.begin() + static_cast<std::ptrdiff_t>(*list_position), merged_items.begin(), merged_items.end());
 
 	return result;
 }
@@ -1977,7 +1991,7 @@ sub_record_sequence_t sub_record_merge_t::merge_keyed_list_phase(
 		merged_items.push_back({ sub_type, item.data });
 
 	if (merged_items != winner_items)
-		return replace_entries_of_type(output, merged_items, sub_type);
+		return replace_entries_of_type(output, merged_items, sub_type, input.rec_type);
 
 	return output;
 }
