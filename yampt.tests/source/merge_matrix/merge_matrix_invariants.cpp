@@ -128,8 +128,11 @@ std::optional<size_t> composition_slot(const std::string & record_type, const st
 	const auto & composition = record_composition(record_type);
 	for (size_t slot = 0; slot < composition.size(); ++slot)
 	{
-		if (sub_type == composition[slot].sub_type)
-			return slot;
+		if (sub_type != composition[slot].sub_type)
+			continue;
+		if (composition[slot].slot_with != nullptr)
+			return composition_slot(record_type, composition[slot].slot_with);
+		return slot;
 	}
 	return std::nullopt;
 }

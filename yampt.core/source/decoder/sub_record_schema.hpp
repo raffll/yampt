@@ -123,6 +123,7 @@ struct record_sub_record_t
 	const char * sub_type;
 	const char * label;
 	sub_record_kind_t kind;
+	const char * slot_with = nullptr;
 };
 
 const std::vector<record_sub_record_t> & record_composition(const std::string & record_type);
