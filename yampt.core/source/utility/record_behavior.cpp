@@ -63,9 +63,19 @@ static constexpr sub_record_rule_t npc_sub_rules[] = {
 
 static constexpr size_linked_bit_rule_t npc_autocalc_rule = { "NPDT", 12, 52, "FLAG", 0x10 };
 
+static constexpr const char * ai_package_sub_types[] = { "AI_W", "AI_T", "AI_F", "AI_E", "AI_A", "CNDT" };
+static constexpr const char * travel_destination_sub_types[] = { "DODT", "DNAM" };
+// AI packages (priority order, each AI_E/AI_F with its CNDT) and travel destinations (DODT with its optional DNAM)
+// have no stable key: each list is taken whole from the last version that changed it.
+static constexpr whole_list_group_t actor_whole_list_groups[] = {
+	{ ai_package_sub_types, std::size(ai_package_sub_types) },
+	{ travel_destination_sub_types, std::size(travel_destination_sub_types) },
+};
+static constexpr keyed_list_spec_t regn_sound_keyed_list_spec[] = {
+	{ "SNAM", 0, sound_chance_layout::name_length, sound_chance_layout::record_size, true },
+};
 static constexpr sub_record_rule_t crea_sub_rules[] = {
 	{ "NPDT", 96, element_wise_merge },
-	{ "AI_W", 14, element_wise_merge },
 	{ "AIDT", 12, element_wise_merge },
 	{ "FLAG", 4, element_wise_merge },
 };
@@ -179,15 +189,19 @@ static constexpr record_behavior_t behavior_table[] = {
 	  .sub_rule_count = 4,
 	  .keyed_list_specs = inventory_and_spell_keyed_list_specs,
 	  .keyed_list_spec_count = 2,
+	  .whole_list_groups = actor_whole_list_groups,
+	  .whole_list_group_count = std::size(actor_whole_list_groups),
 	  .size_linked_bit_rule = &npc_autocalc_rule },
 	{ .record_type = "CREA",
 	  .decode_mode = decode_mode_t::container,
 	  .sub_rules = crea_sub_rules,
-	  .sub_rule_count = 4,
+	  .sub_rule_count = std::size(crea_sub_rules),
 	  .paired_rules = crea_paired_rules,
 	  .paired_rule_count = 1,
 	  .keyed_list_specs = inventory_and_spell_keyed_list_specs,
-	  .keyed_list_spec_count = 2 },
+	  .keyed_list_spec_count = 2,
+	  .whole_list_groups = actor_whole_list_groups,
+	  .whole_list_group_count = std::size(actor_whole_list_groups) },
 	{ .record_type = "WEAP",
 	  .sub_rules = weap_sub_rules,
 	  .sub_rule_count = 1,
@@ -213,7 +227,7 @@ static constexpr record_behavior_t behavior_table[] = {
 	{ .record_type = "LTEX", .sub_rules = ltex_sub_rules, .sub_rule_count = 1 },
 	{ .record_type = "LAND", .merge_excluded = true },
 	{ .record_type = "PGRD", .merge_excluded = true },
-	{ .record_type = "REGN" },
+	{ .record_type = "REGN", .keyed_list_specs = regn_sound_keyed_list_spec, .keyed_list_spec_count = 1 },
 	{ .record_type = "DIAL", .decode_mode = decode_mode_t::dial },
 	{ .record_type = "INFO",
 	  .decode_mode = decode_mode_t::info,
@@ -289,6 +303,26 @@ bool is_single_choice_sub_type(const std::string & record_type, const std::strin
 			return true;
 	}
 	return false;
+}
+const whole_list_group_t * whole_list_groups_for(const std::string & record_type, size_t & group_count)
+{
+	const auto * behavior = find_record_behavior(record_type);
+	group_count = behavior->whole_list_group_count;
+	return behavior->whole_list_groups;
+}
+const whole_list_group_t * whole_list_group_of(const std::string & record_type, const std::string & sub_type)
+{
+	const auto * behavior = find_record_behavior(record_type);
+	for (size_t group_idx = 0; group_idx < behavior->whole_list_group_count; ++group_idx)
+	{
+		const auto & group = behavior->whole_list_groups[group_idx];
+		for (size_t i = 0; i < group.sub_type_count; ++i)
+		{
+			if (sub_type == group.sub_types[i])
+				return &group;
+		}
+	}
+	return nullptr;
 }
 const keyed_list_spec_t * keyed_list_specs_for(const std::string & record_type, size_t & spec_count)
 {

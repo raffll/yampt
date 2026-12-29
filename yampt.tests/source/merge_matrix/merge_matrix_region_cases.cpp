@@ -2,6 +2,7 @@
 #include "merge_matrix/merge_matrix_levels.hpp"
 #include "merge_matrix/merge_matrix_record_builder.hpp"
 #include "merge_matrix/merge_matrix_unit_list.hpp"
+#include <decoder/sub_record_schema.hpp>
 #include <algorithm>
 #include <optional>
 namespace merge_matrix_region_cases {
@@ -111,13 +112,20 @@ struct sound_pair_t
 	pattern_t first_pattern;
 	pattern_t second_pattern;
 };
+const std::string first_sound_name = "sound_first";
+const std::string second_sound_name = "sound_second";
+std::string sound_payload(const std::string & name, int symbol)
+{
+	return merge_matrix_list_support::fixed_text(name, sound_chance_layout::name_length) +
+	       std::string(1, static_cast<char>(symbol + 1));
+}
 std::string build_sounds(const sound_pair_t & pair, size_t version)
 {
 	const merge_matrix_record_builder::build_request_t request { pair.unit, { { sound_sub_type, std::nullopt } } };
-	sub_record_sequence_t entries { { sound_sub_type, merge_matrix_record_builder::unit_payload(pair.unit, pair.first_pattern[version]) } };
+	sub_record_sequence_t entries { { sound_sub_type, sound_payload(first_sound_name, pair.first_pattern[version]) } };
 	const auto second_symbol = pair.second_pattern[version];
 	if (second_symbol != merge_matrix_patterns::absent_symbol)
-		entries.push_back({ sound_sub_type, merge_matrix_record_builder::unit_payload(pair.unit, second_symbol + second_occurrence_symbol_offset) });
+		entries.push_back({ sound_sub_type, sound_payload(second_sound_name, second_symbol + second_occurrence_symbol_offset) });
 
 	return merge_matrix_list_support::append_sub_records(merge_matrix_record_builder::build_with_payloads(request), entries);
 }
@@ -151,13 +159,13 @@ case_list_t weather_size_cases(const std::string & record_type)
 case_list_t sound_occurrence_cases(const std::string & record_type)
 {
 	case_list_t cases;
-	const auto units = units_of_sub_type(record_type, sound_sub_type);
+	const auto unit = merge_matrix_list_support::list_unit(record_type, sound_sub_type, sound_chance_layout::record_size);
 	for (size_t version_count = smallest_version_count; version_count <= largest_version_count; ++version_count)
 	{
 		for (const auto & first : merge_matrix_list_support::patterns_for(version_count, pattern_set_t::value_only))
 		{
 			for (const auto & second : merge_matrix_list_support::patterns_for(version_count, pattern_set_t::with_absence))
-				cases.push_back(sound_case({ units.back(), first, second }));
+				cases.push_back(sound_case({ unit, first, second }));
 		}
 	}
 	return cases;

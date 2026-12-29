@@ -94,7 +94,8 @@ Flag fields (sub-record FLAG and the record-header FLAGS dword at header offset 
 ## Per-occurrence / per-entry application
 
 - **Leveled lists:** each (item id, occurrence) position and its PC level resolve by the table; item counts and levels are per-changer-wins, not summed.
-- **Keyed lists (NPCO/NPCS/FACT reactions):** each entry keyed by its id resolves by the table; union of additions, deletions honored. NPCO entries are keyed by item id plus occurrence index (the second stack of one item is its own key), so duplicate stacks keep their own counts and resolve per occurrence.
+- **Keyed lists (NPCO/NPCS/FACT reactions):** each entry keyed by its id resolves by the table; union of additions, deletions honored. NPCO entries are keyed by item id plus occurrence index (the second stack of one item is its own key), so duplicate stacks keep their own counts and resolve per occurrence. REGN sounds (SNAM) are a keyed list too, keyed by the sound name: a sound one plugin removes is gone, a sound one plugin adds is added with its own chance, and a chance resolves per sound.
+- **AI packages and travel destinations (NPC_ and CREA) are each ONE list.** The AI packages (AI_W, AI_T, AI_F, AI_E, AI_A, each AI_E or AI_F with its CNDT cell) are in priority order and have no stable key, and each travel destination (DODT) owns the DNAM cell that follows it (OpenMW `AIPackageList::save`, `Transport::save`). Each list is the value: the last version whose list differs from Base wins with its complete list, nothing is combined across plugins, and a result equal to the winner's list is not written.
 - **FRMR owner (ANAM):** resolved by the table only when the winner did not change ANAM vs Base; otherwise winner wins.
 
 ## Removal is a change

@@ -132,13 +132,14 @@ TEST_CASE("sub_record_merge_t::merge, truth table matrix, list mechanisms come f
 	CHECK(has_keyed_spec("NPC_", "NPCS"));
 	CHECK(has_keyed_spec("CREA", "NPCO"));
 	CHECK(has_keyed_spec("CREA", "NPCS"));
+	CHECK(has_keyed_spec("REGN", "SNAM"));
 	CHECK_FALSE(has_keyed_spec("BSGN", "NPCS"));
 }
 TEST_CASE("leveled_list_merge_t::merge, truth table matrix, leveled lists LEVI and LEVC", "[u][matrix][matrix_lists]")
 {
 	run_mechanism(merge_matrix_list_runner::leveled_lists());
 }
-TEST_CASE("sub_record_merge_t::merge, truth table matrix, keyed lists NPCO and NPCS", "[u][matrix][matrix_lists]")
+TEST_CASE("sub_record_merge_t::merge, truth table matrix, keyed lists NPCO, NPCS and SNAM", "[u][matrix][matrix_lists]")
 {
 	run_mechanism(merge_matrix_list_runner::keyed_lists());
 }

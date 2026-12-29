@@ -39,9 +39,14 @@ std::string entry_payload(const keyed_list_spec_t & spec, const keyed_entry_t & 
 	if (data_is_key(spec))
 		return merge_matrix_list_support::fixed_text(entry.key, npcs_layout::record_size);
 
-	const auto count = static_cast<uint32_t>(entry.symbol + 1);
-	return merge_matrix_list_support::little_endian(count, spec.key_offset) +
-	       merge_matrix_list_support::fixed_text(entry.key, spec.key_length);
+	const auto value = static_cast<uint32_t>(entry.symbol + 1);
+	const bool value_before_key = spec.key_offset > 0;
+	const size_t value_offset = value_before_key ? 0 : spec.key_length;
+	const size_t value_size = value_before_key ? spec.key_offset : spec.minimum_record_size - spec.key_length;
+	std::string payload(spec.minimum_record_size, '\0');
+	payload.replace(spec.key_offset, spec.key_length, merge_matrix_list_support::fixed_text(entry.key, spec.key_length));
+	payload.replace(value_offset, value_size, merge_matrix_list_support::little_endian(value, value_size));
+	return payload;
 }
 std::string key_of_payload(const keyed_list_spec_t & spec, const std::string & payload)
 {

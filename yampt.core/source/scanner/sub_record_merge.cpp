@@ -607,6 +607,9 @@ static bool is_generically_merged_sub_record(const std::string & rec_type, const
 	if (is_keyed_list_spec_sub_type(rec_type, entry.type))
 		return false;
 
+	if (whole_list_group_of(rec_type, entry.type))
+		return false;
+
 	return !is_keyed_list_sub_type(rec_type, entry.type);
 }
 
@@ -1888,6 +1891,11 @@ merge_result_t sub_record_merge_t::merge_generic(const merge_input_t & input)
 		output = merge_keyed_list_phase(input, first_subs, winner_subs, output, spec);
 	}
 
+	size_t whole_list_group_count = 0;
+	const auto * whole_list_groups = whole_list_groups_for(input.rec_type, whole_list_group_count);
+	for (size_t group_idx = 0; group_idx < whole_list_group_count; ++group_idx)
+		output = merge_whole_list_phase(input, output, whole_list_groups[group_idx]);
+
 	if (const auto * reaction_pair = reaction_pair_for(input.rec_type))
 	{
 		std::vector<std::vector<keyed_item_t>> reaction_versions;
@@ -1992,6 +2000,79 @@ sub_record_sequence_t sub_record_merge_t::merge_single_choice_phase(
 	if (selected)
 		insert_at_composition_slot(result, *selected, input.rec_type);
 
+	return result;
+}
+
+static bool is_whole_list_member(const whole_list_group_t & group, const std::string & sub_type)
+{
+	for (size_t i = 0; i < group.sub_type_count; ++i)
+	{
+		if (sub_type == group.sub_types[i])
+			return true;
+	}
+
+	return false;
+}
+
+static sub_record_sequence_t collect_whole_list(const sub_record_sequence_t & sequence, const whole_list_group_t & group)
+{
+	sub_record_sequence_t members;
+	for (const auto & entry : sequence)
+	{
+		if (is_whole_list_member(group, entry.type))
+			members.push_back(entry);
+	}
+
+	return members;
+}
+
+sub_record_sequence_t sub_record_merge_t::merge_whole_list_phase(
+    const merge_input_t & input,
+    const sub_record_sequence_t & output,
+    const whole_list_group_t & group)
+{
+	std::vector<sub_record_sequence_t> version_lists;
+	for (const auto & content : input.version_contents)
+		version_lists.push_back(collect_whole_list(parse_sub_records(content), group));
+
+	const auto * selected = &version_lists.front();
+	for (size_t version_idx = version_lists.size() - 1; version_idx > 0; --version_idx)
+	{
+		if (!record_text_equality::sequences_equal_by_text(input.rec_type, { version_lists[version_idx], version_lists.front() }))
+		{
+			selected = &version_lists[version_idx];
+			break;
+		}
+	}
+
+	if (record_text_equality::sequences_equal_by_text(input.rec_type, { *selected, collect_whole_list(output, group) }))
+		return output;
+
+	sub_record_sequence_t result;
+	std::optional<size_t> list_position;
+	for (const auto & entry : output)
+	{
+		if (!is_whole_list_member(group, entry.type))
+			result.push_back(entry);
+		else if (!list_position)
+			list_position = result.size();
+	}
+
+	if (selected->empty())
+		return result;
+
+	size_t first_position = 0;
+	if (list_position)
+	{
+		first_position = *list_position;
+		result.insert(result.begin() + static_cast<std::ptrdiff_t>(first_position), selected->front());
+	}
+	else
+	{
+		first_position = insert_at_composition_slot(result, selected->front(), input.rec_type);
+	}
+
+	result.insert(result.begin() + static_cast<std::ptrdiff_t>(first_position + 1), selected->begin() + 1, selected->end());
 	return result;
 }
 

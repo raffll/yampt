@@ -9,6 +9,7 @@
 #include <vector>
 
 struct keyed_list_spec_t;
+struct whole_list_group_t;
 
 struct merge_input_t
 {
@@ -168,6 +169,10 @@ private:
 	static sub_record_sequence_t merge_single_choice_phase(
 	    const merge_input_t & input,
 	    const sub_record_sequence_t & output);
+	static sub_record_sequence_t merge_whole_list_phase(
+	    const merge_input_t & input,
+	    const sub_record_sequence_t & output,
+	    const whole_list_group_t & group);
 
 	static sub_record_sequence_t merge_keyed_list_phase(
 	    const merge_input_t & input,

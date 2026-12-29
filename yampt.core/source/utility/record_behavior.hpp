@@ -73,6 +73,11 @@ struct size_linked_bit_rule_t
 	unsigned bit_mask;
 };
 
+struct whole_list_group_t
+{
+	const char * const * sub_types;
+	size_t sub_type_count;
+};
 struct reaction_pair_t
 {
 	const char * key_sub_type;
@@ -134,6 +139,8 @@ struct record_behavior_t
 	size_t single_choice_sub_type_count = 0;
 	const keyed_list_spec_t * keyed_list_specs = nullptr;
 	size_t keyed_list_spec_count = 0;
+	const whole_list_group_t * whole_list_groups = nullptr;
+	size_t whole_list_group_count = 0;
 	const reaction_pair_t * reaction_pair = nullptr;
 	const size_linked_bit_rule_t * size_linked_bit_rule = nullptr;
 	const char * const * armor_part_sub_types = nullptr;
@@ -171,6 +178,8 @@ bool is_condition_list_text_sub_type(const std::string & record_type, const std:
 bool has_single_choice(const std::string & record_type);
 bool is_single_choice_sub_type(const std::string & record_type, const std::string & sub_type);
 const keyed_list_spec_t * keyed_list_specs_for(const std::string & record_type, size_t & spec_count);
+const whole_list_group_t * whole_list_groups_for(const std::string & record_type, size_t & group_count);
+const whole_list_group_t * whole_list_group_of(const std::string & record_type, const std::string & sub_type);
 const reaction_pair_t * reaction_pair_for(const std::string & record_type);
 const size_linked_bit_rule_t * size_linked_bit_rule_for(const std::string & record_type);
 bool is_armor_part_sub_type(const std::string & record_type, const std::string & sub_type);

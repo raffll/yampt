@@ -85,6 +85,10 @@ constexpr size_t item_id_offset = 4;
 constexpr size_t item_id_length = 32;
 } // namespace npco_layout
 
+namespace sound_chance_layout {
+constexpr size_t record_size = 33;
+constexpr size_t name_length = 32;
+} // namespace sound_chance_layout
 namespace npcs_layout {
 constexpr size_t record_size = 32;
 } // namespace npcs_layout

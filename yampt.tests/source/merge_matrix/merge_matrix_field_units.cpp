@@ -29,6 +29,10 @@ bool is_enam_list_unit(const merge_unit_t & unit)
 {
 	return is_enam_effect_list(unit.record_type) && unit.sub_type == "ENAM";
 }
+bool is_whole_list_unit(const merge_unit_t & unit)
+{
+	return whole_list_group_of(unit.record_type, unit.sub_type) != nullptr;
+}
 bool is_linked_bit(const bit_unit_t & bit_unit)
 {
 	const auto * rule = size_linked_bit_rule_for(bit_unit.unit.record_type);
@@ -40,7 +44,7 @@ bool is_linked_bit(const bit_unit_t & bit_unit)
 }
 const sub_record_schema_t * schema_of(const merge_unit_t & unit)
 {
-	if (unit.kind != payload_kind_t::bytes || is_enam_list_unit(unit))
+	if (unit.kind != payload_kind_t::bytes || is_enam_list_unit(unit) || is_whole_list_unit(unit))
 		return nullptr;
 
 	return find_schema(unit.record_type, unit.sub_type, unit.payload_size);
@@ -126,7 +130,7 @@ void append_bit_units(std::vector<bit_unit_t> & target, const merge_unit_t & uni
 }
 bool is_special_mechanism_unit(const merge_unit_t & unit)
 {
-	return is_enam_list_unit(unit) || is_condition_list_sub_type(unit.record_type, unit.sub_type) ||
+	return is_enam_list_unit(unit) || is_whole_list_unit(unit) || is_condition_list_sub_type(unit.record_type, unit.sub_type) ||
 	       is_single_choice_sub_type(unit.record_type, unit.sub_type) || is_variable_size_unit(unit) || merge_matrix_record_builder::is_linked_flag_unit(unit);
 }
 } // namespace

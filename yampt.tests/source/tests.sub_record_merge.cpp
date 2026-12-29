@@ -557,7 +557,7 @@ TEST_CASE("sub_record_merge_t::merge, RACE RADT bonus skill and attribute merge 
 	REQUIRE(result.content == expected);
 }
 
-TEST_CASE("sub_record_merge_t::merge, CREA AI_W element-wise merge", "[u]")
+TEST_CASE("sub_record_merge_t::merge, CREA AI_W comes whole from the winner that changed it", "[u]")
 {
 	std::string aiw_first(14, '\0');
 	aiw_first[0] = 100;
@@ -586,10 +586,10 @@ TEST_CASE("sub_record_merge_t::merge, CREA AI_W element-wise merge", "[u]")
 
 	auto result = sub_record_merge_t::merge(input);
 
-	REQUIRE(result.changed);
+	REQUIRE_FALSE(result.changed);
 	std::string expected_aiw(14, '\0');
 	expected_aiw[0] = 200;
-	expected_aiw[4] = 60;
+	expected_aiw[4] = 30;
 	auto expected = make_record("CREA", make_sub("NAME", make_string("id")) + make_sub("AI_W", expected_aiw));
 	REQUIRE(result.content == expected);
 }

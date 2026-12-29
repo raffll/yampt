@@ -25,7 +25,7 @@ const mechanism_t & leveled_lists()
 const mechanism_t & keyed_lists()
 {
 	static const mechanism_t mechanism = {
-		{ "CONT", "CREA", "NPC_", "RACE" },
+		{ "CONT", "CREA", "NPC_", "RACE", "REGN" },
 		{
 		    { merge_matrix_levels::keyed_key, merge_matrix_keyed_cases::key_cases },
 		    { merge_matrix_levels::keyed_independent, merge_matrix_keyed_cases::independent_key_cases },
