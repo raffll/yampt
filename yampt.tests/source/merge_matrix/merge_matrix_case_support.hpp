@@ -18,4 +18,6 @@ std::string describe_base_bit(const bit_combo_t & combo);
 merge_matrix_value_case::value_extractor_t field_extractor(const std::string & sub_type, size_t offset, size_t length);
 merge_matrix_value_case::value_extractor_t bit_extractor(const std::string & sub_type, size_t offset, unsigned bit_index);
 merge_matrix_value_case::value_extractor_t header_bit_extractor(unsigned bit_index);
+bool is_winner_only_header_bit(unsigned bit_index);
+bool is_presence_header_bit(unsigned bit_index);
 } // namespace merge_matrix_case_support

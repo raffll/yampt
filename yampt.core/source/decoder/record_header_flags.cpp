@@ -38,6 +38,8 @@ uint32_t merge_flags(const std::vector<std::string> & versions)
 		for (int bit = 0; bit < 32; ++bit)
 		{
 			const uint32_t mask = 1u << bit;
+			if ((independent_bits & mask) == 0)
+				continue;
 			if (intermediate_claims_bit(first, inter, winner, merged, mask))
 				merged = (merged & ~mask) | (inter & mask);
 		}

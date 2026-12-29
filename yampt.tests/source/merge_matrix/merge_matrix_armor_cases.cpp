@@ -308,8 +308,10 @@ case_list_t header_flag_cases(const std::string & record_type)
 					return build_with_header(record_type, "", bit_on ? (1u << bit) : 0u);
 				};
 				const auto detail = "bit=" + std::to_string(bit) + " " + merge_matrix_case_support::describe_base_bit(combo);
-				request.checks.push_back(merge_matrix_list_support::make_check(
-				    { unit, detail, combo.pattern, merge_matrix_case_support::header_bit_extractor(bit), "" }));
+				auto check = merge_matrix_list_support::make_check(
+				    { unit, detail, combo.pattern, merge_matrix_case_support::header_bit_extractor(bit), "" });
+				check.winner_only = merge_matrix_case_support::is_winner_only_header_bit(bit);
+				request.checks.push_back(std::move(check));
 				cases.push_back(merge_matrix_list_support::make_case(request));
 			}
 		}

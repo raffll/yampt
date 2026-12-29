@@ -85,7 +85,7 @@ General N-version rule (any number of intermediates): scan versions from highest
 
 ## Per-bit application (flags)
 
-Flag fields (sub-record FLAG and the record-header FLAGS dword at header offset 12) apply the table **independently per bit**. Two plugins toggling different bits both take effect; two toggling the same bit resolve by priority. Example, header Persistent bit only:
+Flag fields (sub-record FLAG and the record-header FLAGS dword at header offset 12) apply the table **independently per bit**. Two plugins toggling different bits both take effect; two toggling the same bit resolve by priority. In the record header only Persistent (`0x400`) and Blocked (`0x2000`) are such independent bits. Deleted (`0x20`) and Ignored (`0x1000`) belong to the presence of the whole record, like a DELE sub-record: they come from the latest plugin that changes the record (any sub-record or header bit), and from the winner when no plugin changes it. Every other header bit keeps the winner's value. OpenMW reads the header flags as one dword per record (`ESMReader::getRecHeader`) and keeps the latest loaded record, so a bit an earlier plugin set has no effect in the game unless the merged patch writes it. Example, header Persistent bit only:
 
 - [B=Yes, W=No] → No (2.2)
 - [B=Yes, I=No, W=Yes] → No (3.3: I cleared it, W left it as Base, I's clear stands)

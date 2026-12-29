@@ -52,6 +52,15 @@ value_extractor_t bit_extractor(const std::string & sub_type, size_t offset, uns
 		return bit_text(((byte_value >> bit_index) & 1u) != 0);
 	};
 }
+bool is_winner_only_header_bit(unsigned bit_index)
+{
+	const uint32_t mask = 1u << bit_index;
+	return (mask & (record_header_flags::independent_bits | record_header_flags::presence_bits)) == 0;
+}
+bool is_presence_header_bit(unsigned bit_index)
+{
+	return ((1u << bit_index) & record_header_flags::presence_bits) != 0;
+}
 value_extractor_t header_bit_extractor(unsigned bit_index)
 {
 	return [bit_index](const std::string & content) -> std::optional<std::string>

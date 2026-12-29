@@ -84,7 +84,7 @@ value_check_t header_bit_check(const merge_unit_t & unit, unsigned bit, const bi
 		     combo.pattern,
 		     merge_matrix_case_support::header_bit_extractor(bit),
 		     "",
-		     false };
+		     merge_matrix_case_support::is_winner_only_header_bit(bit) };
 }
 value_case_t make_header_bit_case(const merge_unit_t & unit, unsigned bit, const bit_combo_t & combo)
 {
@@ -109,12 +109,15 @@ value_case_t make_independent_header_case(const merge_unit_t & unit, size_t vers
 	{
 		std::vector<bool> bits_on;
 		for (unsigned bit = 0; bit < merge_matrix_case_support::header_flag_bit_count; ++bit)
-			bits_on.push_back(merge_matrix_case_support::bit_in_version(rotated_combo(combos, bit + rotation), version));
+			bits_on.push_back(!merge_matrix_case_support::is_presence_header_bit(bit) &&
+			                  merge_matrix_case_support::bit_in_version(rotated_combo(combos, bit + rotation), version));
 
 		value_case.contents.push_back(merge_matrix_record_builder::version_with_flags(unit, flags_of_version(bits_on)));
 	}
 	for (unsigned bit = 0; bit < merge_matrix_case_support::header_flag_bit_count; ++bit)
 	{
+		if (merge_matrix_case_support::is_presence_header_bit(bit))
+			continue;
 		auto check = header_bit_check(unit, bit, rotated_combo(combos, bit + rotation));
 		check.detail += " rotation=" + std::to_string(rotation);
 		check.invariant_label = independence_bits_label;

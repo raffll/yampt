@@ -1,5 +1,6 @@
 #include "record_deletion.hpp"
 #include "record_text_equality.hpp"
+#include "../decoder/record_header_flags.hpp"
 #include <algorithm>
 namespace record_deletion {
 namespace {
@@ -49,7 +50,22 @@ merge_input_t without_deleted(const merge_input_t & input)
 	}
 	return result;
 }
-merge_result_t merge_as_presence_unit(const merge_input_t & input, version_merge_t merge_versions)
+static merge_result_t with_presence_flags(const merge_input_t & input, const merge_result_t & result)
+{
+	const auto & versions = input.version_contents;
+	if (versions.size() < 2)
+		return result;
+	const auto latest = latest_changer(input.rec_type, versions);
+	const auto & source = latest ? versions[*latest] : versions.front();
+	const uint32_t wanted = record_header_flags::read_flags(source) & record_header_flags::presence_bits;
+	const uint32_t current = record_header_flags::read_flags(result.content);
+	if ((current & record_header_flags::presence_bits) == wanted)
+		return result;
+	auto content = result.content;
+	record_header_flags::write_flags(content, (current & ~record_header_flags::presence_bits) | wanted);
+	return { !record_text_equality::records_equal_by_text(input.rec_type, { content, versions.back() }), content };
+}
+static merge_result_t merge_presence_unit_versions(const merge_input_t & input, version_merge_t merge_versions)
 {
 	if (!any_deleted(input.version_contents))
 		return merge_versions(input);
@@ -63,5 +79,9 @@ merge_result_t merge_as_presence_unit(const merge_input_t & input, version_merge
 		return { *latest + 1 != versions.size(), versions[*latest] };
 
 	return merge_versions(without_deleted(input));
+}
+merge_result_t merge_as_presence_unit(const merge_input_t & input, version_merge_t merge_versions)
+{
+	return with_presence_flags(input, merge_presence_unit_versions(input, merge_versions));
 }
 } // namespace record_deletion
