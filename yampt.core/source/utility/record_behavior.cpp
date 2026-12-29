@@ -122,7 +122,12 @@ static constexpr sub_record_rule_t info_sub_rules[] = {
 	{ "SCVR", 0, skip_merge },
 	{ "INTV", 0, skip_merge },
 	{ "FLTV", 0, skip_merge },
+	// The quest marker is one choice resolved by the single choice phase, not per sub-record.
+	{ "QSTN", 0, skip_merge },
+	{ "QSTF", 0, skip_merge },
+	{ "QSTR", 0, skip_merge },
 };
+static constexpr const char * info_quest_marker_sub_types[] = { "QSTN", "QSTF", "QSTR" };
 
 static constexpr sub_record_rule_t generic_sub_rules[] = {
 	{ "AIDT", 12, element_wise_merge },
@@ -217,6 +222,8 @@ static constexpr record_behavior_t behavior_table[] = {
 	  .condition_list_sub_types = info_condition_list_sub_types,
 	  .condition_list_sub_type_count = std::size(info_condition_list_sub_types),
 	  .condition_list_text_sub_type = "SCVR",
+	  .single_choice_sub_types = info_quest_marker_sub_types,
+	  .single_choice_sub_type_count = std::size(info_quest_marker_sub_types),
 	  .record_id_sub_type = "INAM" },
 };
 
@@ -269,6 +276,20 @@ bool is_condition_list_text_sub_type(const std::string & record_type, const std:
 	return behavior->condition_list_text_sub_type != nullptr && sub_type == behavior->condition_list_text_sub_type;
 }
 
+bool has_single_choice(const std::string & record_type)
+{
+	return find_record_behavior(record_type)->single_choice_sub_type_count > 0;
+}
+bool is_single_choice_sub_type(const std::string & record_type, const std::string & sub_type)
+{
+	const auto * behavior = find_record_behavior(record_type);
+	for (size_t i = 0; i < behavior->single_choice_sub_type_count; ++i)
+	{
+		if (sub_type == behavior->single_choice_sub_types[i])
+			return true;
+	}
+	return false;
+}
 const keyed_list_spec_t * keyed_list_specs_for(const std::string & record_type, size_t & spec_count)
 {
 	const auto * behavior = find_record_behavior(record_type);

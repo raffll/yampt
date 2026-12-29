@@ -165,6 +165,9 @@ private:
 	static sub_record_sequence_t merge_condition_list_phase(
 	    const merge_input_t & input,
 	    const sub_record_sequence_t & output);
+	static sub_record_sequence_t merge_single_choice_phase(
+	    const merge_input_t & input,
+	    const sub_record_sequence_t & output);
 
 	static sub_record_sequence_t merge_keyed_list_phase(
 	    const merge_input_t & input,

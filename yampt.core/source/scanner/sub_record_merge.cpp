@@ -1874,6 +1874,9 @@ merge_result_t sub_record_merge_t::merge_generic(const merge_input_t & input)
 	if (has_condition_list(input.rec_type))
 		output = merge_condition_list_phase(input, output);
 
+	if (has_single_choice(input.rec_type))
+		output = merge_single_choice_phase(input, output);
+
 	size_t keyed_list_spec_count = 0;
 	const auto * keyed_list_specs = keyed_list_specs_for(input.rec_type, keyed_list_spec_count);
 	for (size_t spec_idx = 0; spec_idx < keyed_list_spec_count; ++spec_idx)
@@ -1942,6 +1945,54 @@ sub_record_sequence_t sub_record_merge_t::merge_condition_list_phase(
 		return output;
 
 	return condition_list_merge::replace_conditions(output, selected_list);
+}
+
+static std::optional<sub_record_entry_t> read_single_choice(
+    const sub_record_sequence_t & sequence,
+    const std::string & rec_type)
+{
+	std::optional<sub_record_entry_t> choice;
+	for (const auto & entry : sequence)
+	{
+		if (is_single_choice_sub_type(rec_type, entry.type))
+			choice = entry;
+	}
+
+	return choice;
+}
+
+sub_record_sequence_t sub_record_merge_t::merge_single_choice_phase(
+    const merge_input_t & input,
+    const sub_record_sequence_t & output)
+{
+	std::vector<std::optional<sub_record_entry_t>> choices;
+	for (const auto & content : input.version_contents)
+		choices.push_back(read_single_choice(parse_sub_records(content), input.rec_type));
+
+	auto selected = choices.front();
+	for (size_t version_idx = choices.size() - 1; version_idx > 0; --version_idx)
+	{
+		if (choices[version_idx] != choices.front())
+		{
+			selected = choices[version_idx];
+			break;
+		}
+	}
+
+	if (selected == read_single_choice(output, input.rec_type))
+		return output;
+
+	sub_record_sequence_t result;
+	for (const auto & entry : output)
+	{
+		if (!is_single_choice_sub_type(input.rec_type, entry.type))
+			result.push_back(entry);
+	}
+
+	if (selected)
+		insert_at_composition_slot(result, *selected, input.rec_type);
+
+	return result;
 }
 
 sub_record_sequence_t sub_record_merge_t::merge_keyed_list_phase(

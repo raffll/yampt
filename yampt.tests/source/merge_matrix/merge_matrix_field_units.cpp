@@ -127,7 +127,7 @@ void append_bit_units(std::vector<bit_unit_t> & target, const merge_unit_t & uni
 bool is_special_mechanism_unit(const merge_unit_t & unit)
 {
 	return is_enam_list_unit(unit) || is_condition_list_sub_type(unit.record_type, unit.sub_type) ||
-	       is_variable_size_unit(unit) || merge_matrix_record_builder::is_linked_flag_unit(unit);
+	       is_single_choice_sub_type(unit.record_type, unit.sub_type) || is_variable_size_unit(unit) || merge_matrix_record_builder::is_linked_flag_unit(unit);
 }
 } // namespace
 std::vector<field_unit_t> list_field_units(const std::string & record_type)
@@ -183,7 +183,7 @@ std::vector<merge_unit_t> list_variable_size_units(const std::string & record_ty
 bool is_winner_only_unit(const merge_unit_t & unit)
 {
 	const auto * rule = find_sub_record_rule(find_record_behavior(unit.record_type), unit.sub_type, unit.payload_size);
-	if (is_condition_list_sub_type(unit.record_type, unit.sub_type))
+	if (is_condition_list_sub_type(unit.record_type, unit.sub_type) || is_single_choice_sub_type(unit.record_type, unit.sub_type))
 		return false;
 	return rule && (has_flag(rule->flags, sub_rule_flag_t::skip_merge) || has_flag(rule->flags, sub_rule_flag_t::skip_emit));
 }

@@ -63,7 +63,7 @@ std::vector<invariant_failure_t> check_two_versions(const case_run_t & run)
 bool is_winner_only_unit(const merge_matrix_unit_list::merge_unit_t & unit)
 {
 	const auto * rule = find_sub_record_rule(find_record_behavior(unit.record_type), unit.sub_type, unit.payload_size);
-	if (is_condition_list_sub_type(unit.record_type, unit.sub_type))
+	if (is_condition_list_sub_type(unit.record_type, unit.sub_type) || is_single_choice_sub_type(unit.record_type, unit.sub_type))
 		return false;
 	return rule && has_flag(rule->flags, sub_rule_flag_t::skip_merge);
 }
