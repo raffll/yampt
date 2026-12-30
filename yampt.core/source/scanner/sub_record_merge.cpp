@@ -1891,6 +1891,139 @@ group_input.group_name = group_name;
 apply_carry_group(output, group_input);
 }
 }
+static std::optional<sub_record_entry_t> first_entry_of_type(const sub_record_sequence_t & sequence, const std::string & sub_type)
+{
+	for (const auto & entry : sequence)
+	{
+		if (entry.type == sub_type)
+			return entry;
+	}
+
+	return std::nullopt;
+}
+
+static uint32_t flag_bits_of(const sub_record_sequence_t & sequence, const coupled_unit_t & unit)
+{
+	const auto flag = first_entry_of_type(sequence, unit.flag_sub_type);
+	if (!flag || flag->data.size() != sizeof(uint32_t))
+		return 0;
+
+	uint32_t value = 0;
+	std::memcpy(&value, flag->data.data(), sizeof(value));
+	return value & unit.flag_mask;
+}
+
+static bool coupled_unit_equal(
+    const std::string & rec_type,
+    const coupled_unit_t & unit,
+    const value_pair_t<sub_record_sequence_t> & sequences)
+{
+	for (size_t i = 0; i < unit.sub_type_count; ++i)
+	{
+		const auto left = first_entry_of_type(sequences.left, unit.sub_types[i]);
+		const auto right = first_entry_of_type(sequences.right, unit.sub_types[i]);
+		if (left.has_value() != right.has_value())
+			return false;
+		if (left && !record_text_equality::entries_equal_by_text(rec_type, { *left, *right }))
+			return false;
+	}
+
+	return flag_bits_of(sequences.left, unit) == flag_bits_of(sequences.right, unit);
+}
+
+static void set_coupled_member(
+    sub_record_sequence_t & output,
+    const std::string & sub_type,
+    const std::optional<sub_record_entry_t> & wanted,
+    const std::string & rec_type)
+{
+	const auto found = std::find_if(output.begin(), output.end(), [&](const sub_record_entry_t & entry) { return entry.type == sub_type; });
+	if (found != output.end() && wanted)
+		found->data = wanted->data;
+	else if (found != output.end())
+		output.erase(found);
+	else if (wanted)
+		sub_record_merge_t::insert_at_composition_slot(output, *wanted, rec_type);
+}
+
+static void set_coupled_flag_bits(sub_record_sequence_t & output, const coupled_unit_t & unit, uint32_t bits)
+{
+	const auto found = std::find_if(output.begin(), output.end(), [&](const sub_record_entry_t & entry) { return entry.type == unit.flag_sub_type; });
+	if (found == output.end() || found->data.size() != sizeof(uint32_t))
+		return;
+
+	uint32_t value = 0;
+	std::memcpy(&value, found->data.data(), sizeof(value));
+	value = (value & ~unit.flag_mask) | bits;
+	std::memcpy(found->data.data(), &value, sizeof(value));
+}
+
+static sub_record_sequence_t apply_coupled_unit(
+    const merge_input_t & input,
+    const sub_record_sequence_t & output,
+    const coupled_unit_t & unit)
+{
+	std::vector<sub_record_sequence_t> versions;
+	for (const auto & content : input.version_contents)
+		versions.push_back(sub_record_merge_t::parse_sub_records(content));
+
+	size_t source_idx = 0;
+	for (size_t version_idx = versions.size() - 1; version_idx > 0; --version_idx)
+	{
+		if (!coupled_unit_equal(input.rec_type, unit, { versions[version_idx], versions.front() }))
+		{
+			source_idx = version_idx;
+			break;
+		}
+	}
+
+	const auto & source = versions[source_idx];
+	if (coupled_unit_equal(input.rec_type, unit, { source, output }))
+		return output;
+
+	auto result = output;
+	for (size_t i = 0; i < unit.sub_type_count; ++i)
+		set_coupled_member(result, unit.sub_types[i], first_entry_of_type(source, unit.sub_types[i]), input.rec_type);
+	set_coupled_flag_bits(result, unit, flag_bits_of(source, unit));
+	return result;
+}
+
+static size_t effect_list_source_index(const std::vector<std::vector<std::string>> & version_lists)
+{
+	for (size_t version_idx = version_lists.size() - 1; version_idx > 0; --version_idx)
+	{
+		if (version_lists[version_idx] != version_lists.front())
+			return version_idx;
+	}
+
+	return 0;
+}
+
+static sub_record_sequence_t apply_effect_cost(
+    const std::vector<std::string> & versions,
+    const sub_record_sequence_t & output,
+    const effect_cost_field_t & cost_field)
+{
+	std::vector<std::vector<std::string>> version_effects;
+	for (const auto & content : versions)
+		version_effects.push_back(sub_record_merge_t::collect_enam_data(sub_record_merge_t::parse_sub_records(content)));
+
+	const auto source_idx = effect_list_source_index(version_effects);
+	if (source_idx == 0)
+		return output;
+
+	const auto source = first_entry_of_type(sub_record_merge_t::parse_sub_records(versions[source_idx]), cost_field.sub_type);
+	auto result = output;
+	const auto target = std::find_if(result.begin(), result.end(), [&](const sub_record_entry_t & entry) { return entry.type == cost_field.sub_type; });
+	if (!source || target == result.end())
+		return output;
+	if (source->data.size() < cost_field.offset + cost_field.size || target->data.size() < cost_field.offset + cost_field.size)
+		return output;
+
+	target->data.replace(cost_field.offset, cost_field.size, source->data, cost_field.offset, cost_field.size);
+	return result;
+}
+
 merge_result_t sub_record_merge_t::merge_generic(const merge_input_t & input)
 {
 	const auto & versions = input.version_contents;
@@ -1931,6 +2064,12 @@ merge_result_t sub_record_merge_t::merge_generic(const merge_input_t & input)
 
 	if (is_enam_record_type(input.rec_type))
 		output = merge_enam_phase(versions, output);
+
+	if (const auto * cost_field = effect_cost_field_for(input.rec_type))
+		output = apply_effect_cost(versions, output, *cost_field);
+
+	if (const auto * coupled_unit = coupled_unit_for(input.rec_type))
+		output = apply_coupled_unit(input, output, *coupled_unit);
 
 	if (has_condition_list(input.rec_type))
 		output = merge_condition_list_phase(input, output);

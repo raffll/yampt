@@ -316,6 +316,7 @@
     <ClCompile Include="source\merge_matrix\merge_matrix_list_support.cpp" />
     <ClCompile Include="source\tests.merge_matrix_lists.cpp" />
     <ClCompile Include="source\tests.condition_list_merge.cpp" />
+    <ClCompile Include="source\tests.dependent_sub_record_merge.cpp" />
     <ClCompile Include="source\tests.field_unit_merge.cpp" />
     <ClCompile Include="source\tests.bound_list_merge.cpp" />
     <ClCompile Include="source\tests.header_flag_merge.cpp" />

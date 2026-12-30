@@ -133,6 +133,16 @@ bool is_special_mechanism_unit(const merge_unit_t & unit)
 	return is_enam_list_unit(unit) || is_whole_list_unit(unit) || is_condition_list_sub_type(unit.record_type, unit.sub_type) ||
 	       is_single_choice_sub_type(unit.record_type, unit.sub_type) || is_variable_size_unit(unit) || merge_matrix_record_builder::is_linked_flag_unit(unit);
 }
+bool is_later_coupled_member(const merge_unit_t & unit)
+{
+	const auto * coupled = coupled_unit_for(unit.record_type);
+	for (size_t member_index = 1; coupled && member_index < coupled->sub_type_count; ++member_index)
+	{
+		if (unit.sub_type == coupled->sub_types[member_index])
+			return true;
+	}
+	return false;
+}
 } // namespace
 std::vector<field_unit_t> list_field_units(const std::string & record_type)
 {
@@ -169,7 +179,7 @@ std::vector<merge_unit_t> list_independence_units(const std::string & record_typ
 			continue;
 
 		const auto largest = merge_matrix_unit_list::bystander_unit(record_type, unit.sub_type);
-		if (!is_special_mechanism_unit(largest))
+		if (!is_special_mechanism_unit(largest) && !is_later_coupled_member(largest))
 			result.push_back(largest);
 	}
 	return result;

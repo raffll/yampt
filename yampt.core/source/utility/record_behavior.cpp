@@ -62,6 +62,12 @@ static constexpr sub_record_rule_t npc_sub_rules[] = {
 };
 
 static constexpr size_linked_bit_rule_t npc_autocalc_rule = { "NPDT", 12, 52, "FLAG", 0x10 };
+// Race, head, hair and the Female bit describe one look: they come together from the last version that changed any.
+static constexpr const char * npc_appearance_sub_types[] = { "RNAM", "BNAM", "KNAM" };
+static constexpr coupled_unit_t npc_appearance_unit = { npc_appearance_sub_types, std::size(npc_appearance_sub_types), "FLAG", 0x1 };
+static constexpr effect_cost_field_t spel_cost_field = { "SPDT", 4, 4 };
+static constexpr effect_cost_field_t ench_cost_field = { "ENDT", 4, 4 };
+static constexpr effect_cost_field_t alch_value_field = { "ALDT", 4, 4 };
 
 static constexpr const char * ai_package_sub_types[] = { "AI_W", "AI_T", "AI_F", "AI_E", "AI_A", "CNDT" };
 static constexpr const char * travel_destination_sub_types[] = { "DODT", "DNAM" };
@@ -191,7 +197,8 @@ static constexpr record_behavior_t behavior_table[] = {
 	  .keyed_list_spec_count = 2,
 	  .whole_list_groups = actor_whole_list_groups,
 	  .whole_list_group_count = std::size(actor_whole_list_groups),
-	  .size_linked_bit_rule = &npc_autocalc_rule },
+	  .size_linked_bit_rule = &npc_autocalc_rule,
+	  .coupled_unit = &npc_appearance_unit },
 	{ .record_type = "CREA",
 	  .decode_mode = decode_mode_t::container,
 	  .sub_rules = crea_sub_rules,
@@ -220,9 +227,21 @@ static constexpr record_behavior_t behavior_table[] = {
 	  .armor_part_sub_types = armor_part_sub_types,
 	  .armor_part_sub_type_count = 2 },
 	{ .record_type = "SCPT", .merge_excluded = true },
-	{ .record_type = "ENCH", .paired_rules = enam_paired_rules, .paired_rule_count = 1, .enam_effect_list = true },
-	{ .record_type = "SPEL", .paired_rules = enam_paired_rules, .paired_rule_count = 1, .enam_effect_list = true },
-	{ .record_type = "ALCH", .paired_rules = enam_paired_rules, .paired_rule_count = 1, .enam_effect_list = true },
+	{ .record_type = "ENCH",
+	  .paired_rules = enam_paired_rules,
+	  .paired_rule_count = 1,
+	  .enam_effect_list = true,
+	  .effect_cost_field = &ench_cost_field },
+	{ .record_type = "SPEL",
+	  .paired_rules = enam_paired_rules,
+	  .paired_rule_count = 1,
+	  .enam_effect_list = true,
+	  .effect_cost_field = &spel_cost_field },
+	{ .record_type = "ALCH",
+	  .paired_rules = enam_paired_rules,
+	  .paired_rule_count = 1,
+	  .enam_effect_list = true,
+	  .effect_cost_field = &alch_value_field },
 	{ .record_type = "INGR", .paired_rules = enam_paired_rules, .paired_rule_count = 1 },
 	{ .record_type = "LTEX", .sub_rules = ltex_sub_rules, .sub_rule_count = 1 },
 	{ .record_type = "LAND", .merge_excluded = true },
@@ -339,6 +358,14 @@ const reaction_pair_t * reaction_pair_for(const std::string & record_type)
 const size_linked_bit_rule_t * size_linked_bit_rule_for(const std::string & record_type)
 {
 	return find_record_behavior(record_type)->size_linked_bit_rule;
+}
+const coupled_unit_t * coupled_unit_for(const std::string & record_type)
+{
+	return find_record_behavior(record_type)->coupled_unit;
+}
+const effect_cost_field_t * effect_cost_field_for(const std::string & record_type)
+{
+	return find_record_behavior(record_type)->effect_cost_field;
 }
 
 bool is_armor_part_sub_type(const std::string & record_type, const std::string & sub_type)

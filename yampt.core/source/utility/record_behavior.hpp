@@ -78,6 +78,19 @@ struct whole_list_group_t
 	const char * const * sub_types;
 	size_t sub_type_count;
 };
+struct coupled_unit_t
+{
+	const char * const * sub_types;
+	size_t sub_type_count;
+	const char * flag_sub_type;
+	unsigned flag_mask;
+};
+struct effect_cost_field_t
+{
+	const char * sub_type;
+	size_t offset;
+	size_t size;
+};
 struct reaction_pair_t
 {
 	const char * key_sub_type;
@@ -143,6 +156,8 @@ struct record_behavior_t
 	size_t whole_list_group_count = 0;
 	const reaction_pair_t * reaction_pair = nullptr;
 	const size_linked_bit_rule_t * size_linked_bit_rule = nullptr;
+	const coupled_unit_t * coupled_unit = nullptr;
+	const effect_cost_field_t * effect_cost_field = nullptr;
 	const char * const * armor_part_sub_types = nullptr;
 	size_t armor_part_sub_type_count = 0;
 	const char * record_id_sub_type = "NAME";
@@ -182,6 +197,8 @@ const whole_list_group_t * whole_list_groups_for(const std::string & record_type
 const whole_list_group_t * whole_list_group_of(const std::string & record_type, const std::string & sub_type);
 const reaction_pair_t * reaction_pair_for(const std::string & record_type);
 const size_linked_bit_rule_t * size_linked_bit_rule_for(const std::string & record_type);
+const coupled_unit_t * coupled_unit_for(const std::string & record_type);
+const effect_cost_field_t * effect_cost_field_for(const std::string & record_type);
 bool is_armor_part_sub_type(const std::string & record_type, const std::string & sub_type);
 merge_strategy_t merge_strategy_for(const std::string & record_type);
 bool is_enam_effect_list(const std::string & record_type);
