@@ -8,10 +8,10 @@
 #include <string>
 #include <translation_example.hpp>
 #include <vector>
+#include <QString>
 #include <QWidget>
 
 class QComboBox;
-class QLabel;
 class QPlainTextEdit;
 class QPushButton;
 class QVBoxLayout;
@@ -78,10 +78,10 @@ private:
 	QPushButton * m_refresh_models = nullptr;
 	QPushButton * m_translate_all_btn = nullptr;
 	QPlainTextEdit * m_result_text = nullptr;
-	QLabel * m_status_label = nullptr;
 
 	settings_store_t * m_settings = nullptr;
 
+	QString m_last_status;
 	std::string m_source_text;
 	std::string m_models_dir;
 	std::string m_providers_dir;

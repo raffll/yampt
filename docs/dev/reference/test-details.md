@@ -24,7 +24,7 @@ x64\<Config>\yampt.tests.exe "[app]"
 
 Steps file: `{"steps": [ {"step": "open", "path": "..."}, ... ]}`. Steps: `open` (`path`), `select` (`row` as `TYPE:KEY`), `type` (`text`), `commit`, `copy_original`, `set_status` (`status` `in_progress` or `translated`), `set_untranslated`, `type_filter` and `status_filter` (`label` of a filter row), `search` (optional `text`, `case_sensitive`, `regex`, `all_dicts`, `columns`), `dump` (optional `name`). The run stops at the first failed step, which is recorded with `"ok": false` and an `error`.
 
-`out.json` holds `context` (settings file, steps file, `window.visible` which is always false, the replaced steps) and `steps` (one object per step run, a `dump` step also has `name` and `snapshot`). A snapshot has the blocks `sidebar`, `table`, `filter_tree`, `status_filter`, `editor` (texts, `read_only`, `loaded_text` and `highlights` per pane with `annotations` carrying a `kind`, `grammar`, `adapted_diff` and `overflow` spans as character `start`, `end` and `text`), `annotations`, `validation`, `history`, `auto_translate`, `book_preview`, `status_bar` and `log`. Exit codes: 0 all steps ran and the file was written, 1 settings file missing, a step failed or the file could not be written, 2 options or steps file invalid.
+`out.json` holds `context` (settings file, steps file, `window.visible` which is always false, the replaced steps) and `steps` (one object per step run, a `dump` step also has `name` and `snapshot`). A snapshot has the blocks `sidebar`, `table`, `filter_tree`, `status_filter`, `editor` (texts, `read_only`, `loaded_text` and `highlights` per pane with `annotations` carrying a `kind`, `grammar`, `adapted_diff` and `overflow` spans as character `start`, `end` and `text`), `annotations`, `validation`, `history`, `auto_translate` (providers, the active one, `message_box` with the text of the message box, `text_outside_box` with the visible labels of the tab), `book_preview`, `status_bar` and `log`. Exit codes: 0 all steps ran and the file was written, 1 settings file missing, a step failed or the file could not be written, 2 options or steps file invalid.
 
 The dump never writes the given settings file: it works on a copy in a temporary folder. It never saves a dictionary, does not scan the workspace folder and sends no translation request. The sidebar lists only the files the steps open.
 
@@ -249,7 +249,7 @@ py scripts\yeditor-e2e-tests\run_translator_retired_model_test.py [--config Rele
 ```
 
 - Copies the build output to a temporary folder and replaces its `providers` folder with one local test provider whose models endpoint is a throwaway HTTP server on `127.0.0.1`. The temporary `yTranslator.ini` holds the literal key `test-key` and a saved model the provider does not offer. The user's `yTranslator.ini`, real keys and the network are never used.
-- Checks that the saved model is listed first, selected and warned about at startup and after Refresh, and that picking another model hides the warning and saves the picked model.
+- Checks that the saved model is listed first and selected, and that the warning is in the Auto Translate message box at startup and again after Refresh, and that picking another model adds no warning and saves the picked model.
 - Exit code 0 when every check passes. `--keep` leaves the temporary folder. Close any running yTranslator started from that folder first; only one UI-driven app may run at a time.
 
 ## Test Discovery

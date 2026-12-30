@@ -3,7 +3,6 @@
 #include "../translator/model_list_utils.hpp"
 #include "../translator/web_translator.hpp"
 #include "retired_model_view.hpp"
-#include <utility/app_logger.hpp>
 #include <utility/language_config.hpp>
 #include <filesystem>
 #include <fstream>
@@ -12,7 +11,6 @@
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QHBoxLayout>
-#include <QLabel>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScrollBar>
@@ -75,17 +73,17 @@ translation_suggestion_view_t::translation_suggestion_view_t(QWidget * parent)
 	layout->addLayout(model_row);
 
 	m_retired_model_view = new retired_model_view_t(this);
-	layout->addWidget(m_retired_model_view);
 	m_retired_model_view->bind_model_combo(*m_model_combo, [this]() { return active_saved_model_name(); });
 
 	m_result_text = new QPlainTextEdit(this);
 	m_result_text->setReadOnly(true);
 	m_result_text->setPlaceholderText(tr("Translation suggestion will appear here"));
 	layout->addWidget(m_result_text);
-
-	m_status_label = new QLabel(this);
-	m_status_label->setStyleSheet("color: rgb(120, 120, 120); font-size: 11px;");
-	layout->addWidget(m_status_label);
+	connect(
+	    m_retired_model_view,
+	    &retired_model_view_t::warning_posted,
+	    this,
+	    [this](const std::string & message) { append_log(message + "\n"); });
 
 	setup_controls();
 }
@@ -281,38 +279,35 @@ void translation_suggestion_view_t::update_provider_status()
 {
 	auto * provider = active_provider();
 	if (!provider)
-	{
-		m_status_label->setText("");
 		return;
-	}
 
+	QString status;
 	if (provider == m_ct2_provider)
 	{
-		if (m_ct2_provider->is_available())
-			m_status_label->setText(tr("CTranslate2: model loaded"));
-		else
-			m_status_label->setText(tr("CTranslate2: no model"));
-
-		return;
+		status = m_ct2_provider->is_available() ? tr("CTranslate2: model loaded") : tr("CTranslate2: no model");
 	}
-
-	if (provider->is_available())
+	else if (provider->is_available())
 	{
 		if (provider->has_quota())
 		{
-			m_status_label->setText(
-			    QString::fromStdString(provider->name()) +
-			    tr(": %L1 chars remaining").arg(provider->remaining_quota()));
+			status = QString::fromStdString(provider->name()) +
+			    tr(": %L1 chars remaining").arg(provider->remaining_quota());
 		}
 		else
 		{
-			m_status_label->setText(QString::fromStdString(provider->name()) + tr(": ready"));
+			status = QString::fromStdString(provider->name()) + tr(": ready");
 		}
 	}
 	else
 	{
-		m_status_label->setText(QString::fromStdString(provider->name()) + tr(": no API key"));
+		status = QString::fromStdString(provider->name()) + tr(": no API key");
 	}
+
+	if (status == m_last_status)
+		return;
+
+	m_last_status = status;
+	append_log(status.toStdString() + "\n");
 }
 
 void translation_suggestion_view_t::rebuild_language_list()
@@ -362,7 +357,7 @@ void translation_suggestion_view_t::load_model_for_language(int index)
 	const auto * source_language = language_config::find_by_code(resource_paths::shipped_languages(), m_source_language);
 	if (!source_language)
 	{
-		app_logger_t::add_log("[error] unknown source language: " + m_source_language + "\r\n");
+		append_log("[error] unknown source language: " + m_source_language + "\n");
 		return;
 	}
 	auto lang_file = fs::path(lang.model_path) / "languages.txt";
@@ -427,7 +422,6 @@ void translation_suggestion_view_t::update_model_controls()
 	{
 		m_model_combo->hide();
 		m_refresh_models->hide();
-		m_retired_model_view->hide();
 		return;
 	}
 
@@ -437,7 +431,6 @@ void translation_suggestion_view_t::update_model_controls()
 	{
 		m_model_combo->hide();
 		m_refresh_models->hide();
-		m_retired_model_view->hide();
 		return;
 	}
 

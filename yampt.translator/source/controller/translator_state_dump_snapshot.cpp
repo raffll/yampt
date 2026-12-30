@@ -325,6 +325,15 @@ QJsonObject snapshot_auto_translate(const window_panels_t & panels)
 	object["providers"] = providers;
 	object["active"] = active ? qstring_of(active->name()) : QString();
 	object["active_available"] = active != nullptr && active->is_available();
+	const auto * message_box = suggestion_view.findChild<QPlainTextEdit *>();
+	object["message_box"] = message_box != nullptr ? message_box->toPlainText() : QString();
+	QJsonArray text_outside_box;
+	for (const auto * label : suggestion_view.findChildren<QLabel *>())
+	{
+		if (label->isVisibleTo(&suggestion_view) && !label->text().isEmpty())
+			text_outside_box.append(label->text());
+	}
+	object["text_outside_box"] = text_outside_box;
 	return object;
 }
 

@@ -7,6 +7,7 @@ Intent: do as much bug fixing and testing as possible before any bigger work tha
 ## Decisions to review
 Decisions taken without asking (user instruction, 2026-12-28: work to the end, follow OpenMW where it decides). Each line: what was decided, the alternative, the evidence, the commit.
 - F5: NPC_ RNAM, BNAM, KNAM and the Female bit 0x1 of FLAG are one coupled unit (coupled_unit_t in record_behavior), taken whole from the last version that changed any of them; the other FLAG bits still merge per bit. SPEL SPDT, ENCH ENDT cost and ALCH ALDT value (offset 4) come from the version that supplied the ENAM list; with no effect change they merge as a field (user decision Q7 A). Alternative: cost as an independent field as before, or recompute it; the Female bit kept per bit. Evidence: on 48de526a the failing-first test gave a Nord race with a Dark Elf head, the Female bit of an intermediate under the winner's male Nord head, and the winner's one-effect spell with the intermediate's two-effect cost (6 of 9 cases failed). The matrix independent-sub-record level takes one sub-record per coupled unit (RNAM) — commit "fix: NPC appearance and effect cost merge with what they belong to"
+- Auto Translate message box (item "Auto Translate tab: every message the tab shows must appear in one place"): the provider status line (for example "CTranslate2: no model") and the red "saved model is no longer offered" label are removed as separate widgets, and their texts are appended to the tab's message box with the wording unchanged. A status text is appended only when it differs from the last one appended, so switching views does not repeat it. The "unknown source language" error, which went to the application log, is appended to the box. Alternative: keep the status line as a permanent header and only route errors and warnings, which leaves two places for tab text; or add a [info] prefix to the status lines. Evidence: the item text lists progress, errors, provider replies and skipped entries and asks for one box, gui-conventions.md gives no rule for status text, and the box already held the "[warning] saved model ... is not in the model list" line, so the red label repeated it. Failing-first test `translator_state_dump::run, Auto Translate shows every message in its message box` (message_box lacked the status, text_outside_box held it). Commit: see git log for "fix: Auto Translate tab shows every message in its message box"
 
 ## High
 ### yEditor merge core
@@ -14,7 +15,6 @@ Decisions taken without asking (user instruction, 2026-12-28: work to the end, f
 ### yEditor app and UI
 
 ### yTranslator
-- Auto Translate tab: every message the tab shows must appear in one place, its message box; today some messages appear outside it. Find each message the tab produces (progress, errors, provider replies, skipped entries) and route all of them to that one box (user report, 2026-12-22) — yTranslator
 
 ## Medium
 ### yEditor merge core

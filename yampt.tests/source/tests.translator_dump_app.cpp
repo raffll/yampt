@@ -341,6 +341,16 @@ TEST_CASE("translator_state_dump::run, Auto Translate lists its providers and se
 	CHECK(snapshot.at("auto_translate").at("active_available") == false);
 }
 
+TEST_CASE("translator_state_dump::run, Auto Translate shows every message in its message box", "[app]")
+{
+	translator_dump::scenario_t scenario("auto_translate_messages");
+	const auto dictionary_path = scenario.write_dictionary("balmora.json", balmora_dictionary());
+	const auto result = scenario.run({ open_step(dictionary_path), select_step("CELL:Balmora"), dump_step("selected") });
+	REQUIRE(result.process.exit_code == 0);
+	const auto snapshot = snapshot_of(result.output, "selected").at("auto_translate");
+	CHECK(snapshot.at("message_box").get<std::string>().find("CTranslate2: no model") != std::string::npos);
+	CHECK(snapshot.at("text_outside_box").empty());
+}
 TEST_CASE("translator_state_dump::run, bad options and failed steps give the documented exit codes", "[app]")
 {
 	translator_dump::scenario_t scenario("exit_codes");

@@ -3,9 +3,9 @@ Runs the real Release yTranslator window from a snapshot copy in a temporary fol
 provider (a local test provider whose models endpoint is a throwaway HTTP server on 127.0.0.1) and a temporary
 yTranslator.ini whose saved model for that provider is not offered by the provider. Nothing touches the user's
 yTranslator.ini and no real API key or network is used (the key is the literal text "test-key").
-Checks: after startup the model list shows the saved model first and selected and the warning is visible; after Refresh
-the list is the fetched models with the saved model first and selected and the warning is still visible; after picking
-another model the warning disappears and the temporary ini holds the picked model.
+Checks: after startup the model list shows the saved model first and selected and the warning is in the Auto Translate
+message box; after Refresh the list is the fetched models with the saved model first and selected and the box holds the
+warning again; after picking another model no further warning is added and the temporary ini holds the picked model.
 Usage:
   py scripts/yeditor-e2e-tests/run_translator_retired_model_test.py [--config Release] [--keep]
 Needs x64/<config>/yTranslator.exe built. Only one UI driven app may run at a time. Exit code 0 when every check passes.
@@ -104,9 +104,10 @@ def combo_items(combo):
     keyboard.send_keys("{ESC}")
     time.sleep(0.5)
     return items
-def warning_visible():
-    return any(warning_marker in (element.window_text() or "") and element.is_visible()
-               for element in window().descendants(control_type="Text"))
+def warning_count():
+    return sum((element.window_text() or "").count(warning_marker)
+               for element in window().descendants(control_type="Edit")
+               if element.element_info.class_name == "QPlainTextEdit" and element.is_visible())
 def saved_model_in_ini(ini_path):
     prefix = provider_identifier + "\\model="
     with open(ini_path, encoding="utf-8") as handle:
@@ -153,23 +154,27 @@ def expect_retired_model_listed_first(stage, other_models):
     listed = combo_items(combo)
     expect(listed == [retired_model] + other_models, f"{stage}: model list {listed}")
     expect(combo.selected_text() == retired_model, f"{stage}: selected {combo.selected_text()}")
-    expect(warning_visible(), f"{stage}: warning is not shown")
+    expect(warning_count() > 0, f"{stage}: warning is not in the message box")
 def run_checks(app_folder):
     ini_path = os.path.join(app_folder, "yTranslator.ini")
     open_auto_translate_with_provider()
     expect_retired_model_listed_first("startup", static_models)
-    print("pass startup: saved model first, selected, warning shown")
+    warnings_at_startup = warning_count()
+    print("pass startup: saved model first, selected, warning in the message box")
     refresh = [button for button in window().descendants(control_type="Button") if button.window_text() == "Refresh"][0]
     refresh.click_input()
     poll("fetched models in the list", lambda: combo_items(model_combo()) == [retired_model] + fetched_models, 15)
     expect_retired_model_listed_first("after Refresh", fetched_models)
+    expect(warning_count() > warnings_at_startup, "after Refresh: the warning was not added to the message box again")
+    warnings_after_refresh = warning_count()
     expect(saved_model_in_ini(ini_path) == retired_model, f"ini model after Refresh: {saved_model_in_ini(ini_path)}")
-    print("pass refresh: fetched models listed, saved model first, selected, warning still shown, ini unchanged")
+    print("pass refresh: fetched models listed, saved model first, selected, warning added again, ini unchanged")
     model_combo().select(fetched_models[1])
-    poll("warning hidden", lambda: not warning_visible(), 10)
+    time.sleep(1.0)
+    expect(warning_count() == warnings_after_refresh, "after the pick: a warning was added")
     expect(model_combo().selected_text() == fetched_models[1], f"selected {model_combo().selected_text()}")
     expect(saved_model_in_ini(ini_path) == fetched_models[1], f"ini model after pick: {saved_model_in_ini(ini_path)}")
-    print("pass pick another model: warning gone, ini holds the picked model")
+    print("pass pick another model: no new warning, ini holds the picked model")
     return 0
 if __name__ == "__main__":
     sys.exit(main())
