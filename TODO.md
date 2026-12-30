@@ -18,7 +18,6 @@ Decisions taken without asking (user instruction, 2026-12-28: work to the end, f
 
 ## Medium
 ### yEditor merge core
-- Guard matrix oracle has no tests of its own (review of the guard-matrix lane, 2026-12-22): add unit tests for the M, P, G oracle in yampt.tests/source/merge_matrix/merge_matrix_guard_* against hand-worked cases for rules 1 to 5, so a wrong oracle cannot hide a guard bug — tests
 - Deleted records matrix gaps (review of the deleted-records lane, 2026-12-22): MGEF and SKIL are skipped with no recorded reason (record why, or add them); no case checks that a version where the record is absent is not treated as a deletion; rename the generic name 'state' in the deleted-records cases file — tests
 
 ### yTranslator

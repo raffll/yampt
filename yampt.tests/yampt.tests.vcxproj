@@ -304,6 +304,7 @@
     <ClCompile Include="source\merge_matrix\merge_matrix_guard_oracle.cpp" />
     <ClCompile Include="source\merge_matrix\merge_matrix_guard_scenario.cpp" />
     <ClCompile Include="source\tests.merge_matrix_guard.cpp" />
+    <ClCompile Include="source\tests.merge_matrix_guard_oracle.cpp" />
     <ClCompile Include="source\merge_matrix\merge_matrix_phase3_runner.cpp" />
     <ClCompile Include="source\merge_matrix\merge_matrix_record_cases.cpp" />
     <ClCompile Include="source\merge_matrix\merge_matrix_value_case.cpp" />
