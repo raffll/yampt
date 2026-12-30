@@ -120,12 +120,12 @@ if ($stagedTests.Count -gt 0) {
     }
 }
 # Source checks: each runs when a file it reads is staged (not covered by YAMPT_ALLOW_DELETIONS).
-function Invoke-SourceCheck([string]$scriptName, [string]$stagedPattern) {
+function Invoke-SourceCheck([string]$scriptName, [string]$stagedPattern, [string[]]$scriptArguments = @()) {
     $staged = @(Invoke-Git diff --cached --name-only | Where-Object { $_ -match $stagedPattern })
     if ($staged.Count -eq 0) { return }
     $savedPreference = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
-    $report = @(& py (Join-Path $RepoRoot "scripts/source-code-checks/$scriptName") 2>&1 | ForEach-Object { "$_" })
+    $report = @(& py (Join-Path $RepoRoot "scripts/source-code-checks/$scriptName") @scriptArguments 2>&1 | ForEach-Object { "$_" })
     $exitCode = $LASTEXITCODE
     $ErrorActionPreference = $savedPreference
     if ($exitCode -eq 0) { return }
@@ -134,6 +134,10 @@ function Invoke-SourceCheck([string]$scriptName, [string]$stagedPattern) {
 Invoke-SourceCheck "check_changelog_format.py" '^CHANGELOG\.md$'
 Invoke-SourceCheck "check_test_sources_listed.py" '^yampt\.tests/(source/.+\.cpp|yampt\.tests\.vcxproj)$'
 Invoke-SourceCheck "check_vcxproj_filters.py" '^yampt\.[^/]+/.+\.(vcxproj|vcxproj\.filters|cpp|hpp)$'
+# Code-style limits (code-style.md): new and changed lines of staged C++ files only.
+foreach ($limitCheck in "check_file_length.py", "check_function_length.py", "check_nesting_depth.py", "check_argument_count.py", "check_name_length.py") {
+    Invoke-SourceCheck $limitCheck '\.(cpp|hpp|h|cc|cxx|hh)$' @("--repo-root", $RepoRoot)
+}
 # Doc link check: every .kiro/, docs/, scripts/ path named in a tracked .md file exists.
 $linkPattern = '(?<![\w/.\-])(?:\.kiro|docs|scripts)/[A-Za-z0-9_./\-*<>\[\]]*'
 foreach ($md in @(Invoke-Git ls-files "*.md")) {

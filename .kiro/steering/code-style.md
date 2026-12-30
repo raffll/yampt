@@ -2,9 +2,9 @@
 
 ## File Organization
 
-Scope: these limits apply to new and modified code: max 1000 lines per file, 50 lines per function, 3 nesting levels, 2 arguments, names of at least 5 characters. Existing code over a limit is grandfathered. Do not split or rename it retroactively. Do not flag it in audits. When you substantially edit an oversized unit, bring the part you touch into compliance by extracting what you change. Do not grow the unit.
+Scope: these limits apply to new and modified code. Existing code over a limit is grandfathered. Do not split or rename it retroactively. Do not flag it in audits. When you substantially edit an oversized unit, bring the part you touch into compliance by extracting what you change. Do not grow the unit.
 
-- One file has one responsibility. One class per file (one `.hpp` + one `.cpp`). Max 1000 lines per file.
+- One file has one responsibility. One class per file (one `.hpp` + one `.cpp`). Max 1000 lines per file (`check_file_length.py`).
 - Use the MVC pattern with files sorted into folders. For folder responsibilities and what each may contain, see `docs/dev/architecture/project-structure.md` → Source Folders.
 - Keep utility code separate from model classes. Put types, enums and lists of names in their own files. Put names and messages in YAML.
 - To split a large file, extract a new class with its own `.hpp`/`.cpp`. Never split one class across several `.cpp` files. A class over 1000 lines has more than one responsibility.
@@ -17,14 +17,14 @@ Never add logic to an app's main-window class. The main window is a signal route
 
 ## Function Design
 
-- Max 50 lines, 3 nesting levels and 2 arguments per function. For more arguments, use a struct. Remove unused arguments. Never leave them unnamed or commented out.
+- Max 50 lines per function (`check_function_length.py`), 3 nesting levels (`check_nesting_depth.py`) and 2 arguments (`check_argument_count.py`). For more arguments, use a struct. Remove unused arguments. Never leave them unnamed or commented out.
 - Flatten logic with early `return`, `continue` and `break` instead of nested `if` blocks. Put a blank line after each `continue`, `return` or `break`, unless it is the last statement in its block.
 - A unit test must be able to call every algorithm without heavy dependencies (no file I/O, no UI, no loaded plugins). Put pure logic in free or namespace functions that take data and return results. Class methods that need infrastructure are thin wrappers. Test rules: `testing.md`.
 
 ## Naming
 
 - All identifiers are snake_case: variables, functions, methods, namespaces, files. Qt-mandated names keep Qt's camelCase: virtual overrides such as `keyPressEvent`, signals in `connect()` such as `&QAction::triggered`, and Qt API calls. Everything you create is snake_case. This includes your own signals, slots and local Qt objects.
-- No name is shorter than 5 characters. No abbreviations. A name says what the thing is. Generalize the name if the thing is reused. Long names are fine. Rename an existing short name only when you are already editing its surroundings.
+- No name is shorter than 5 characters (`check_name_length.py`). No abbreviations. A name says what the thing is. Generalize the name if the thing is reused. Long names are fine. Rename an existing short name only when you are already editing its surroundings.
 - No generic words: `data`, `manager`, `provider`, `service`, `handler`, `helper`, `info`, `context`, `item`, `entry`, `state`. Name the class for what it is or does (`edit_history_t`, `glossary_t`, `find_replace_t`, `translator_t`, `row_filter_t`, `byte_limit_validator_t`). Acceptable suffixes: `_utils`, `_view`, `_model`, `_controller` (MVC mediators such as `editor_controller_t`).
 - Use one word per meaning (`view_model` vs `translation_model`). Name design patterns as patterns (`_factory`, `_observer`). Name `first` and `second` explicitly, with a structured binding or `const auto &`.
 - Prefixes: `m_` for class members (not POD struct fields), `ptr_` for pointers, `it_` for iterators.
