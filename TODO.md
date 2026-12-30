@@ -12,7 +12,6 @@ Decisions taken without asking (user instruction, 2026-12-28: work to the end, f
 ### yEditor merge core
 
 ### yEditor app and UI
-- yEditor navigation tree behaves inconsistently after changes made in the Advanced Filters dialog (found by the end-to-end lane, round 2; not yet reproduced by a test): collapsing is fine when the tree collapses after every kind of change that rebuilds it. Scope is the Advanced Filters dialog only, each kind of change made in it; other operations are out of scope. List which Advanced Filters changes collapse the tree and which keep it expanded, with a test per change at the lowest layer that sees it (a logic test of the tree state if the collapse comes from a rebuild; an end-to-end test only with the user's OK). If the changes differ, make them all behave the same way; ask the user which: all collapse, or all keep the expanded nodes and the selection — yEditor
 
 ### yTranslator
 - Auto Translate tab: every message the tab shows must appear in one place, its message box; today some messages appear outside it. Find each message the tab produces (progress, errors, provider replies, skipped entries) and route all of them to that one box (user report, 2026-12-22) — yTranslator
