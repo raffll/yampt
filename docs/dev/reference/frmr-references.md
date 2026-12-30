@@ -2,7 +2,7 @@
 
 FRMR (a placed-object reference inside a CELL) does NOT behave like the other grouped sub-record structures in this codebase (leveled-list entries, keyed lists NPCO/NPCS/FACT, ARMO body parts). Do not model it as one. Its identity, override, and deletion rules come straight from how the Morrowind engine and OpenMW actually load cell references, and they are different from every other group.
 
-This file records that model. It is derived from OpenMW's own loader at `C:\S\openmw`:
+This file records that model. It is derived from OpenMW's own loader (a local OpenMW source checkout):
 - `components/esm3/loadcell.cpp` — `Cell::getNextRef`, `adjustRefNum`, `NAM0` handling, `saveTempMarker`.
 - `components/esm3/cellref.cpp` / `cellref.hpp` — `CellRef::load` / `save`, the full sub-record set of one reference.
 - `components/esm/formid.hpp` — `FormId` (`RefNum`) layout.

@@ -154,9 +154,9 @@ Debug build:
 
 ## Building in a worktree
 
-A git worktree has no `vcpkg_installed` folder and no CTranslate2 build. Never link them to the main checkout (`workflow.md`, No Links). Point the worktree build at the main checkout's copies with MSBuild properties instead. Run from the worktree root:
+A git worktree has no `vcpkg_installed` folder and no CTranslate2 build. Never link them to the main checkout (`workflow.md`, No Links). Point the worktree build at the main checkout's copies with MSBuild properties instead. Run from the worktree root. The main checkout is two folders up (`..\..\`), because a lane worktree is in `.worktrees\<lane>`:
 ```powershell
-& $msbuild yampt.sln /p:Configuration=Debug /p:Platform=x64 /p:VcpkgInstalledDir=C:\OMEN\Morrowind\yampt\vcpkg_installed\x64-windows\ /p:VcpkgManifestInstall=false /p:CTranslate2BuildDir=C:\OMEN\Morrowind\yampt\external\CTranslate2\build
+& $msbuild yampt.sln /p:Configuration=Debug /p:Platform=x64 /p:VcpkgInstalledDir=..\..\vcpkg_installed\x64-windows\ /p:VcpkgManifestInstall=false /p:CTranslate2BuildDir=..\..\external\CTranslate2\build
 ```
 - `VcpkgInstalledDir` is vcpkg's own property. It names the folder that holds the triplet folder, so it ends in `vcpkg_installed\x64-windows\` (the packages are in `x64-windows\x64-windows`). Keep the trailing backslash.
 - `VcpkgManifestInstall=false` stops vcpkg from installing packages into the worktree or the main checkout.

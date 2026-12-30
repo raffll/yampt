@@ -6,7 +6,7 @@ A local Mod Organizer 2 install with a large real load order. Use it to test yEd
 
 ## Location
 
-- MO2 root: `C:\OMEN\Morrowind\MO2 profiles\POTI` (portable MO2 install)
+- MO2 root: the `POTI` folder in the local MO2 profiles folder (portable MO2 install)
 - Mods: `...\POTI\mods\` (about 1006 mod folders)
 - Profile: `...\POTI\profiles\Path of the Incarnate - Standard\` (`loadorder.txt` about 876 entries, `modlist.txt` about 1009)
 - MO2 output (overwrite): `...\POTI\overwrite\`
@@ -21,7 +21,7 @@ The catalog lists every plugin with its TES3 header (version, flags, author, des
 - `.agents/` is gitignored, so the catalog is machine-local. Regenerate it with (about 10 s):
 
 ```
-py scripts/plugin-inspection/catalog_mo2_corpus.py "C:\OMEN\Morrowind\MO2 profiles\POTI" .agents/corpus --name poti
+py scripts/plugin-inspection/catalog_mo2_corpus.py "<MO2 root>" .agents/corpus --name poti
 ```
 
 Rough shape at the last scan: 1148 plugins (1031 .esp, 27 .esm, 90 .omwaddon), 216 double-extension OpenMW stubs, about 448k records (INFO about 181k, CELL about 62k), no malformed files. Four load-order entries are not in an enabled mod: the three base masters (resolved from the game data path) and `Merged Patch.esp` (yEditor output).

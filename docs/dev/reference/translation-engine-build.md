@@ -123,7 +123,7 @@ py -3.12 -m pip install transformers peft datasets sentencepiece accelerate ctra
 ### Run fine-tuning
 
 ```powershell
-cd C:\OMEN\Morrowind\yampt
+cd <repo root>
 py -3.12 scripts/translation-model/finetune_model.py
 ```
 

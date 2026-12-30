@@ -50,7 +50,7 @@ Before you remove a worktree or delete any folder, check it for links (`Get-Chil
 Files were lost in three ways. A script wrote an empty result. A script rewrote files it should not have touched. A commit went out without anyone reading the staged diff. These rules apply to every agent, workflow step and script.
 - Never write a file from a variable or command output that is empty. Write nothing when the read of the source failed. Check both before you write.
 - A bulk replace across files prints each file's old and new line count. It writes only the files that changed. It refuses a result that is empty or more than 10 percent shorter than its input, unless the task says otherwise.
-- Run every command with `C:\P\yampt` as the working folder. In scripts and bulk replaces, build paths as absolute paths from the repo root, never relative ones. Report any file created outside the repo.
+- Run every command with the repo root as the working folder. In scripts and bulk replaces, build paths as absolute paths from the repo root (found at run time with `git rev-parse --show-toplevel`), never relative ones. Report any file created outside the repo.
 - A script that rewrites tracked files has a `__main__` guard. Import checks never run generators. Check syntax with `py -m py_compile`.
 - Stage an untracked file that holds work (a new steering file) with `git add -N` or `git add` as soon as its task is approved. Then `git diff` shows a later loss.
 - A commit step prints `git diff --cached --numstat -M` and `git status --short`. It reads every rename that changed content. It stops with a warning in any of these cases:
@@ -64,7 +64,7 @@ Files were lost in three ways. A script wrote an empty result. A script rewrote 
 - A coder's notes list every changed file with its line count before and after.
 - A reviewer compares `git diff --stat` with the task's file list. The reviewer flags every file outside the list.
 ## Reference Sources
-Source code of other Morrowind modding tools is at `c:\OMEN\Morrowind\sources\`:
+Source code of other Morrowind modding tools is in the local Morrowind `sources` folder, outside the repo (ask the user where it is):
 - `sources/TES3Merge/` — NullCascade's TES3Merge (C#). Object merge utility for Morrowind.
 - `sources/TES3Edit/` — TES3Edit (Delphi/Pascal). Plugin conflict viewer and editor.
 - `sources/tes3cmd/` — tes3cmd (Perl). Command-line plugin manipulation tool.
