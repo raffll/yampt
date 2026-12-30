@@ -1,11 +1,11 @@
 # Reference Docs
 
-Steering files (`.kiro/steering/`) contain **rules** only — behavioral directives
-for how to work. Everything else lives under `docs/dev/`, split by reader, and is
-NOT auto-loaded. Consult the relevant doc before working in its area.
+Steering files (`.kiro/steering/`) contain **rules** only. A rule tells you how to work.
+Everything else lives under `docs/dev/`, split by reader. Steering does not auto-load these docs.
+Before you work in an area, read the doc for that area.
 
-- `docs/dev/architecture/` — the big picture (for humans): how the apps fit together and why key decisions were made.
-- `docs/dev/reference/` — precise agent reference: byte layouts, schemas, enums, tables, config formats. Consult these so you never guess or re-derive from code.
+- `docs/dev/architecture/` — the big picture, written for humans. It shows how the apps fit together and why the team made key decisions.
+- `docs/dev/reference/` — precise reference for agents: byte layouts, schemas, enums, tables and config formats. Read these docs. Never guess, and never re-derive these facts from code.
 
 ## Architecture
 
@@ -33,9 +33,9 @@ NOT auto-loaded. Consult the relevant doc before working in its area.
 | Test runner details (app integration, pipeline output layout, discovery) | `docs/dev/reference/test-details.md` |
 | Current status and known behavior of every translation provider and local model, updated by the live test runner | `docs/dev/reference/translation-provider-status.md` |
 
-Test rules (layers, when to run which, test naming, GUI tests) are in `.kiro/steering/testing.md`, a steering file.
-Known limitations, grandfathered style debt, and migration debt that must NOT be
-re-reported in audits live in `docs/dev/reference/known-issues.md`. Actionable
-work is in `TODO.md`.
+The test rules are in the steering file `.kiro/steering/testing.md`. They cover layers, when to run which layer, test naming and GUI tests.
+`docs/dev/reference/known-issues.md` lists known limitations, grandfathered style debt and migration debt.
+Do NOT re-report these in audits.
+Actionable work is in `TODO.md`.
 
-A change that renames, moves or removes a table field, function, script or file named in `docs/dev/` updates that document in the same change. Remove a `known-issues.md` entry when the issue is fixed.
+A change can rename, move or remove a table field, function, script or file that a `docs/dev/` document names. Update that document in the same change. Remove a `known-issues.md` entry when the issue is fixed.
