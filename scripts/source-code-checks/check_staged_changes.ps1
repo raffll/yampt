@@ -2,7 +2,7 @@
 # Usage: powershell -File check_staged_changes.ps1 [-RepoRoot <folder>]
 # Exit 0: nothing found. Exit 1: problems printed, one per line.
 # Override (set by the user only, never by an agent): YAMPT_ALLOW_DELETIONS=1
-# skips the staged-diff rules. The doc link check always runs.
+# skips the staged-diff rules. The doc link check and the absolute path rule always run.
 param([string]$RepoRoot = (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent))
 $ErrorActionPreference = "Stop"
 $lossExtensions = @(".md", ".py", ".ps1", ".hpp", ".cpp")
@@ -86,7 +86,27 @@ if ($env:YAMPT_ALLOW_DELETIONS -eq "1") {
     }
 }
 
-# Test name check: runs when test sources are staged (not covered by YAMPT_ALLOW_DELETIONS).
+# Absolute path rule (not covered by YAMPT_ALLOW_DELETIONS): no staged added line may hold a drive-letter
+# path or an MSYS-style drive path, and a staged .md file under .kiro/ or docs/ or in the repo root may hold none.
+# Existing lines are not flagged, only added ones.
+$absolutePathPattern = '(?<![A-Za-z0-9])[A-Za-z]:[\\/]|(?<![\w.\-/])/[A-Za-z]/(?=[\w.\-])'
+$docScopePattern = '^(\.kiro/|docs/|[^/]+\.md$)'
+$stagedFiles = @(Invoke-Git diff --cached --name-only --diff-filter=ACMR)
+$docFiles = @($stagedFiles | Where-Object { $_ -match '\.md$' -and $_ -match $docScopePattern })
+foreach ($md in $docFiles) {
+    $content = (& git -C $RepoRoot show ":$md") -join "`n"
+    if ($content -match $absolutePathPattern) {
+        $problems += "${md}: holds an absolute path; docs and steering must be free of them (use a relative path or a placeholder)"
+    }
+}
+$currentFile = $null
+foreach ($line in @(Invoke-Git diff --cached -U0 -M --no-color --diff-filter=ACMR)) {
+    if ($line -like '+++ *') {
+        $currentFile = ($line.Substring(4) -replace '^b/', '').Trim('"')
+    } elseif ($line.StartsWith('+') -and $currentFile -and $docFiles -notcontains $currentFile -and $line -match $absolutePathPattern) {
+        $problems += "${currentFile}: adds an absolute path (new absolute paths are not allowed)"
+    }
+}# Test name check: runs when test sources are staged (not covered by YAMPT_ALLOW_DELETIONS).
 $stagedTests = @(Invoke-Git diff --cached --name-only | Where-Object { $_ -match '^(yampt\.tests|yampt\.gui\.tests)/source/.+\.cpp$' })
 if ($stagedTests.Count -gt 0) {
     $savedPreference = $ErrorActionPreference

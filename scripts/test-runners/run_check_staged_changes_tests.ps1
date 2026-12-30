@@ -68,6 +68,9 @@ try {
     Write-Lines "keep.py" 5
     Write-Lines "old_name.md" 20
     Write-Lines "docs/exists.md" 2
+    # Absolute paths are built at run time so that this script holds no literal one.
+    $absPath = ([string][char]67) + ":" + [char]92 + "Some" + [char]92 + "folder"
+    [IO.File]::WriteAllText((Join-Path $work "old.cpp"), "int a;`n// $absPath`nint b;`n")
     Invoke-WorkGit add -A
     Invoke-WorkGit commit -q -m base
     Invoke-WorkGit tag base
@@ -97,7 +100,22 @@ try {
     Test-Case "doc link to an existing path passes" {
         [IO.File]::WriteAllText((Join-Path $work "note.md"), "see docs/exists.md`n")
     } 0 "ok"
-} finally {
+    Test-Case "added absolute path in a cpp fails" {
+        [IO.File]::WriteAllText((Join-Path $work "new.cpp"), "const char* p = `"$absPath`";`n")
+    } 1 "new.cpp: adds an absolute path"
+    Test-Case "added absolute path in a cpp fails despite the override" {
+        [IO.File]::WriteAllText((Join-Path $work "new.cpp"), "const char* p = `"$absPath`";`n")
+    } 1 "new.cpp: adds an absolute path" "1"
+    Test-Case "unchanged existing absolute path in a cpp passes" {
+        [IO.File]::WriteAllText((Join-Path $work "old.cpp"), "int a;`n// $absPath`nint c;`n")
+    } 0 "ok"
+    Test-Case "absolute path in a md fails" {
+        [IO.File]::WriteAllText((Join-Path $work "docs/exists.md"), "run in $absPath`n")
+    } 1 "docs/exists.md: holds an absolute path"
+    Test-Case "relative path passes" {
+        [IO.File]::WriteAllText((Join-Path $work "new.cpp"), "const char* p = `"..\\folder\\x`";`n")
+        [IO.File]::WriteAllText((Join-Path $work "note.md"), "see docs/exists.md and ..\..\vcpkg_installed`n")
+    } 0 "ok"} finally {
     $env:YAMPT_ALLOW_DELETIONS = $savedOverride
     $resolvedWork = [IO.Path]::GetFullPath($work)
     $resolvedTemp = [IO.Path]::GetFullPath($tempRoot) + "\"
