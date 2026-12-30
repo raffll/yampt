@@ -300,6 +300,57 @@ static void merge_value_field(
 		std::memcpy(result.data() + field.offset, input.inter + field.offset, length);
 }
 
+static bool unit_claimed_by_intermediate(
+    const sub_record_merge_t::field_merge_input_t & input,
+    const sub_record_schema_t & schema,
+    size_t merge_unit)
+{
+	bool inter_changed = false;
+	for (size_t field_index = 0; field_index < schema.field_count; ++field_index)
+	{
+		const auto & field = schema.fields[field_index];
+		if (field.merge_unit != merge_unit)
+			continue;
+		const size_t length = field_span(field, input.size);
+		if (length == 0 || field.offset + length > input.size)
+			return false;
+		if (span_differs(input.winner, input.first, field.offset, length))
+			return false;
+		if (span_differs(input.current, input.first, field.offset, length))
+			return false;
+		inter_changed = inter_changed || span_differs(input.inter, input.first, field.offset, length);
+	}
+	return inter_changed;
+}
+
+static void merge_unit_fields(
+    std::string & result,
+    const sub_record_merge_t::field_merge_input_t & input,
+    const sub_record_schema_t & schema,
+    size_t merge_unit)
+{
+	if (!unit_claimed_by_intermediate(input, schema, merge_unit))
+		return;
+	for (size_t field_index = 0; field_index < schema.field_count; ++field_index)
+	{
+		const auto & field = schema.fields[field_index];
+		if (field.merge_unit != merge_unit)
+			continue;
+		const size_t length = field_span(field, input.size);
+		std::memcpy(result.data() + field.offset, input.inter + field.offset, length);
+	}
+}
+
+static bool first_field_of_unit(const sub_record_schema_t & schema, size_t field_index)
+{
+	for (size_t earlier = 0; earlier < field_index; ++earlier)
+	{
+		if (schema.fields[earlier].merge_unit == schema.fields[field_index].merge_unit)
+			return false;
+	}
+	return true;
+}
+
 bool sub_record_merge_t::has_schema(const std::string & rec_type, const std::string & sub_type)
 {
 	return find_largest_schema(rec_type, sub_type) != nullptr;
@@ -319,6 +370,13 @@ std::string sub_record_merge_t::merge_fields_three_way(const field_merge_input_t
 	for (size_t field_index = 0; field_index < schema->field_count; ++field_index)
 	{
 		const auto & field = schema->fields[field_index];
+
+		if (field.merge_unit != 0)
+		{
+			if (first_field_of_unit(*schema, field_index))
+				merge_unit_fields(result, input, *schema, field.merge_unit);
+			continue;
+		}
 
 		if (is_flags_field(field))
 		{

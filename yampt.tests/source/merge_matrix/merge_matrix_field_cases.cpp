@@ -2,6 +2,8 @@
 #include "merge_matrix/merge_matrix_field_units.hpp"
 #include "merge_matrix/merge_matrix_levels.hpp"
 #include "merge_matrix/merge_matrix_record_builder.hpp"
+#include <decoder/sub_record_schema.hpp>
+#include <set>
 namespace merge_matrix_field_cases {
 using merge_matrix_case_support::bit_combo_t;
 using merge_matrix_case_support::largest_version_count;
@@ -93,6 +95,28 @@ std::vector<std::vector<unit_t>> group_by_unit(const std::vector<unit_t> & units
 		groups.back().push_back(member);
 	}
 	return groups;
+}
+size_t merge_unit_of(const field_unit_t & member)
+{
+	const auto * schema = find_schema(member.unit.record_type, member.unit.sub_type, member.unit.payload_size);
+	for (size_t field_index = 0; schema && field_index < schema->field_count; ++field_index)
+	{
+		if (schema->fields[field_index].offset == member.offset)
+			return schema->fields[field_index].merge_unit;
+	}
+	return 0;
+}
+std::vector<field_unit_t> one_field_per_merge_unit(const std::vector<field_unit_t> & group)
+{
+	std::vector<field_unit_t> result;
+	std::set<size_t> seen_units;
+	for (const auto & member : group)
+	{
+		const auto merge_unit = merge_unit_of(member);
+		if (merge_unit == 0 || seen_units.insert(merge_unit).second)
+			result.push_back(member);
+	}
+	return result;
 }
 std::string rotation_detail(const std::string & name, size_t rotation)
 {
@@ -197,8 +221,9 @@ case_list_t bit_cases(const std::string & record_type)
 case_list_t independent_field_cases(const std::string & record_type)
 {
 	case_list_t cases;
-	for (const auto & group : group_by_unit(merge_matrix_field_units::list_field_units(record_type)))
+	for (const auto & whole_group : group_by_unit(merge_matrix_field_units::list_field_units(record_type)))
 	{
+		const auto group = one_field_per_merge_unit(whole_group);
 		if (group.size() < 2)
 			continue;
 

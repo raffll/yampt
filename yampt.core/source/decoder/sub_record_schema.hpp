@@ -39,6 +39,7 @@ struct field_def_t
 	const char * const * flag_names;
 	int flag_count;
 	const char * group;
+	size_t merge_unit = 0;
 };
 
 struct sub_record_schema_t
