@@ -82,6 +82,7 @@ Files were lost when a script wrote an empty result, rewrote files it should not
 - A script that rewrites tracked files has a `__main__` guard. Import checks never run generators; check syntax with `py -m py_compile`.
 - Stage an untracked file that holds work (a new steering file) with `git add -N` or `git add` as soon as its task is approved, so `git diff` shows a later loss.
 - A commit step prints `git diff --cached --numstat -M` and `git status --short`, reads every rename that changed content, and stops with a warning when a file is added with 0 lines, a tracked file shrinks to 0, a `.md` file loses many lines the commit message does not explain, or a rename changed content. `scripts/source-code-checks/check_staged_changes.ps1` runs these checks, and the hook `.kiro/hooks/check-staged-changes.json` runs it before `git commit`. Only the user sets `YAMPT_ALLOW_DELETIONS=1` to override it; an agent never does.
+- Removing large blocks of known-failure or failed-scenario entries is the only valid case for mass deletion. The user sets `YAMPT_ALLOW_DELETIONS=1` for that commit only. Any other file losing lines: no override, stop and report.
 - A coder's notes list every changed file with its line count before and after.
 - A reviewer compares `git diff --stat` with the task's file list and flags every file outside it.
 

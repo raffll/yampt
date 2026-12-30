@@ -19,6 +19,8 @@ Use the lowest layer that can see the behavior. This file is the single home for
 1. A bug fix starts with a failing test at the lowest layer that can see the bug.
 2. Unit, component and app integration tests use only synthetic data, never real game files or the user's `yEditor.ini` / `yTranslator.ini`. Component and app integration tests keep their files in temp folders; unit tests never touch files. All clean up and do not depend on test order.
 3. Check specific values. Comparing whole output is only for before/after checks during a refactor, and those files are not committed. Pipeline integration (real-data runs) is the exception: it checks only that output exists and basic sanity.
+4. Real game or mod plugin content is never committed as a fixture. Committed fixtures are hand-built synthetic records.
+5. When behavior depends on a count, limit or range, test several values inside the range and the boundaries, not only the boundary.
 
 ## When
 
@@ -47,6 +49,8 @@ Write the failing test FIRST, at the lowest layer that can see the bug. It must 
 - If a test approach turns out to be fragile, report it and propose an alternative; do not silently remove it.
 - Deliberate retirement needs explicit user approval, and only for a test that should never have existed under this policy: it exercises Qt rather than our code, or it is plain computation that belongs in the logic suite. A computation test moves to the logic suite keeping its assertions; net coverage must not drop. Never delete to hide a problem.
 - Synthetic ESM tests (hand-built records) are the correct way to test the converter. When one fails, fix its data to match the real binary format; do not dismiss it.
+- Never edit an expected value to match what the code produced. A mismatch is a code bug or a test-data bug: decide which and say which. Expected values are literals or come from `docs/dev/reference/merge-truth-table.md`, never from the code under test.
+- Never hide a flaky test with a retry or a sleep. Find the shared state, ordering or timing cause.
 
 ## Testable Design
 

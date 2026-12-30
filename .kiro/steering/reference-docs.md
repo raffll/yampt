@@ -37,3 +37,5 @@ Test rules (layers, when to run which, test naming, GUI tests) are in `.kiro/ste
 Known limitations, grandfathered style debt, and migration debt that must NOT be
 re-reported in audits live in `docs/dev/reference/known-issues.md`. Actionable
 work is in `TODO.md`.
+
+A change that renames, moves or removes a table field, function, script or file named in `docs/dev/` updates that document in the same change. Remove a `known-issues.md` entry when the issue is fixed.

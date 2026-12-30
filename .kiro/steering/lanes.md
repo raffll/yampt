@@ -15,6 +15,8 @@ Applies when working in a lane: a workflow that runs in its own worktree under `
 2. Debug and Release builds in the worktree; in both, the full worktree `x64\<Config>\yampt.tests.exe` with no tag filter (absolute path) and `run_dump_state_tests.py` run from the worktree, 0 failed; compare the listed and run case counts. `check_test_names.py`, `check_test_sources_listed.py`, `check_vcxproj_filters.py`, `check_changelog_format.py` pass.
 3. Commit in the lane branch. The lane task authorizes commits there. `check_staged_changes.ps1` must pass; never set `YAMPT_ALLOW_DELETIONS`, never `--no-verify`.
 4. Review. All testing happens before landing, on the lane branch.
+   - Review only the current diff. List problems that existed before it separately as pre-existing. Mark each finding blocking or not blocking, with location and evidence.
+   - The reviewer re-runs the tests itself and does not rely on the coder's report. A check that did not run is reported as not verified, never as passed. Read the failing test's message before calling a failure a regression.
 
 ## Landing
 

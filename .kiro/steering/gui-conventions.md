@@ -25,6 +25,11 @@ Tab panels and dockable view widgets in both apps follow one convention, decided
 - A request to "enable" or "disable" toggles the enabled state; "show" or "hide" adds or removes the control.
 - Every menu item (context or menu bar) stays in the menu regardless of state. When its precondition is not met, add it with `setEnabled(false)` so it appears greyed; omit it only when it is fundamentally irrelevant to the node or context.
 
+## Dialogs
+
+- A confirmation dialog asks one question, and its buttons name the action ("Delete", not "Yes").
+- An error message starts with what failed, in plain words. Technical detail goes below it or in the log.
+
 ## No Keyboard Shortcuts Without Confirmation
 
 Never add, remove or change keyboard shortcuts (menu accelerators, QAction shortcuts, QShortcut, any key sequence) without explicit user approval. Propose the shortcut and wait for confirmation.

@@ -30,3 +30,7 @@ Do NOT write compressed tables like:
 |---|:---:|---:|---:|---:|
 |Windform|V|311|4560|0.07|
 ```
+
+## Reply Style
+
+Replies follow plain-language principles (ISO 24495-1): give what the reader needs and nothing else, put the answer first, use the reader's terms, and end with what they can do next. Keep all technical substance (names, paths, numbers, commands). Cut padding, restated questions and closing summaries.

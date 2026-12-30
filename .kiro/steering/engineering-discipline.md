@@ -10,6 +10,7 @@ Never add a fallback branch or a generic catch-all path. Handle every case expli
 - No generic branch for "no rule matched". If nothing matches, the data or schema is wrong: fix it so the specific path matches.
 - When a lookup can miss, make the name, type or size correct at the source (schema tables, record definitions); do not soften the lookup.
 - If a case is genuinely distinct, add an explicit, named branch. If a value cannot be resolved, report it loudly (`[error]` or an explicit error marker), never substitute a guess.
+- Never add a branch to production code that exists only so a test can bypass the real path. Tests reach the real path through injected data or a documented command-line option.
 
 ## No Regressions
 
@@ -18,6 +19,17 @@ Existing working behavior must keep working. A change may add new behavior or fi
 - Do not change a working code path to clean up, unify or refactor when that alters behavior that has passing tests or known-correct output. Do not replace a working mechanism with a more general one unless it is proven behavior-identical first. No broad rewrites of working features for a non-functional goal.
 - Prefer additive, isolated changes over editing shared working code (adding FRMR merge where CELL currently drops it regresses nothing).
 - Treat existing tests and output as a contract. If you cannot show a change is behavior-preserving, do not make it, or gate it behind the smallest possible surface and keep every existing mechanism intact. When in doubt, ask.
+- Before changing code that has no test, write tests that pin its current output at the lowest layer that sees it and run them green first. Refactor only afterwards.
+- When new code replaces old code, delete the old code, its tests and its table or doc entries in the same change. Dead code stays only with the user's approval.
+- Rebuilding instead of patching is allowed only for code written in the current task and not yet committed. A working, committed mechanism is never scrapped and rewritten; follow the rest of this section.
+
+## Errors and Input
+
+Mods are untrusted binary input and web providers return untrusted JSON. A swallowed parse error becomes a merge bug.
+
+- Never swallow an exception: log it with `[error]` or propagate it. A catch covers one responsibility and sits where the error can be handled or reported, never around a whole function.
+- Check the result of every call that can fail (Win32, file, parse, network).
+- Validate the length and bounds of plugin and web data before use.
 
 ## Table-Driven Behavior
 

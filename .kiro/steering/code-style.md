@@ -39,6 +39,7 @@ Never add logic to an app's main-window class. It is a signal router: it constru
 - Do not mix types (enum with int, string disguised as another type). Use smart pointers, not raw pointers. Use `constexpr` and `string_view` where appropriate.
 - No magic numbers, no magic offsets, no pointer arithmetic without stating it explicitly.
 - Local variables are `const auto &` unless a copy or mutation is intended (`const auto & key_text = ...;`, but `auto copy = original; copy += "x";`).
+- Two or more bool members or parameters that are set together or are mutually exclusive are a state machine written implicitly. Model them as one `enum class` (values lowercase snake_case, `_t` suffix) and one transition function that is a free function and has a logic test. When asked to find these, list only states the code can reach (through retries, repeated clicks, a cancelled worker, or results arriving out of order) and name the call path for each. New code does not add a second bool to a class that already has one for the same workflow. Existing code is grandfathered like the other limits in this file.
 
 ## Code Quality
 
@@ -48,6 +49,17 @@ Never add logic to an app's main-window class. It is a signal router: it constru
 - Lists the user sees, such as languages and translation providers, are stored in alphabetical order of their English display name wherever they are written: data files (`languages.json`, the `languages` lists in `providers/*.json`), code tables, docs tables and manuals. Never sort them at runtime. Keep the order when adding an entry.
 - Save everything by its code or key, never by its position. This applies to settings, session files, dictionaries, caches and any other saved state: languages, codepages, providers, models, tabs, columns, filters. A list index is only a runtime detail; derive it from the saved code when it is needed.
 - English is an ordinary language. Translating into English (for example a Russian or Polish mod into English) is a supported use case, and English can be both the source and the target. Never skip, hide or special-case English in language lists, translation model selection or provider language lists.
+- Never leave commented-out code, and never reference a task number, TODO entry, spec or requirement ID in a source comment.
+- Format every file you modify with the repository's `.clang-format`. Do not reformat lines you did not change.
+- New and changed code adds no compiler warnings.
+
+## Concurrency
+
+- Background work never touches a `QWidget` or a Qt model. It returns values and delivers them to the UI thread with a queued signal or `QMetaObject::invokeMethod`.
+- Every worker has one owner that requests stop and joins it before the owner is destroyed. Never detach a thread.
+- Cancellation is cooperative: the worker checks a stop flag between units of work and reports completed, failed or cancelled. A polling loop waits on a stop signal with a timeout, never on a bare sleep.
+- Shared state has one class-owned mutex. Never wait on a worker, and never emit a signal into the UI, while holding a lock.
+- Never run network or file work of unbounded duration on the UI thread.
 
 ## Localization
 
@@ -66,15 +78,22 @@ All user-visible strings in yampt.translator and yampt.editor are wrapped for Qt
 - Behavior on a class's own state is a class method.
 - Keep headers minimal: declare only what callers or tests need.
 
+## Libraries
+
+Add a new third-party library only with the user's approval and a stated reason. Use the standard library first, then libraries already in the solution. Take a new library from vcpkg with its version pinned.
+
 ## Fixing Compilation/Linker Errors
 
 Do not change the project architecture to fix a compile or linker error: no restructuring include hierarchies, moving code between projects, converting inline functions to out-of-line, or changing how projects link. Preserve the structure. If a project compiles `.cpp` files from another project's folder, add the missing `.cpp` to that project. If a header needs a type, use a forward declaration (`class QAction;`) instead of a full include.
+
+A build error that looks like stale intermediate output (a precompiled header or object files built by another toolchain version) is reported with the toolchain in use before any source change.
 
 ## Path Handling and Shared Utilities
 
 - Never build or compare paths by hand. Join with the shared path-join helper (`std::string`) or the Qt file-path API (`QString`), never `+ "/" +`, `+ "\\" +` or a trailing slash baked into a directory string. Directory accessors return a path with no trailing slash.
 - Canonicalize with the shared canonicalize helper. Compare locations with the shared path-equality helper (case-insensitive on Windows), never raw `==`. A case-insensitive map key is the lowercased canonical form.
 - Common string and path operations (lowercase, normalize backslashes, filename, trim, join, canonicalize, compare) live in one shared string-utility module. Never reimplement them as local static functions or lambdas. If one is missing, add it there with a unit test.
+- Never hard-code a machine path, drive letter, user folder, Visual Studio install path or endpoint in code. Read it from settings, a provider JSON or a command-line argument. Tests build paths with `test_temp::dir()`. Per-machine values stay out of committed config.
 
 ## Logging
 
